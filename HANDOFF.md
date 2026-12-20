@@ -58,3 +58,11 @@
 
 ## 9. Журнал по датам
 - 29.11 первая версия, GitHub Pages, PWABuilder, Google Play инструкции. 01.12 обновление через кнопку, автоснимок, перспектива. 02-03.12 фильтры «как скан», PDF-редактор, папки и окно сохранения. 04-05.12 логотип, «Поделиться»-приём файлов, подсказка установки, пропорции A4, светлые столы, «Назад», макет OCR. 06.12 инструкция ручной загрузки, Claude Code отложен. 07-16.12 по скриншотам: второй проход рамки, предупреждение о повторе, таблицы и испанский язык в OCR. 19.12 пакет переноса. 20.12 перенос в panaceaun-cmd/pdf-scanner (подпапка /pdf-scanner/), ключи localStorage с префиксом `pdfs.`, sw.js удаляет только свои кэши `scan-*`, кэш приёма `pdfs-shared`.
+
+## Android-приложение (с 21.12.2026)
+- Папка `android/`: Trusted Web Activity (androidbrowserhelper 2.5.0, AGP 8.10.1, Gradle 8.11.1, compileSdk/targetSdk 36, minSdk 23). Открывает https://panaceaun-cmd.github.io/pdf-scanner/index.html через Chrome без адресной строки; принимает файлы через «Поделиться» (share_target сайта).
+- Сборка: `.github/workflows/android.yml` (при изменениях в `android/**`). Тестовый APK подписан постоянным тестовым ключом `android/app/pdfscanner-test.keystore` (пароль pdfscannertest, SHA-256 83:28:D8:81:D6:08:67:06:95:C3:FD:C9:08:9C:83:5A:A1:52:80:53:A8:38:A2:B6:C0:3E:47:E9:2A:55:A4:A2). `.aab` для Google Play собирается, только если в Secrets репозитория есть KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+- Постоянная ссылка на APK: https://github.com/panaceaun-cmd/pdf-scanner/releases/download/android-latest/PDF-Scanner-offline.apk (Release `android-latest` пересоздаётся каждой сборкой).
+- Ошибка сборки видна аннотацией: API `check-runs/<id>/annotations`.
+- `assetlinks.json` лежит в корне домена, репозиторий `panaceaun-cmd/panaceaun-cmd.github.io`, файл `.well-known/assetlinks.json`: там 2 записи (шахматы `io.github.panaceaun_cmd.chess2double` и сканер). При добавлении ключа Google Play дописывать отпечаток в запись сканера, запись шахмат не трогать.
+- Обновления сайта приходят в приложение кнопкой «Настройки → Обновить программу»; APK пересобирать нужно только при смене иконки, имени, адреса или package id.

@@ -1,7 +1,7 @@
 # Первое сообщение для нового чата (скопируйте и вставьте; архив прикладывать НЕ нужно)
 
 ```
-Продолжаем проект «PDF Scanner offline». Репозиторий: https://github.com/panaceaun-cmd/pdf-scanner (GitHub подключён к Claude).
+Продолжаем проект «Super PDF Scanner Panacea». Репозиторий: https://github.com/panaceaun-cmd/pdf-scanner (GitHub подключён к Claude).
 
 1. Склонируй репозиторий, прочитай HANDOFF.md и app/CLAUDE.md.
 2. Запусти `bash tests/run_all.sh` и кратко скажи результат (должно быть 75 PASS).

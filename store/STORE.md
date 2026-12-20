@@ -3,7 +3,7 @@
 ## Идентификаторы и поля PWABuilder (https://www.pwabuilder.com/)
 - Адрес сайта: `https://panaceaun-cmd.github.io/pdf-scanner/`
 - Package ID: `com.panaceauniversal.pdfscanner`
-- App name: `PDF Scanner offline`; Short name: `PDF Scanner`
+- App name: `Super PDF Scanner Panacea`; Short name: `Super PDF Scanner`
 - Version: `1.0.0`, version code: `1`
 - Start URL: `/pdf-scanner/index.html` (scope `/pdf-scanner/`); Display: standalone
 - Signing key: **Create new**. Пароль и файл `.keystore` сохранить минимум в двух местах (без них приложение нельзя обновить).
@@ -26,7 +26,7 @@
 ```
 Полное описание:
 ```
-PDF Scanner offline сканирует документы камерой телефона и редактирует PDF. Всё работает без интернета.
+Super PDF Scanner Panacea сканирует документы камерой телефона и редактирует PDF. Всё работает без интернета.
 
 СКАНИРОВАНИЕ
 • Автоснимок: приложение само находит лист, ждёт, пока вы выровняете телефон, и снимает

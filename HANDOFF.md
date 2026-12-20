@@ -1,7 +1,7 @@
-# PDF Scanner offline: перенос проекта в новый чат (состояние на 19.12.2026)
+# Super PDF Scanner Panacea: перенос проекта в новый чат (состояние на 19.12.2026)
 
 ## 1. Коротко
-Приложение для телефона «PDF Scanner offline»: сканер документов камерой, обработка «как скан», распознавание текста, PDF-редактор, QR-сканер. Это PWA в одном файле `app/scanner.html`. Выкладывается на GitHub Pages, затем упаковывается для Google Play (Trusted Web Activity через PWABuilder). Цель владельца: выложить в Google Play и получать доход (монетизация пока не сделана).
+Приложение для телефона «Super PDF Scanner Panacea»: сканер документов камерой, обработка «как скан», распознавание текста, PDF-редактор, QR-сканер. Это PWA в одном файле `app/scanner.html`. Выкладывается на GitHub Pages, затем упаковывается для Google Play (Trusted Web Activity через PWABuilder). Цель владельца: выложить в Google Play и получать доход (монетизация пока не сделана).
 Торговая марка владельца PANACEA UNIVERSAL (логотип в шапке главного экрана; оригинал в `assets/`).
 
 ## 2. Владелец и правила общения
@@ -24,7 +24,7 @@
 - `app/` файлы для репозитория: `scanner.html`, `setup.js`, `README.md`, `CLAUDE.md`, `.github/workflows/pages.yml`, `icons/`.
 - `store/` материалы для Google Play: иконка 512, графика 1024×500, `STORE.md` (тексты, поля PWABuilder, ответы для консоли).
 - `assets/` исходные логотип и иконка.
-- `tests/` 75 проверка (`bash tests/run_all.sh`), описание в `tests/README.md`.
+- `tests/` 75 проверок (`bash tests/run_all.sh`), описание в `tests/README.md`.
 
 ## 4. Как устроено
 - `scanner.html`: всё приложение (HTML+CSS+JS). Маркеры для сборки: `/*OFFLINE*/false`, `/*BUILD*/'dev'` не трогать.
@@ -58,6 +58,7 @@
 
 ## 9. Журнал по датам
 - 29.11 первая версия, GitHub Pages, PWABuilder, Google Play инструкции. 01.12 обновление через кнопку, автоснимок, перспектива. 02-03.12 фильтры «как скан», PDF-редактор, папки и окно сохранения. 04-05.12 логотип, «Поделиться»-приём файлов, подсказка установки, пропорции A4, светлые столы, «Назад», макет OCR. 06.12 инструкция ручной загрузки, Claude Code отложен. 07-16.12 по скриншотам: второй проход рамки, предупреждение о повторе, таблицы и испанский язык в OCR. 19.12 пакет переноса. 20.12 перенос в panaceaun-cmd/pdf-scanner (подпапка /pdf-scanner/), ключи localStorage с префиксом `pdfs.`, sw.js удаляет только свои кэши `scan-*`, кэш приёма `pdfs-shared`.
+- 21.12: Android-приложение (TWA, APK в Releases), баннер в шапке, окно «Нет доступа к камере», новое название «Super PDF Scanner Panacea» (на значке: «Super PDF Scanner»).
 
 ## Android-приложение (с 21.12.2026)
 - Папка `android/`: Trusted Web Activity (androidbrowserhelper 2.5.0, AGP 8.10.1, Gradle 8.11.1, compileSdk/targetSdk 36, minSdk 23). Открывает https://panaceaun-cmd.github.io/pdf-scanner/index.html через Chrome без адресной строки; принимает файлы через «Поделиться» (share_target сайта).

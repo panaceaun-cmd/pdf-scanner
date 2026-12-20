@@ -1,4 +1,4 @@
-// Android-оболочка «PDF Scanner offline»: Trusted Web Activity (сайт открывается через Chrome
+// Android-оболочка «Super PDF Scanner Panacea»: Trusted Web Activity (сайт открывается через Chrome
 // без адресной строки). Камера, сохранение PDF, «Поделиться» и «Обновить программу» работают как на сайте.
 plugins {
     id("com.android.application")

@@ -595,10 +595,17 @@ function strip(el,tap,isEd){el.innerHTML='';
   if(!isEd&&el.lastChild)el.lastChild.scrollIntoView({inline:'end',block:'nearest'})}
 function delPage(i){ed.pages.splice(i,1);sel.clear();pi=Math.min(pi,Math.max(0,ed.pages.length-1));if(!ed.pages.length)docs=docs.filter(d=>d!==ed);persist();$('cam').hidden?renderEd():(cstrip(),updCnt())}
 const cstrip=()=>strip($('cstrip'),i=>{stopCam();pi=i;openEd(ed)},false);
+/* нет разрешения на камеру: чаще всего его блокирует плавающее окно другого приложения */
+const CAMHELP='<p style="margin:0 0 10px;color:var(--mu);font-size:14px;line-height:1.4">1. Закройте плавающие значки и окна других приложений поверх экрана (кнопки-пузыри, переводчики, запись экрана): пока они видны, Chrome не может спросить разрешение.<br>2. Нажмите «Повторить» и выберите «Разрешить, когда я на сайте».<br>3. Если окно не появляется: Настройки телефона → Приложения → Chrome → Разрешения → Камера → Разрешить. Затем в Chrome: ⋮ → Настройки → Настройки сайтов → Камера → panaceaun-cmd.github.io → Разрешить.</p>';
+function camDenied(){sheet('<h3 style="margin:0 0 6px">Нет доступа к камере</h3>'+CAMHELP+'<button class="act" id="cr1"><span class="e">🔁</span>Повторить</button><button class="act" id="cr2"><span class="e">📷</span>Системная камера</button><button class="act" id="cr3"><span class="e">✕</span>Закрыть</button>');
+  $('cr1').onclick=()=>{$('sheet').hidden=true;openCam(true)};
+  $('cr2').onclick=()=>{$('sheet').hidden=true;$('cin').dataset.act='camf';$('cin').click()};
+  $('cr3').onclick=()=>{$('sheet').hidden=true}}
 async function openCam(keepDoc){
   if(!keepDoc)ed=newDoc([]);show('cam');cstrip();updCnt();
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});$('vid').srcObject=stream;{const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities&&tr.getCapabilities();$('torch').hidden=!(cp&&cp.torch);$('torch').style.opacity=.6}}
-  catch(e){toast('Камера недоступна в браузере. Открываю системную камеру.');$('cin').dataset.act='camf';$('cin').click();return}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){camDenied();return}
+    toast('Камера недоступна в браузере. Открываю системную камеру.');$('cin').dataset.act='camf';$('cin').click();return}
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();camOn=true;camLoop()}
 function camLoop(){
   const v=$('vid'),dc=cv(240,180),dx=dc.getContext('2d',{willReadFrequently:true}),sc=cv(480,360),sx=sc.getContext('2d',{willReadFrequently:true}),tx=cv(24,18).getContext('2d',{willReadFrequently:true});
@@ -1184,7 +1191,8 @@ const again=()=>{$('sheet').hidden=true;qrLoop()};
 async function openQr(){
   show('qr');
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('qv').srcObject=stream}
-  catch(e){toast('Нет доступа к камере');return closeQr()}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){closeQr();sheet('<h3 style="margin:0 0 6px">Нет доступа к камере</h3>'+CAMHELP+'<button class="act" id="cr1"><span class="e">🔁</span>Повторить</button>');$('cr1').onclick=()=>{$('sheet').hidden=true;openQr()};return}
+    toast('Нет доступа к камере');return closeQr()}
   qrLoop()}
 function qrLoop(){
   qrOn=true;const my=++qid;let bd=null;try{bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}

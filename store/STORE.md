@@ -2,7 +2,7 @@
 
 ## Идентификаторы и поля PWABuilder (https://www.pwabuilder.com/)
 - Адрес сайта: `https://panaceaun-cmd.github.io/pdf-scanner/`
-- Package ID: `com.natasausik99.pdfscanner`
+- Package ID: `com.panaceauniversal.pdfscanner`
 - App name: `PDF Scanner offline`; Short name: `PDF Scanner`
 - Version: `1.0.0`, version code: `1`
 - Start URL: `/pdf-scanner/index.html` (scope `/pdf-scanner/`); Display: standalone
@@ -10,7 +10,7 @@
 
 ## assetlinks.json (в КОРНЕ домена: https://github.com/panaceaun-cmd/panaceaun-cmd.github.io/tree/main/.well-known — добавить объект сканера в существующий массив, остальные записи не трогать)
 ```json
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.natasausik99.pdfscanner","sha256_cert_fingerprints":["ОТПЕЧАТОК_ИЗ_PWABUILDER","ОТПЕЧАТОК_ИЗ_PLAY_CONSOLE"]}}]
+[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.panaceauniversal.pdfscanner","sha256_cert_fingerprints":["ОТПЕЧАТОК_ИЗ_PWABUILDER","ОТПЕЧАТОК_ИЗ_PLAY_CONSOLE"]}}]
 ```
 Второй отпечаток: Play Console → Test and release → App integrity → App signing. Проверка: https://panaceaun-cmd.github.io/.well-known/assetlinks.json
 

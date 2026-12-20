@@ -28,7 +28,7 @@
 1. Правка `app/scanner.html` / `app/setup.js`, прогон `bash tests/run_all.sh`, commit в `main` (Claude делает сам через подключённый GitHub).
 2. GitHub Actions собирает и публикует (около 3–5 минут): https://github.com/panaceaun-cmd/pdf-scanner/actions
 3. Владелец нажимает в приложении «Настройки → Обновить программу». Приложение перезапустится само.
-Для Google Play (`.aab`) пакет заново собирать не нужно: оболочка загружает сайт. Пересобирать только при смене манифеста, иконки или package id (`com.natasausik99.pdfscanner`).
+Для Google Play (`.aab`) пакет заново собирать не нужно: оболочка загружает сайт. Пересобирать только при смене манифеста, иконки или package id (`com.panaceauniversal.pdfscanner`).
 
 ## Как проверять
 Реальный телефон недоступен, поэтому проверка идёт в headless Chromium (Playwright): страница из `file://`, внешние скрипты подменяются заглушками через `page.route`, камера — `--use-fake-device-for-media-stream`. Service worker и share-target проверяются на `http://localhost` по собранной папке `dist`. Для русских имён файлов запускать с `LANG=C.UTF-8`.

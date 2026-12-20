@@ -17,7 +17,7 @@
 - Сайт: https://panaceaun-cmd.github.io/pdf-scanner/ ; версия сборки: https://panaceaun-cmd.github.io/pdf-scanner/version.json ; политика: https://panaceaun-cmd.github.io/pdf-scanner/privacy.html
 - Сборка: https://github.com/panaceaun-cmd/pdf-scanner/actions ; Pages: https://github.com/panaceaun-cmd/pdf-scanner/settings/pages (Source = GitHub Actions).
 - Тестовая страница (опубликованный артефакт): https://claude.ai/artifact/Vf4k6zcHxGD3amKxHuzu4C . Ссылка в этом аккаунте Claude недоступна (20.12: «not found»); при необходимости публикуется новая тестовая страница. Там распознавание текста не работает (нет языковых данных), всё остальное работает.
-- Package ID для Google Play: `com.natasausik99.pdfscanner`. Почта в политике конфиденциальности (публична): natasausik99@gmail.com
+- Package ID для Google Play: `com.panaceauniversal.pdfscanner`. Почта в политике конфиденциальности (публична): natasausik99@gmail.com
 - Память Claude: файл `/areas/doc-scanner-app.md` содержит требования владельца в хронологии.
 
 ## 3a. Состав пакета

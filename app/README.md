@@ -14,7 +14,7 @@
 Сайт превращается в Android-приложение (Trusted Web Activity). Это то же приложение в обёртке без адресной строки.
 
 1. Откройте pwabuilder.com, вставьте адрес сайта, нажмите Start.
-2. **Package for stores → Android → Google Play**. Задайте идентификатор пакета, например `com.natasausik99.pdfscanner`, имя «PDF Scanner offline», версию 1.
+2. **Package for stores → Android → Google Play**. Задайте идентификатор пакета, например `com.panaceauniversal.pdfscanner`, имя «PDF Scanner offline», версию 1.
 3. Скачайте архив. В нём лежат файл `.aab` для загрузки в Google Play, **ключ подписи** (храните его, без него приложение нельзя будет обновить) и подсказка с отпечатком SHA-256.
 4. Чтобы убрать адресную строку, файл `.well-known/assetlinks.json` должен лежать в **корне домена**, то есть в репозитории https://github.com/panaceaun-cmd/panaceaun-cmd.github.io (там уже есть папка `.well-known`: запись сканера **добавляется** к существующим, старые не удалять). Отпечаток берётся из архива PWABuilder. Если Google Play подписывает приложение сам (включено по умолчанию), добавьте и второй отпечаток: Play Console → Setup → App signing. Сделайте commit, сайт обновится сам.
 

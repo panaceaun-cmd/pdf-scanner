@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#19bcaa">
+<meta name="theme-color" content="#2a0a63">
 <title>Super PDF Scanner Panacea</title>
 <style>
 :root{--bg:#f3f6f7;--card:#fff;--tx:#1b2226;--mu:#6b7780;--ac:#19bcaa;--ln:#e1e7ea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -85,7 +85,43 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:14px}#ulog{b
 .ol{position:absolute;white-space:pre;line-height:1;transform-origin:0 0;font-family:"Roboto","DejaVu Sans",Arial,sans-serif;color:#111;outline:none;padding:0;margin:0}
 .ol:focus{background:rgba(25,188,170,.18)}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+:root{--ac2:#19bcaa;--glow:rgba(0,0,0,.18);--hd:var(--card);--bgi:none}
+:root[data-style="panacea"]{--ac:#8a2be2;--ac2:#e040fb;--glow:rgba(150,50,255,.42);--hd:linear-gradient(120deg,#1a0640,#3b0d86 55%,#5d16b8);--bg:#f3eefc;--bgi:radial-gradient(120% 55% at 100% 0%,#e6d6ff 0,transparent 60%),radial-gradient(90% 50% at 0% 100%,#f7dcff 0,transparent 60%);--card:#ffffff;--ln:#e4d8f7;--mu:#6f6488;--tx:#1d1530}
+:root[data-style="panacea"][data-theme="dark"]{--bg:#0f0820;--bgi:radial-gradient(120% 55% at 100% 0%,#3a1173 0,transparent 60%),radial-gradient(90% 50% at 0% 100%,#4a0f6b 0,transparent 60%);--card:#1c1236;--ln:#33225c;--mu:#b5a7d6;--tx:#f2ecff}
+@media (prefers-color-scheme:dark){:root[data-style="panacea"]:not([data-theme="light"]){--bg:#0f0820;--bgi:radial-gradient(120% 55% at 100% 0%,#3a1173 0,transparent 60%),radial-gradient(90% 50% at 0% 100%,#4a0f6b 0,transparent 60%);--card:#1c1236;--ln:#33225c;--mu:#b5a7d6;--tx:#f2ecff}}
+.s-panacea{background:linear-gradient(135deg,#3b0d86,#8a2be2 50%,#e040fb)}
+:root[data-style="classic"]{--ac:#19bcaa;--ac2:#19bcaa;--glow:rgba(0,0,0,.18);--hd:var(--card)}
+.s-classic{background:#19bcaa}
+:root[data-style="ocean"]{--ac:#1e6fff;--ac2:#00c2ff;--glow:rgba(30,111,255,.38);--hd:linear-gradient(120deg,#062a6b,#0b56c9);--bg:#eef5ff;--bgi:radial-gradient(120% 55% at 100% 0%,#d6e8ff 0,transparent 60%);--card:#ffffff;--ln:#d6e3f5;--mu:#5f6f86;--tx:#10213a}
+:root[data-style="ocean"][data-theme="dark"]{--bg:#08142a;--bgi:radial-gradient(120% 55% at 100% 0%,#0f2f66 0,transparent 60%);--card:#10213d;--ln:#1d3458;--mu:#9fb2cf;--tx:#eaf2ff}
+@media (prefers-color-scheme:dark){:root[data-style="ocean"]:not([data-theme="light"]){--bg:#08142a;--bgi:radial-gradient(120% 55% at 100% 0%,#0f2f66 0,transparent 60%);--card:#10213d;--ln:#1d3458;--mu:#9fb2cf;--tx:#eaf2ff}}
+.s-ocean{background:linear-gradient(135deg,#062a6b,#1e6fff 50%,#00c2ff)}
+:root[data-style="emerald"]{--ac:#12a150;--ac2:#7ee03a;--glow:rgba(18,161,80,.38);--hd:linear-gradient(120deg,#063d22,#0d7a3e);--bg:#eefaf1;--bgi:radial-gradient(120% 55% at 100% 0%,#d3f5dd 0,transparent 60%);--card:#ffffff;--ln:#d5ecdc;--mu:#5c7464;--tx:#10261a}
+:root[data-style="emerald"][data-theme="dark"]{--bg:#07170e;--bgi:radial-gradient(120% 55% at 100% 0%,#0d3d22 0,transparent 60%);--card:#0f2619;--ln:#1c3d29;--mu:#9cbca7;--tx:#eafff0}
+@media (prefers-color-scheme:dark){:root[data-style="emerald"]:not([data-theme="light"]){--bg:#07170e;--bgi:radial-gradient(120% 55% at 100% 0%,#0d3d22 0,transparent 60%);--card:#0f2619;--ln:#1c3d29;--mu:#9cbca7;--tx:#eafff0}}
+.s-emerald{background:linear-gradient(135deg,#063d22,#12a150 50%,#7ee03a)}
+:root[data-style="sunset"]{--ac:#ff4d6d;--ac2:#ffa62b;--glow:rgba(255,77,109,.38);--hd:linear-gradient(120deg,#6b0f2a,#c2381f);--bg:#fff3ee;--bgi:radial-gradient(120% 55% at 100% 0%,#ffe0d3 0,transparent 60%);--card:#ffffff;--ln:#f3ddd4;--mu:#7c6460;--tx:#2a1512}
+:root[data-style="sunset"][data-theme="dark"]{--bg:#1d0c0c;--bgi:radial-gradient(120% 55% at 100% 0%,#4a1414 0,transparent 60%);--card:#2b1414;--ln:#48221f;--mu:#d0aaa4;--tx:#fff0ec}
+@media (prefers-color-scheme:dark){:root[data-style="sunset"]:not([data-theme="light"]){--bg:#1d0c0c;--bgi:radial-gradient(120% 55% at 100% 0%,#4a1414 0,transparent 60%);--card:#2b1414;--ln:#48221f;--mu:#d0aaa4;--tx:#fff0ec}}
+.s-sunset{background:linear-gradient(135deg,#6b0f2a,#ff4d6d 50%,#ffa62b)}
+body{background-color:var(--bg);background-image:var(--bgi);background-attachment:fixed}
+.done,.big,#fab{background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 4px 14px var(--glow)}
+#fab{box-shadow:0 6px 20px var(--glow),0 2px 6px #0004}
+.big{letter-spacing:.02em}
+#home>header{background:var(--hd);border-bottom:0}
+:root:not([data-style="classic"]) #home>header .ib{color:#fff!important}
+.card,.srow{box-shadow:0 1px 8px var(--glow2,rgba(60,20,120,.06))}
+nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac),var(--ac2)) 1}
+.srch input:focus,.fld:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.hdl{background:color-mix(in srgb,var(--ac) 45%,transparent)}
+.sec{font-size:12px;font-weight:700;color:var(--ac);text-transform:uppercase;letter-spacing:.06em;margin:6px 4px -4px}
+.stl{display:flex;gap:4px;width:100%;justify-content:space-between;margin-top:4px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mu);flex:1;min-width:0;padding:2px 0}
+.sw i{width:38px;height:38px;border-radius:50%;display:block;border:3px solid var(--card);box-shadow:0 0 0 1px var(--ln)}
+.sw.on i{box-shadow:0 0 0 2px var(--ac),0 3px 10px var(--glow)}.sw.on{color:var(--tx);font-weight:700}
+.rrow{display:flex;gap:8px}.rrow .done{flex:1;white-space:normal;line-height:1.25;padding:10px 8px;background:var(--card);color:var(--tx);border:1px solid var(--ln);box-shadow:none;border-radius:14px;font-size:14px}
 </style>
+<script>try{var s=localStorage.getItem('pdfs.style')||'panacea',t=localStorage.getItem('pdfs.theme');document.documentElement.dataset.style=s;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <div id="home" class="scr">
@@ -96,7 +132,11 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:14px}#ulog{b
   <main id="list" class="grid"></main>
   <main id="tools" class="tools" hidden></main>
   <main id="settings" class="set" hidden>
-    <div class="srow"><span>Тема оформления</span><button class="done" id="sth">Сменить</button></div>
+    <div class="sec">Оформление</div>
+    <div class="srow" style="flex-wrap:wrap"><span>Стиль цвета</span><div id="stl" class="stl"></div></div>
+    <div class="srow"><span>Тёмный режим</span><button class="done" id="sth">Как в системе</button></div>
+    <div class="rrow"><button class="done" id="rsa">↺ Сбросить оформление по умолчанию</button><button class="done" id="rss">↺ Сбросить настройки по умолчанию</button></div>
+    <div class="sec">Сканирование</div>
     <div class="srow"><span>Автоснимок камеры</span><button class="done" id="sau">Включён</button></div>
     <div class="srow"><span>Пропорции листа</span><button class="done" id="srt">A4</button></div>
     <div class="srow"><span>Язык распознавания</span><button class="done" id="sol">RU+EN+ES</button></div>
@@ -315,7 +355,7 @@ document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav [data-t]').forEach(x=>x.classList.toggle('on',x===b));
   const k=b.dataset.t;$('list').hidden=k!=='docs';$('tools').hidden=k!=='tools';$('settings').hidden=k!=='set';$('srch').hidden=k!=='docs';$('fchips').hidden=k!=='docs';$('fab').hidden=k==='set'});
 $('q').oninput=renderHome;
-$('th').onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'};
+
 const pick=a=>{$('fin').dataset.act=a;$('fin').click()};
 [['📷','Сканировать',()=>openCam()],['📁','Импорт файла',()=>pick('new')],['🔤','Распознать текст',()=>pick('ocr')],
  ['✍️','Подпись на документ',()=>pick('sig')],['🖼','Редактор фото',()=>pick('new')],['📕','Конвертер в PDF',()=>pick('pdf')],['📖','Открыть и править PDF',()=>pdfPicker()]]
@@ -952,7 +992,24 @@ $('sver').textContent='сборка '+APP_BUILD+(OFFLINE?' · офлайн-ве�
 const syncAuto=()=>{$('sau').textContent=auto?'Включён':'Выключен';$('cauto').textContent=auto?'АВТО':'РУЧН';$('cauto').style.borderColor=auto?'#2ee6a6':'#fff'};
 const toggleAuto=()=>{auto=!auto;try{localStorage.setItem('pdfs.auto',auto?'1':'0')}catch(e){}syncAuto()};
 try{auto=localStorage.getItem('pdfs.auto')!=='0'}catch(e){}
-syncAuto();$('sau').onclick=toggleAuto;$('cauto').onclick=toggleAuto;$('sth').onclick=()=>$('th').onclick();
+syncAuto();$('sau').onclick=toggleAuto;$('cauto').onclick=toggleAuto;
+/* Оформление: стиль цвета, тёмный режим, сброс */
+const STY={panacea:['Panacea','#2a0a63'],classic:['Бирюза','#19bcaa'],ocean:['Океан','#0a3b8f'],emerald:['Изумруд','#0b5e31'],sunset:['Закат','#8e1f28']};
+const THM={auto:'Как в системе',light:'Выключен',dark:'Включён'};
+let uiStyle='panacea',uiTheme='auto';
+try{const v=localStorage.getItem('pdfs.style');if(STY[v])uiStyle=v;const t=localStorage.getItem('pdfs.theme');if(THM[t])uiTheme=t}catch(e){}
+function applyUi(){const r=document.documentElement;r.dataset.style=uiStyle;if(uiTheme==='auto')delete r.dataset.theme;else r.dataset.theme=uiTheme;
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=STY[uiStyle][1];
+  $('sth').textContent=THM[uiTheme];document.querySelectorAll('#stl .sw').forEach(b=>b.classList.toggle('on',b.dataset.s===uiStyle))}
+const saveUi=()=>{try{localStorage.setItem('pdfs.style',uiStyle);localStorage.setItem('pdfs.theme',uiTheme)}catch(e){}};
+$('stl').innerHTML=Object.keys(STY).map(k=>'<button class="sw" data-s="'+k+'" aria-label="Стиль '+STY[k][0]+'"><i class="s-'+k+'"></i><span>'+STY[k][0]+'</span></button>').join('');
+$('stl').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;uiStyle=b.dataset.s;saveUi();applyUi();toast('Стиль: '+STY[uiStyle][0])};
+$('sth').onclick=()=>{const k=Object.keys(THM);uiTheme=k[(k.indexOf(uiTheme)+1)%k.length];saveUi();applyUi();toast('Тёмный режим: '+THM[uiTheme])};
+$('th').onclick=()=>{const d=uiTheme==='dark'||(uiTheme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);uiTheme=d?'light':'dark';saveUi();applyUi()};
+$('rsa').onclick=()=>{uiStyle='panacea';uiTheme='auto';try{localStorage.removeItem('pdfs.style');localStorage.removeItem('pdfs.theme')}catch(e){}applyUi();toast('Оформление сброшено')};
+$('rss').onclick=()=>{if(!confirm('Сбросить все настройки по умолчанию?\nДокументы, папки и подпись останутся.'))return;
+  try{['auto','ratio','ocrlang','style','theme','noInst'].forEach(k=>localStorage.removeItem('pdfs.'+k))}catch(e){}toast('Настройки сброшены');setTimeout(()=>location.reload(),500)};
+applyUi();
 const RT={a4:['A4','Только A4'],auto:['Авто','Авто: A4, Letter или Legal'],free:['Как снято','Как снято, без подгонки']};
 try{const v=localStorage.getItem('pdfs.ratio');if(RT[v])ratioMode=v}catch(e){}
 const syncRatio=()=>{$('srt').textContent=RT[ratioMode][0]};syncRatio();

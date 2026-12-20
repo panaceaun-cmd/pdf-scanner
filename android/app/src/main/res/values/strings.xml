@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PDF Scanner offline</string>
+    <string name="launch_url">https://panaceaun-cmd.github.io/pdf-scanner/index.html</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://panaceaun-cmd.github.io\"}}]</string>
+    <string name="share_target" translatable="false">{\"action\": \"https://panaceaun-cmd.github.io/pdf-scanner/share-target\", \"method\": \"POST\", \"enctype\": \"multipart/form-data\", \"params\": {\"files\": [{\"name\": \"files\", \"accept\": [\"application/pdf\", \"image/*\", \"text/*\", \"application/vnd.openxmlformats-officedocument.wordprocessingml.document\", \"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\", \"application/vnd.ms-excel\"]}]}}</string>
+</resources>

@@ -1,0 +1,78 @@
+name: "🤖 Android"
+run-name: "🤖 Android · ${{ github.event.head_commit.message || 'manual build' }}"
+
+# Android-приложение (Trusted Web Activity): тестовый APK (ставится прямо на телефон) и,
+# когда в Secrets есть 4 значения ключа, подписанный .aab для Google Play.
+# Файлы выкладываются в Release «android-latest» по постоянной ссылке.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: android
+    env:
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.11.1'
+
+      # при ошибке причина выводится аннотацией (видна на странице сборки и через API)
+      - name: Build test APK
+        run: |
+          set -o pipefail
+          if ! gradle assembleQa --stacktrace 2>&1 | tee build.log; then
+            m=$( { grep -A20 "What went wrong" build.log; grep -E "^e: |error:|AAPT|ERROR" build.log | head -30; } | head -90 | sed -e 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
+            echo "::error title=Gradle assembleQa::$m"; exit 1
+          fi
+          cp app/build/outputs/apk/qa/app-qa.apk ../PDF-Scanner-offline.apk
+
+      - name: Decode keystore
+        if: env.HAS_KEYSTORE == 'true'
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore
+
+      - name: Build signed AAB for Google Play
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_PATH: ../release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          if ! gradle bundleRelease --stacktrace 2>&1 | tee aab.log; then
+            m=$(grep -A20 "What went wrong" aab.log | head -60 | sed -e 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
+            echo "::error title=Gradle bundleRelease::$m"; exit 1
+          fi
+          cp app/build/outputs/bundle/release/app-release.aab ../PDF-Scanner-offline-GooglePlay.aab
+
+      # Release, а не artifact: файлы Release не тратят квоту хранилища Actions
+      - name: Publish to Release (android-latest)
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest PDF-Scanner-offline.apk $( [ -f PDF-Scanner-offline-GooglePlay.aab ] && echo PDF-Scanner-offline-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
+            --title "Android (сборка ${{ github.run_number }})" \
+            --notes "Автоматическая сборка №${{ github.run_number }}. Тестовый APK: скачать на телефон и установить. Заменяется следующей сборкой."

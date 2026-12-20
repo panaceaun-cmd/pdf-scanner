@@ -1,3 +1,7 @@
 app/dist/
 app/work/
 node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/*.log

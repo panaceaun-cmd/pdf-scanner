@@ -1,0 +1,20 @@
+#!/bin/bash
+# Полный прогон проверок. Запуск: bash tests/run_all.sh   (из корня пакета)
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-/opt/pw-browsers}
+cd "$(dirname "$0")/.." || exit 1
+python3 tests/make_test_images.py >/dev/null || { echo "не удалось создать тестовые картинки (нужны Pillow и numpy)"; exit 1; }
+tot_p=0; tot_f=0
+run(){ n="$1"; shift; out=$(timeout 200 "$@" 2>&1); p=$(echo "$out" | grep -c '^PASS'); f=$(echo "$out" | grep -c '^FAIL'); tot_p=$((tot_p+p)); tot_f=$((tot_f+f))
+  printf '%-14s PASS %-3s FAIL %-3s' "$n" "$p" "$f"; echo "$out" | grep -q 'SKIP' && printf '  (пропущено: %s)' "$(echo "$out"|grep SKIP|head -1)"; echo; echo "$out" | grep '^FAIL' | sed 's/^/      /'; }
+run smoke          node tests/smoke.js
+run back           node tests/back.js
+run second_pass    node tests/second_pass.js
+run frame_ratio    node tests/frame_ratio.js
+run dup            node tests/dup.js
+run table_rules    node tests/table_rules.js
+run ocr_layout     node tests/ocr_layout.js
+run aspect         node tests/aspect.js
+run pdf_bake       node tests/pdf_bake.js
+run build          bash tests/build_test.sh
+run share_target   node tests/share_target.js
+echo "ИТОГО: PASS $tot_p, FAIL $tot_f"; [ "$tot_f" -eq 0 ]

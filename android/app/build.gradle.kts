@@ -64,4 +64,6 @@ dependencies {
     // перевод на устройстве (Google ML Kit): 59 языков, автоопределение языка
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
+    // ML Kit тянет старые kotlin-stdlib-jdk7/jdk8 — выравниваем версии, иначе «Duplicate class»
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
 }

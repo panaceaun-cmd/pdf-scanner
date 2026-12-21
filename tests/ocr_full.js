@@ -23,7 +23,9 @@ const FD='/usr/share/fonts/truetype/dejavu/';
  const find=s=>R.lines.find(l=>l.t.includes(s))||{};
  ok('жирный заголовок определён как жирный, обычный текст — нет',find('2026-118').b===true&&find('Burriana').b===false,JSON.stringify([find('2026-118'),find('Burriana')]));
  const rc=find('ВНИМАНИЕ').col||'',rr=parseInt(rc.slice(1,3),16),rg=parseInt(rc.slice(3,5),16);ok('красный текст остался красным',rr>150&&rg<100,rc);
- console.log('   TXT:',JSON.stringify(T.split('\n').filter(s=>/Гипсо|Товар|Камен/.test(s))));ok('строка таблицы в .txt через табуляцию: «Гипсокартон 15 мм ⇥ 7 ⇥ 151,55»',/Гипсокартон 15 мм\t7\t151,55/.test(T));
+ ok('строка таблицы в .txt через табуляцию: «Гипсокартон 15 мм ⇥ 7 ⇥ 151,55»',/Гипсокартон 15 мм\t7\t151,55/.test(T));
+ ok('все строки таблицы целиком, одиночные цифры в ячейках не теряются',/Каменная вата\t3\t95,85/.test(T)&&/Профиль 70 мм\t12\t29,40/.test(T)&&/Товар\tКол-во\tЦена/.test(T));
+ ok('мусор с логотипа не попал в текст',!/\(9/.test(T));
  const px=await page.evaluate(async()=>{const o=ed.pages[0].ocr,im=await loadImg(o.bg),c=cv(im.width,im.height),x=c.getContext('2d');x.drawImage(im,0,0);const g=(X,Y)=>[...x.getImageData(X,Y,1,1).data].slice(0,3);
    const l=o.lines.find(l=>l.t.includes('Burriana'));let mn=255;for(let X=l.x|0;X<l.x+l.w;X+=2)for(let Y=l.y|0;Y<l.y+l.h;Y+=2){const v=g(X,Y);mn=Math.min(mn,Math.min(...v))}
    return{textMin:mn,logo:g(1000,130),rule:g(640,435),rule2:g(400,400)}});

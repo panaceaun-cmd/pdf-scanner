@@ -642,10 +642,13 @@ const CAMWHY={denied:['Нет доступа к камере',''],
   wait:['Камера не отвечает','Chrome не показал окно разрешения или ждёт ответа. '],
   busy:['Камера занята','Камеру сейчас использует другое приложение (видеозвонок, запись экрана, другая камера). Закройте его. '],
   black:['Камера не показывает изображение','Камера включилась, но картинки нет. Закройте другие приложения с камерой и нажмите «Повторить». Если не помогает: «Системная камера». ']};
-async function camDiag(e){let p='?';try{p=(await navigator.permissions.query({name:'camera'})).state}catch(x){}
+const CAMSET='<p style="margin:0 0 10px;font-size:14px;line-height:1.45"><b>Chrome запомнил запрет камеры для этого сайта, поэтому «Повторить» не поможет.</b> Разрешите вручную (1 минута):<br>1. Откройте приложение <b>Chrome</b>.<br>2. ⋮ (вверху справа) → <b>Настройки</b> → <b>Настройки сайтов</b> → <b>Камера</b>.<br>3. Вверху должно быть включено «Камера» (сайты спрашивают разрешение).<br>4. В списке «Заблокировано» нажмите <b>panaceaun-cmd.github.io</b> → <b>Разрешить</b>.<br>5. Вернитесь сюда и нажмите «Повторить».<br>Если в Chrome такого списка нет: Настройки телефона → Приложения → Chrome → Разрешения → Камера → «Разрешить только во время использования».</p>';
+async function camPerm(){try{return(await navigator.permissions.query({name:'camera'})).state}catch(x){return'?'}}
+async function camDiag(e){const p=await camPerm();
   return (e&&e.name?e.name:'нет ошибки')+' · разрешение: '+p+' · '+(document.referrer.startsWith('android-app://')?'приложение':matchMedia('(display-mode: standalone)').matches?'установлено':'браузер')+' · '+APP_BUILD}
-async function camDenied(kind,e){kind=kind||'denied';const w=CAMWHY[kind]||CAMWHY.denied,d=await camDiag(e);if($('cam').hidden&&kind!=='denied')return;
-  sheet('<h3 style="margin:0 0 6px">'+w[0]+'</h3>'+(w[1]?'<p style="margin:0 0 8px;font-size:14px">'+w[1]+'</p>':'')+CAMHELP+'<p style="margin:0 0 6px;color:var(--mu);font-size:12px">Код: '+d+'</p><button class="act" id="cr1"><span class="e">🔁</span>Повторить</button><button class="act" id="cr2"><span class="e">📷</span>Системная камера</button><button class="act" id="cr3"><span class="e">✕</span>Закрыть</button>');
+async function camDenied(kind,e){kind=kind||'denied';const w=CAMWHY[kind]||CAMWHY.denied,d=await camDiag(e),blk=kind==='denied'&&await camPerm()==='denied';if($('cam').hidden&&kind!=='denied')return;
+  if(!$('cam').hidden)$('cst').textContent='Камера не включена';
+  sheet('<h3 style="margin:0 0 6px">'+(blk?'Камера запрещена в Chrome':w[0])+'</h3>'+(w[1]?'<p style="margin:0 0 8px;font-size:14px">'+w[1]+'</p>':'')+(blk?CAMSET:CAMHELP)+'<p style="margin:0 0 6px;color:var(--mu);font-size:12px">Код: '+d+'</p><button class="act" id="cr1"><span class="e">🔁</span>Повторить</button><button class="act" id="cr2"><span class="e">📷</span>Системная камера</button><button class="act" id="cr3"><span class="e">✕</span>Закрыть</button>');
   $('cr1').onclick=()=>{$('sheet').hidden=true;camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};openCam(true)};
   $('cr2').onclick=()=>{$('sheet').hidden=true;camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};$('cin').dataset.act='camf';$('cin').click()};
   $('cr3').onclick=()=>{$('sheet').hidden=true}}
@@ -1281,7 +1284,7 @@ const again=()=>{$('sheet').hidden=true;qrLoop()};
 async function openQr(){
   show('qr');
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('qv').muted=true;$('qv').srcObject=stream;$('qv').play().catch(()=>{})}
-  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){closeQr();sheet('<h3 style="margin:0 0 6px">Нет доступа к камере</h3>'+CAMHELP+'<button class="act" id="cr1"><span class="e">🔁</span>Повторить</button>');$('cr1').onclick=()=>{$('sheet').hidden=true;openQr()};return}
+  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){closeQr();const blk=await camPerm()==='denied';sheet('<h3 style="margin:0 0 6px">'+(blk?'Камера запрещена в Chrome':'Нет доступа к камере')+'</h3>'+(blk?CAMSET:CAMHELP)+'<button class="act" id="cr1"><span class="e">🔁</span>Повторить</button>');$('cr1').onclick=()=>{$('sheet').hidden=true;openQr()};return}
     toast('Нет доступа к камере');return closeQr()}
   qrLoop()}
 function qrLoop(){

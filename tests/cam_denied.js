@@ -13,4 +13,8 @@ const L=require('./lib');
  await page.evaluate(()=>{stopCam();show('home')});await deny();
  await page.locator('#qrb').click();await page.waitForTimeout(500);
  ok('QR-сканер без разрешения → то же окно с «Повторить»',await sheetShown());
+ await page.evaluate(()=>{document.getElementById('sheet').hidden=true;navigator.permissions.query=async()=>({state:'denied'})});
+ await page.locator('#fab').click();await page.waitForTimeout(600);
+ ok('запрет запомнен в Chrome → «Камера запрещена в Chrome» и шаги через Настройки сайтов',await page.evaluate(()=>/запрещена в Chrome/.test(document.querySelector('#sc h3').textContent)&&/Настройки сайтов/.test(document.getElementById('sc').textContent)));
+ ok('подпись на экране камеры: «Камера не включена»',await page.evaluate(()=>document.getElementById('cst').textContent==='Камера не включена'));
  await done()})();

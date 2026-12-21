@@ -179,6 +179,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div class="rrow"><button class="done" id="rsa">↺ Сбросить оформление по умолчанию</button><button class="done" id="rss">↺ Сбросить настройки по умолчанию</button></div>
     <div class="sec">Сканирование</div>
     <div class="srow"><span>Автоснимок камеры</span><button class="done" id="sau">Включён</button></div>
+    <div class="srow"><span>Обработка снимка<br><small style="color:var(--mu)">фильтр сразу после съёмки</small></span><button class="done" id="sdf">Авто</button></div>
     <div class="srow"><span>Пропорции листа</span><button class="done" id="srt">A4</button></div>
     <div class="srow"><span>Язык распознавания</span><button class="done" id="sol">RU+EN+ES</button></div>
     <div class="srow"><span>Версия</span><span id="sver" style="color:var(--mu);text-align:right"></span></div>
@@ -211,15 +212,15 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
   <div id="stage"><img id="pv" alt=""><span id="cnt"></span></div>
   <div id="thumbs"></div>
   <div class="tb">
+    <button id="addc"><span class="e">➕</span>Добавить</button>
     <button id="crop"><span class="e">✂️</span>Края</button>
-    <button id="persp"><span class="e">📐</span>Перспектива</button>
     <button id="rot"><span class="e">🔄</span>Повернуть</button>
+    <button id="retk"><span class="e">🔁</span>Переснять</button>
+    <button id="delp"><span class="e">🗑</span>Удалить</button>
+    <button id="persp"><span class="e">📐</span>Перспектива</button>
     <button id="sig"><span class="e">✍️</span>Подпись</button>
     <button id="ocr"><span class="e">🔤</span>Текст</button>
-    <button id="addp"><span class="e">➕</span>Страница</button>
-    <button id="addc"><span class="e">📷</span>Ещё снимок</button>
-    <button id="delp"><span class="e">🗑</span>Удалить</button>
-    <button id="retk"><span class="e">🔁</span>Переснять</button>
+    <button id="addp"><span class="e">📁</span>Из файла</button>
     <button id="mvl"><span class="e">⬅️</span>Влево</button>
     <button id="mvr"><span class="e">➡️</span>Вправо</button>
     <button id="selb"><span class="e">☑️</span>Выбрать</button>
@@ -309,8 +310,9 @@ function enhance(p,W,H,mode,sharp){
   B=filt3(B,w,h,Math.max(2,Math.round(w/40)),true);B=filt3(B,w,h,2,false);B=filt3(B,w,h,2,false);
   const X0=new Int32Array(W),X1=new Int32Array(W),WX=new Float32Array(W);
   for(let x=0;x<W;x++){const s=(x+.5)/f-.5,a=Math.max(0,Math.min(w-1,Math.floor(s)));X0[x]=a*3;X1[x]=Math.min(w-1,a+1)*3;WX[x]=Math.max(0,Math.min(1,s-a))}
-  const col=mode==='color',bw=mode==='bw',gr=mode==='gray',bp=col?.1:.05,wp=col?.96:.98,LV=new Uint8ClampedArray(256),LB=new Uint8ClampedArray(256);
-  for(let v=0;v<256;v++){LV[v]=Math.max(0,Math.min(1,(v/255-bp)/(wp-bp)))*255;const q=Math.max(0,Math.min(1,(v/255-.55)/.25));LB[v]=q*q*(3-2*q)*255}
+  const ana=mode==='ana',col=mode==='color',bw=mode==='bw',gr=mode==='gray'||ana,bp=ana?.05:col?.2:.18,wp=ana?.98:col?.87:.86,LV=new Uint8ClampedArray(256),LB=new Uint8ClampedArray(256);
+  /* как у сканера: бумага (светлее белой точки) становится чисто белой, буквы вытягиваются до чёрного */
+  for(let v=0;v<256;v++){LV[v]=Math.pow(Math.max(0,Math.min(1,(v/255-bp)/(wp-bp))),ana?1:1.15)*255;const q=Math.max(0,Math.min(1,(v/255-.55)/.25));LB[v]=q*q*(3-2*q)*255}
   const row=new Float32Array(w*3);
   for(let y=0;y<H;y++){
     const s=(y+.5)/f-.5,y0=Math.max(0,Math.min(h-1,Math.floor(s))),y1=Math.min(h-1,y0+1),wy=Math.max(0,Math.min(1,s-y0));
@@ -323,7 +325,7 @@ function enhance(p,W,H,mode,sharp){
       else if(gr){p[i]=p[i+1]=p[i+2]=LV[(77*r+150*g+29*bl)>>8]}
       else if(col){r=LV[r];g=LV[g];bl=LV[bl];const l=(77*r+150*g+29*bl)>>8;p[i]=l+(((r-l)*295)>>8);p[i+1]=l+(((g-l)*295)>>8);p[i+2]=l+(((bl-l)*295)>>8)}
       else{p[i]=LV[r];p[i+1]=LV[g];p[i+2]=LV[bl]}}}
-  if(sharp&&!bw)usharp(p,W,H,.45)}
+  if(sharp&&!bw)usharp(p,W,H,.6)}
 async function applyF(src,f){
   if(f==='orig')return src;
   const im=await loadImg(src),c=cv(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
@@ -402,6 +404,7 @@ $('fab').onclick=()=>openCam();
 const FULLQ=()=>[[0,0],[1,0],[1,1],[0,1]];
 const mkPage=(o,q,t)=>({orig:o,src:o,view:o,q:q||FULLQ(),f:'orig',txt:t||''});
 const newDoc=px=>({id:Date.now(),name:'Скан '+new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),date:Date.now(),pages:px.map(s=>mkPage(s))});
+let defF='auto';try{const v=localStorage.getItem('pdfs.deff');if(['auto','bw','color','gray','orig'].includes(v))defF=v}catch(e){}
 let sysCam=false,sel=new Set(),selMode=false,camOn=false,auto=true,AC=null,lastQ=null,retakeIdx=-1,torchOn=false;
 const updCnt=()=>$('cc').textContent=ed.pages.length;
 const keep=()=>{if(appendPdf)return;ed.date=Date.now();if(!docs.includes(ed))docs.unshift(ed);persist()};
@@ -596,6 +599,9 @@ async function warp(src,q,info){
   ox.putImageData(O,0,0);
   if(tr[0]||tr[1]||tr[2]||tr[3]){const w2=W-tr[0]-tr[2],h2=H-tr[1]-tr[3];if(w2>50&&h2>50){const c2=cv(w2,h2);c2.getContext('2d').drawImage(out,tr[0],tr[1],w2,h2,0,0,w2,h2);return c2.toDataURL('image/jpeg',.93)}}
   return out.toDataURL('image/jpeg',.93)}
+/* уточнённый лист внутри выпрямленного кадра должен остаться прямоугольником: срез по тени или складке отбрасываем */
+function rectish(Q){for(let i=0;i<4;i++){const a=Q[(i+3)%4],b=Q[i],c=Q[(i+1)%4],u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]],l=Math.hypot(...u)*Math.hypot(...v);if(!l||Math.abs((u[0]*v[0]+u[1]*v[1])/l)>.2)return false}
+  const L=i=>Math.hypot(Q[(i+1)%4][0]-Q[i][0],Q[(i+1)%4][1]-Q[i][1]),r1=L(0)/L(2),r2=L(1)/L(3);return r1>.85&&r1<1.18&&r2>.85&&r2<1.18}
 async function paperIn(url){
   const im=await loadImg(url),k=Math.min(1,200/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
   const d=x.getImageData(0,0,w,h).data,n=w*h,g=new Uint8Array(n);for(let i=0;i<n;i++)g[i]=Math.min(d[i*4],d[i*4+1],d[i*4+2]);
@@ -603,12 +609,12 @@ async function paperIn(url){
   let a=0,P=255;for(let v=255;v>=0;v--){a+=hs[v];if(a>cnt*.25){P=v;break}}if(P<110)return null;
   const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=g[i]>=P*.8?1:0;
   const rr=Math.max(1,Math.round(Math.max(w,h)/100)),r=bigComp(morph(morph(m,w,h,rr,1),w,h,rr,0),w,h);if(!r.pts||r.area/n<.12)return null;
-  let Q=ordQ(hq(hull(r.pts,w))).map(p=>[p[0]/w,p[1]/h]);const ar=Math.abs(polyA(Q));if(ar>.95||ar<.4)return null;
+  let Q=ordQ(hq(hull(r.pts,w))).map(p=>[p[0]/w,p[1]/h]);const ar=Math.abs(polyA(Q));if(ar>.95||ar<.4||!rectish(Q))return null;
   const ins=(px,py)=>{let s=0;for(let i=0;i<4;i++){const a1=Q[i],b1=Q[(i+1)%4],z=(b1[0]-a1[0])*(py-a1[1])-(b1[1]-a1[1])*(px-a1[0]);if(i===0)s=Math.sign(z);else if(Math.sign(z)!==s)return false}return true};
   let ex=0,pl=0;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){if(!ins((xx+.5)/w,(y+.5)/h)){ex++;if(m[y*w+xx])pl++}}
   if(ex&&pl/ex>.35)return null;
   const k2=Math.min(1,1400/Math.max(im.width,im.height)),W2=Math.round(im.width*k2),H2=Math.round(im.height*k2),c2=cv(W2,H2),x2=c2.getContext('2d',{willReadFrequently:true});x2.drawImage(im,0,0,W2,H2);
-  Q=refine(x2.getImageData(0,0,W2,H2).data,W2,H2,Q);
+  Q=refine(x2.getImageData(0,0,W2,H2).data,W2,H2,Q);if(!rectish(Q))return null;
   return Q.map(p=>[Math.min(1,Math.max(0,p[0])),Math.min(1,Math.max(0,p[1]))])}
 async function build(p,auto){
   p.ocr=null;let info={};p.src=await warp(p.orig,p.q,info);
@@ -624,7 +630,7 @@ async function build(p,auto){
 const DUPT=.9;
 async function pageSig(url){
   const im=await loadImg(url),w=240,h=340,c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
-  const dd=x.getImageData(0,0,w,h);enhance(dd.data,w,h,'gray',false);
+  const dd=x.getImageData(0,0,w,h);enhance(dd.data,w,h,'ana',false);
   const a=new Float32Array(w*h);for(let i=0;i<a.length;i++)a[i]=255-dd.data[i*4];
   const v=new Float32Array(w*h);
   for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){let t=0,n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=y+dy,x2=xx+dx;if(yy>=0&&yy<h&&x2>=0&&x2<w){t+=a[yy*w+x2];n++}}v[y*w+xx]=t/n}
@@ -662,7 +668,7 @@ async function capture(q){
     if(tr&&window.ImageCapture){const blob=await Promise.race([new ImageCapture(tr).takePhoto(),new Promise((_,j)=>setTimeout(j,3000))]);url=await norm(await readF(blob))}}catch(e){}
   if(!url){fromVideo=true;const v=$('vid'),k=Math.min(1,3200/Math.max(v.videoWidth,v.videoHeight)),c=cv(v.videoWidth*k|0,v.videoHeight*k|0);c.getContext('2d').drawImage(v,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',.95)}
   const q2=(await findDocImg(url,false))||(fromVideo?q:null);if(!q2)toast('Края листа не найдены. Откройте «Края» и задайте их вручную');
-  const p=mkPage(url,q2);p.f='auto';await build(p,true);if(p.dirty)toast('Рамка найдена неточно: проверьте края кнопкой «Края»');if(retakeIdx<0){const di=await findDup(p);if(di>=0&&!(await askDup(di+1))){toast('Снимок удалён');return}}if(retakeIdx>=0){ed.pages[retakeIdx]=p;pi=retakeIdx;retakeIdx=-1;keep();stopCam();openEd(ed);return}ed.pages.push(p);keep();cstrip();updCnt()}
+  const p=mkPage(url,q2);p.f=defF;await build(p,true);if(p.dirty)toast('Рамка найдена неточно: проверьте края кнопкой «Края»');if(retakeIdx<0){const di=await findDup(p);if(di>=0&&!(await askDup(di+1))){toast('Снимок удалён');return}}if(retakeIdx>=0){ed.pages[retakeIdx]=p;pi=retakeIdx;retakeIdx=-1;keep();stopCam();openEd(ed);return}ed.pages.push(p);keep();cstrip();updCnt()}
 function strip(el,tap,isEd){el.innerHTML='';
   ed.pages.forEach((p,i)=>{const d=document.createElement('div');d.className='th'+(isEd&&i===pi?' on':'')+(sel.has(i)?' sl':'');
     d.innerHTML='<img alt=""><b>'+(i+1)+'</b><button aria-label="Удалить страницу">×</button>';d.firstChild.src=p.view;d.onclick=()=>tap(i);
@@ -766,10 +772,10 @@ async function onFiles(e){
   const act=e.target.dataset.act||'new',px=await importFiles([...e.target.files]);e.target.value='';if(!px.length)return;
   if(act==='qrimg')return qrFromImg(px[0]);
   const pg=px.map(s=>mkPage(s));
-  if(act==='camsys'){toast('Обрабатываю снимок…');for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f='auto';await build(p,true)}
+  if(act==='camsys'){toast('Обрабатываю снимок…');for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f=defF;await build(p,true)}
     if(retakeIdx>=0){ed.pages[retakeIdx]=pg[0];pi=retakeIdx;keep();stopCam();openEd(ed);return}
     ed.pages.push(...pg);keep();cstrip();updCnt();$('sysb').textContent='📷 Снять ещё';return}
-  if(act==='camf')for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f='auto';await build(p,true)}
+  if(act==='camf')for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f=defF;await build(p,true)}
   if(act==='cam'){ed.pages.push(...pg);keep();cstrip();updCnt();return}
   if(act==='camf'||act==='add'){ed.pages.push(...pg);pi=ed.pages.length-1;if(act==='camf'){keep();openEd(ed)}else renderEd();return}
   openEd(newDoc(px));if(act==='ocr')ocr();if(act==='sig')placeSig();if(act==='pdf')openOut()}
@@ -786,16 +792,21 @@ function renderEd(){
   $('selb').classList.toggle('on',selMode);$('shr').style.color=selMode&&sel.size?'var(--ac)':'';
   renderFilters(p)}
 $('selb').onclick=()=>{selMode=!selMode;sel.clear();renderEd()};
-const FL=[['auto','Авто'],['orig','Оригинал'],['color','Цвет'],['gray','Серый'],['bw','Ч/Б']];
+const FL=[['auto','Авто'],['bw','Ч/Б'],['color','Цвет'],['gray','Серый'],['orig','Без фильтра']];
+const sdfL=()=>{$('sdf').textContent=(FL.find(x=>x[0]===defF)||FL[0])[1]};sdfL();
+$('sdf').onclick=()=>{const i=FL.findIndex(x=>x[0]===defF);defF=FL[(i+1)%FL.length][0];try{localStorage.setItem('pdfs.deff',defF)}catch(e){}sdfL();toast('После съёмки: '+FL.find(x=>x[0]===defF)[1])};
 let fpTok=0;
 async function renderFilters(p){
   const tok=++fpTok,bar=$('fbar'),cur=p&&(p.f==='magic'?'auto':p.f);
-  bar.innerHTML=FL.map(f=>'<button data-f="'+f[0]+'"'+(f[0]===cur?' class="on"':'')+'><img alt=""><span class="e" style="font-size:11px">'+f[1]+'</span></button>').join('');
+  bar.innerHTML=FL.map(f=>'<button data-f="'+f[0]+'"'+(f[0]===cur?' class="on"':'')+'><img alt=""><span class="e" style="font-size:11px">'+f[1]+'</span></button>').join('')+(ed&&ed.pages.length>1?'<button data-all="1" class="fall"><span class="e" style="font-size:24px;line-height:44px">📑</span><span class="e" style="font-size:11px">Ко всем</span></button>':'');
   if(!p)return;await ensure(p);if(tok!==fpTok)return;
   const im=await loadImg(p.src),k=Math.min(1,180/Math.max(im.width,im.height)),c=cv(im.width*k|0,im.height*k|0),x=c.getContext('2d',{willReadFrequently:true});
   x.drawImage(im,0,0,c.width,c.height);const base=x.getImageData(0,0,c.width,c.height);
   FL.forEach((f,i)=>{if(tok!==fpTok)return;const d=new ImageData(new Uint8ClampedArray(base.data),c.width,c.height);enhance(d.data,c.width,c.height,f[0],false);x.putImageData(d,0,0);bar.children[i].firstChild.src=c.toDataURL('image/jpeg',.7)})}
-$('fbar').onclick=async e=>{const b=e.target.closest('[data-f]'),p=ed.pages[pi];if(!b||!p)return;p.f=b.dataset.f;toast('Обрабатываю…');await ensure(p);p.view=await applyF(p.src,p.f);renderEd()};
+$('fbar').onclick=async e=>{const p=ed.pages[pi];if(e.target.closest('[data-all]')&&p){const f=p.f;let n=0;
+    for(const q of ed.pages){n++;if(q.f===f&&q.view)continue;toast('Применяю фильтр: '+n+' из '+ed.pages.length+'…');q.f=f;await ensure(q);q.view=await applyF(q.src,f)}
+    keep();toast('Фильтр «'+(FL.find(x=>x[0]===f)||['',''])[1]+'» применён ко всем страницам');return renderEd()}
+  const b=e.target.closest('[data-f]');if(!b||!p)return;p.f=b.dataset.f;toast('Обрабатываю…');await ensure(p);p.view=await applyF(p.src,p.f);renderEd()};
 async function rotImg(s){const im=await loadImg(s),c=cv(im.height,im.width),x=c.getContext('2d');x.translate(c.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0);return c.toDataURL('image/jpeg',.92)}
 $('rot').onclick=async()=>{const p=ed.pages[pi];if(!p)return;p.orig=await rotImg(p.orig);p.q=ordQ(p.q.map(a=>[1-a[1],a[0]]));await build(p);renderEd()};
 $('persp').onclick=async()=>{const p=ed.pages[pi];if(!p)return;toast('Выравниваю…');const q=await autoQ(p.orig);if(!q)return toast('Края не найдены. Задайте их вручную: кнопка «Края»');p.q=q;await build(p,true);renderEd()};
@@ -936,7 +947,7 @@ function findRules(d,W,H){
   return out}
 function pageRules(im){
   const s=Math.min(1,1100/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
-  const d=x.getImageData(0,0,w,h);enhance(d.data,w,h,'gray',false);
+  const d=x.getImageData(0,0,w,h);enhance(d.data,w,h,'ana',false);
   return findRules(d.data,w,h).map(r=>({x0:r.x0/s,y0:r.y0/s,x1:r.x1/s,y1:r.y1/s,t:Math.max(1,r.t/s)}))}
 function ocrLinesFrom(d,sc){
   let L=d.lines;if(!L&&d.blocks){L=[];for(const b of d.blocks)for(const q of b.paragraphs||[])for(const l of q.lines||[])L.push(l)}
@@ -1089,7 +1100,7 @@ $('sth').onclick=()=>{const k=Object.keys(THM);uiTheme=k[(k.indexOf(uiTheme)+1)%
 $('th').onclick=()=>{const d=uiTheme==='dark'||(uiTheme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);uiTheme=d?'light':'dark';saveUi();applyUi()};
 $('rsa').onclick=()=>{uiStyle='panacea';uiTheme='auto';try{localStorage.removeItem('pdfs.style');localStorage.removeItem('pdfs.theme')}catch(e){}applyUi();toast('Оформление сброшено')};
 $('rss').onclick=()=>{if(!confirm('Сбросить все настройки по умолчанию?\nДокументы, папки и подпись останутся.'))return;
-  try{['auto','ratio','ocrlang','style','theme','noInst'].forEach(k=>localStorage.removeItem('pdfs.'+k))}catch(e){}toast('Настройки сброшены');setTimeout(()=>location.reload(),500)};
+  try{['auto','ratio','ocrlang','style','theme','noInst','deff'].forEach(k=>localStorage.removeItem('pdfs.'+k))}catch(e){}toast('Настройки сброшены');setTimeout(()=>location.reload(),500)};
 applyUi();
 const RT={a4:['A4','Только A4'],auto:['Авто','Авто: A4, Letter или Legal'],free:['Как снято','Как снято, без подгонки']};
 try{const v=localStorage.getItem('pdfs.ratio');if(RT[v])ratioMode=v}catch(e){}

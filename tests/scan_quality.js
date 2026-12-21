@@ -1,0 +1,23 @@
+// Качество «как скан»: фото листа с тенью и жёлтой бумагой → лист найден целиком, бумага белая, буквы чёрные;
+// фильтры как в Google Диске, «Ко всем», «Обработка снимка» в настройках.
+const L=require('./lib'),fs=require('fs');
+(async()=>{const{page,ok,done}=await L.open({viewport:{width:400,height:800}});
+ const src='data:image/jpeg;base64,'+fs.readFileSync(L.path.join(__dirname,'scan_photo.jpg')).toString('base64');
+ const r=await page.evaluate(async s=>{const n=await norm(s),p=mkPage(n);const q=await autoQ(p.orig);if(q)p.q=q;p.f='auto';await build(p,true);
+   const truth=[[.1,.06],[.9067,.095],[.9467,.94],[.06,.915]],err=Math.max(...p.q.map((a,i)=>Math.hypot(a[0]-truth[i][0],a[1]-truth[i][1])));
+   const st=async u=>{const im=await loadImg(u),c=cv(im.width,im.height),x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data;let w=0,k=0,t=d.length/4;
+     for(let i=0;i<d.length;i+=4){const l=(77*d[i]+150*d[i+1]+29*d[i+2])>>8;if(l>=245)w++;if(l<60)k++}return{w:w/t,k:k/t}};
+   return{err,auto:await st(await applyF(p.src,'auto')),orig:await st(p.src),bw:await st(await applyF(p.src,'bw'))}},src);
+ console.log('   углы:',r.err.toFixed(3),' белая бумага: исх',r.orig.w.toFixed(2),'авто',r.auto.w.toFixed(2),' чёрный текст: исх',r.orig.k.toFixed(3),'авто',r.auto.k.toFixed(3));
+ ok('лист с тенью найден целиком (ошибка углов < 2% кадра)',r.err<.02);
+ ok('«Авто»: бумага белая (≥ 82% чисто белых точек)',r.auto.w>=.82&&r.auto.w>r.orig.w+.3);
+ ok('«Авто»: буквы чёрные (доля чёрного выросла)',r.auto.k>.025&&r.auto.k>r.orig.k*2);
+ ok('«Ч/Б»: бумага белая',r.bw.w>=.85);
+ await page.evaluate(async s=>{const d=newDoc([s,s]);docs.unshift(d);persist();openEd(d)},src);await page.waitForTimeout(2500);
+ ok('фильтры как в Google Диске: Авто, Ч/Б, Цвет, Серый, Без фильтра',await page.evaluate(()=>[...document.querySelectorAll('#fbar [data-f]')].map(b=>b.textContent).join(',')==='Авто,Ч/Б,Цвет,Серый,Без фильтра'));
+ await page.locator('#fbar [data-f=bw]').click();await page.waitForTimeout(2500);await page.locator('#fbar [data-all]').click();await page.waitForTimeout(4000);
+ ok('«Ко всем»: фильтр Ч/Б на всех страницах',await page.evaluate(()=>ed.pages.every(p=>p.f==='bw')));
+ await page.evaluate(()=>{goHome()});await page.locator('nav button[data-t="set"]').click();await page.locator('#sdf').click();
+ ok('настройка «Обработка снимка»: Авто → Ч/Б, запоминается',await page.evaluate(()=>document.getElementById('sdf').textContent==='Ч/Б'&&localStorage.getItem('pdfs.deff')==='bw'&&defF==='bw'));
+ ok('нижняя панель начинается как в Google Диске: Добавить, Края, Повернуть, Переснять',await page.evaluate(()=>[...document.querySelectorAll('#ed .tb:not(#fbar) button')].slice(0,4).map(b=>b.id).join()==='addc,crop,rot,retk'));
+ await done()})();

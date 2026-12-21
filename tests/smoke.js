@@ -11,7 +11,7 @@ const L=require('./lib');
  await page.locator('[data-o=mv]').click();await page.locator('#mvl2 button',{hasText:'Работа'}).click();await page.waitForTimeout(150);
  ok('документ перемещён в папку',await page.evaluate(()=>docs[0].folder==='Работа'));
  await page.locator('.card').click();await page.waitForTimeout(1200);
- ok('ленты фильтров: 5 фильтров',await page.locator('#fbar button').count()===5);
+ ok('ленты фильтров: 5 фильтров',await page.locator('#fbar [data-f]').count()===5);
  ok('в ленте страниц есть плитка «＋»',await page.locator('#thumbs .th.add').count()===1);
  await page.locator('#fbar [data-f=bw]').click();await page.waitForTimeout(1500);
  ok('фильтр Ч/Б применён',await page.evaluate(()=>ed.pages[pi].f==='bw'));

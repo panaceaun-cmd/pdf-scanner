@@ -61,4 +61,7 @@ android {
 dependencies {
     implementation("androidx.core:core:1.13.1")
     implementation("androidx.webkit:webkit:1.12.1")
+    // перевод на устройстве (Google ML Kit): 59 языков, автоопределение языка
+    implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:language-id:17.0.6")
 }

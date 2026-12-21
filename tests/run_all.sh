@@ -27,4 +27,5 @@ run pdf_bake       node tests/pdf_bake.js
 run build          bash tests/build_test.sh
 run apk_ocr        node tests/apk_ocr.js
 run share_target   node tests/share_target.js
+run translate      node tests/translate.js
 echo "ИТОГО: PASS $tot_p, FAIL $tot_f"; [ "$tot_f" -eq 0 ]

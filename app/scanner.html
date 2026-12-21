@@ -183,6 +183,11 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div class="srow"><span>Обработка снимка<br><small style="color:var(--mu)">фильтр сразу после съёмки</small></span><button class="done" id="sdf">Авто</button></div>
     <div class="srow"><span>Пропорции листа</span><button class="done" id="srt">A4</button></div>
     <div class="srow"><span>Язык распознавания</span><button class="done" id="sol">RU+EN+ES</button></div>
+    <div class="sec">Перевод</div>
+    <div class="srow" style="flex-wrap:wrap"><span>Язык оригинала</span><select id="trs" class="fld" style="width:100%;margin-top:6px"></select></div>
+    <div class="srow" style="flex-wrap:wrap"><span>Язык перевода</span><select id="trt" class="fld" style="width:100%;margin-top:6px"></select></div>
+    <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Языки, выбранные вручную, переводятся быстрее: не тратится время на определение языка. Модель каждого языка (~30 МБ) скачивается один раз, дальше перевод работает без интернета.</p>
+    <button class="done" id="trdl">⬇ Скачать выбранные языки для работы без интернета</button>
     <div class="srow"><span>Версия</span><span id="sver" style="color:var(--mu);text-align:right"></span></div>
     <div style="flex:1"></div>
     <div id="ulog" aria-live="polite"></div>
@@ -1151,15 +1156,38 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
     ['word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+NS+'><w:body>'+body+'</w:body></w:document>'],
     ...media.map(m=>[m[0],m[1]])];
   return zipStore(files)}
+/* ===== перевод распознанного текста: Google ML Kit в Android-приложении, офлайн после скачивания модели ===== */
+const TRL={af:'Африкаанс',sq:'Албанский',ar:'Арабский',be:'Белорусский',bn:'Бенгальский',bg:'Болгарский',ca:'Каталанский',zh:'Китайский',hr:'Хорватский',cs:'Чешский',da:'Датский',nl:'Нидерландский',en:'Английский',eo:'Эсперанто',et:'Эстонский',fi:'Финский',fr:'Французский',gl:'Галисийский',ka:'Грузинский',de:'Немецкий',el:'Греческий',gu:'Гуджарати',ht:'Гаитянский креольский',he:'Иврит',hi:'Хинди',hu:'Венгерский',is:'Исландский',id:'Индонезийский',ga:'Ирландский',it:'Итальянский',ja:'Японский',kn:'Каннада',ko:'Корейский',lv:'Латышский',lt:'Литовский',mk:'Македонский',ms:'Малайский',mt:'Мальтийский',mr:'Маратхи',no:'Норвежский',fa:'Персидский',pl:'Польский',pt:'Португальский',ro:'Румынский',ru:'Русский',sk:'Словацкий',sl:'Словенский',es:'Испанский',sw:'Суахили',sv:'Шведский',tl:'Тагальский',ta:'Тамильский',te:'Телугу',th:'Тайский',tr:'Турецкий',uk:'Украинский',ur:'Урду',vi:'Вьетнамский',cy:'Валлийский'};
+const trName=c=>c==='auto'?'Авто':TRL[c]||c||'?';
+let trSrc='auto',trTgt='ru';try{const a=localStorage.getItem('pdfs.trs'),b=localStorage.getItem('pdfs.trt');if(a&&(a==='auto'||TRL[a]))trSrc=a;if(b&&TRL[b])trTgt=b}catch(e){}
+{const opts=Object.keys(TRL).sort((a,b)=>TRL[a].localeCompare(TRL[b],'ru')).map(c=>'<option value="'+c+'">'+TRL[c]+'</option>').join('');
+  $('trs').innerHTML='<option value="auto">🔍 Авто (определить язык)</option>'+opts;$('trt').innerHTML=opts;$('trs').value=trSrc;$('trt').value=trTgt;
+  $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык оригинала: '+trName(trSrc))};
+  $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt))};
+  $('trdl').onclick=()=>{if(!window.PanaceaApp||!PanaceaApp.trDownload)return toast('Перевод работает в приложении для Android');toast('Скачиваю языки: '+[trSrc,trTgt].filter(x=>x!=='auto').map(trName).join(', ')+'…');PanaceaApp.trDownload('d'+Date.now(),trSrc,trTgt)}}
+let trSeq=0;const trCb={};
+window.nativeTr=(id,ok,res,det)=>{const c=trCb[id];if(!c)return;delete trCb[id];ok?c.res({lines:JSON.parse(res),det}):c.rej(new Error(res||'ошибка перевода'))};
+window.nativeTrMsg=(id,m)=>toast(m);
+function trLines(lines,src,tgt){if(!window.PanaceaApp||!PanaceaApp.translate)return Promise.reject(new Error('перевод работает в приложении для Android'));
+  const id='t'+(++trSeq);return new Promise((res,rej)=>{trCb[id]={res,rej};PanaceaApp.translate(id,JSON.stringify(lines),src,tgt)})}
+/* переведённая строка встаёт на место исходной: ширина подгоняется сжатием, слишком длинная — уменьшается шрифт */
+function fitLine(l){const c=document.createElement('canvas').getContext('2d');c.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;const w=Math.max(1,c.measureText(l.t).width);let sx=l.w/w;if(sx<.62){l.fs*=sx/.62;sx=.62}l.sx=Math.min(1.12,sx);l.ink0=0;return l}
+async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return toast('Сначала распознайте текст');
+  const lines=o?o.lines.map(l=>l.t):p.txt.split('\n');toast((trSrc==='auto'?'Определяю язык и перевожу':'Перевожу')+' на '+trName(trTgt)+'…');
+  try{const r=await trLines(lines,trSrc,trTgt),tl=r.lines;let to=null;
+    if(o){const bg=o.bg;to=JSON.parse(JSON.stringify({...o,bg:null}));to.bg=bg;to.lines.forEach((l,i)=>{if(typeof tl[i]==='string')l.t=tl[i];fitLine(l)})}
+    p.ocrTr={tgt:trTgt,det:r.det||trSrc,ocr:to,txt:to?ocrPlain(to):tl.join('\n')};if(docs.includes(ed))persist();showTr(p)}
+  catch(e){toast('Перевод: '+(e.message||e))}}
+function showTr(p){const t=p.ocrTr;showOcr({view:p.view,ocr:t.ocr,txt:t.txt,ocrErr:''},{tr:true,base:p,title:'Перевод: '+trName(t.det)+' → '+trName(t.tgt)})}
 const OFMT=[['pdfe','📄','PDF как оригинал','тот же вид, текст можно выделять и копировать'],['docx','📝','Word (.docx)','текст правится, на тех же местах, с таблицами и рисунками'],['pdfs','🔎','PDF скан + текст','точная копия скана, текст ищется и копируется'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
 let oxF='pdfe';
-function ocrExport(){const n=ed.pages.length;
+function ocrExport(over,suf){const n=over?1:ed.pages.length;
   sheet('<h3 style="margin:0 0 8px">Сохранить / Поделиться</h3><div class="lbl">Формат</div><div id="xfmt" class="fmts">'+OFMT.map(f=>'<button class="act'+(f[0]===oxF?' on':'')+'" data-f="'+f[0]+'"><span class="e">'+f[1]+'</span><span>'+f[2]+'<br><small>'+f[3]+'</small></span></button>').join('')+'</div>'
     +(n>1?'<div class="lbl">Страницы</div><select id="xsc" class="fld"><option value="one">Только эта страница</option><option value="all" selected>Все страницы ('+n+')</option></select>':'')
-    +'<div class="lbl">Имя файла</div><input id="xn" class="fld" type="text" value="'+escH(ed.name||'Документ')+'"><div class="rrow" style="margin-top:12px"><button class="done" data-a="phone">📂 Сохранить</button><button class="done" data-a="share">📤 Поделиться</button></div>');
+    +'<div class="lbl">Имя файла</div><input id="xn" class="fld" type="text" value="'+escH((ed.name||'Документ')+(suf||''))+'"><div class="rrow" style="margin-top:12px"><button class="done" data-a="phone">📂 Сохранить</button><button class="done" data-a="share">📤 Поделиться</button></div>');
   $('xfmt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;oxF=b.dataset.f;$('xfmt').querySelectorAll('.act').forEach(x=>x.classList.toggle('on',x===b))};
   $('sc').querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
-    try{const all=$('xsc')&&$('xsc').value==='all',pages=all?ed.pages:[ed.pages[pi]],nm=($('xn').value.trim()||'Документ').replace(/[\\/:*?"<>|]/g,'_');
+    try{const all=$('xsc')&&$('xsc').value==='all',pages=over||(all?ed.pages:[ed.pages[pi]]),nm=($('xn').value.trim()||'Документ').replace(/[\\/:*?"<>|]/g,'_');
       for(let i=0;i<pages.length;i++)if(!pages[i].ocr&&oxF!=='pdfs'){toast('Распознаю страницу '+(i+1)+' из '+pages.length+'…');await ocrPage(pages[i])}
       if(docs.includes(ed))persist();toast('Готовлю файл…');let files=[];
       if(oxF==='pdfe'||oxF==='pdfs'){for(const q of pages)if(oxF==='pdfs'&&!q.ocr){toast('Распознаю текст…');await ocrPage(q)}files=[new File([await ocrPdfDoc(pages,oxF==='pdfe'?'edit':'scan')],nm+'.pdf',{type:'application/pdf'})]}
@@ -1174,10 +1202,10 @@ function fileDlg(getBytes,name){
     try{toast('Готовлю PDF…');const bytes=await getBytes(),nm=($('xn').value.trim()||name).replace(/[\\/:*?"<>|]/g,'_')+'.pdf',f=new File([bytes],nm,{type:'application/pdf'});
       if(b.dataset.a==='phone')await savePhone(f,nm);else await shareFiles([f],nm,b.dataset.a==='drive')}
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
-function showOcr(p){
+function showOcr(p,opt){opt=opt||{};
   const o=p.ocr;let tab=o?'L':'T';
-  sheet('<h3 style="margin:0 0 6px">Распознанный текст</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow"> оригинал</label></div><p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
-   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button><button class="done g" id="tr">Распознать заново</button></div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
+  sheet('<h3 style="margin:0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow"> оригинал</label></div><p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
+   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
   const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;lay.classList.toggle('origv',orig)};
   if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
@@ -1192,13 +1220,14 @@ function showOcr(p){
   if(o)$('vl').onclick=()=>view('L'),$('vt').onclick=()=>view('T');
   else{tx.hidden=false;tx.value=p.txt||''}
   $('oshow').onchange=setBg;
-  const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(docs.includes(ed))persist()};
+  const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(opt.tr&&opt.base.ocrTr){opt.base.ocrTr.ocr=p.ocr;opt.base.ocrTr.txt=p.txt}if(docs.includes(ed))persist()};
   if(!p.txt.trim()&&p.ocrErr)$('tn').textContent='Текст не распознан. Причина: '+p.ocrErr+'. Нажмите «Распознать заново»; если не поможет — пришлите снимок этого окна.';
   else if(!p.txt.trim())$('tn').textContent='Текст не распознан. Распознавание работает в офлайн-версии: языковые модули лежат внутри приложения. На тестовой странице они недоступны.';
   $('ts').onclick=()=>{save();toast('Текст сохранён, по нему работает поиск')};
   $('tc').onclick=async()=>{save();try{await navigator.clipboard.writeText(p.txt);toast('Скопировано')}catch(e){toast('Не удалось скопировать')}};
-  $('tx2').onclick=()=>{save();ocrExport()};
-  $('tr').onclick=()=>{p.ocr=null;p.txt='';ocr(true)}}
+  $('tx2').onclick=()=>{save();ocrExport(opt.tr?[p]:null,opt.tr?' ('+trName(opt.base.ocrTr.tgt)+')':'')};
+  $('ttl').onclick=()=>{save();ocrTranslate(opt.tr?opt.base:p)};
+  if(opt.tr)$('tbk').onclick=()=>showOcr(opt.base);else $('tr').onclick=()=>{p.ocr=null;p.txt='';p.ocrTr=null;ocr(true)}}
 /* мелкий шрифт: участки, где есть текст, но он не распознан, распознан неуверенно или буквы мелкие,
    вырезаем, увеличиваем в 2–4 раза до удобной высоты букв и распознаём заново как блок текста */
 function inkBoxes(m,w,h){const seen=new Uint8Array(w*h),st=new Int32Array(w*h),out=[];
@@ -1333,7 +1362,7 @@ $('sth').onclick=()=>{const k=Object.keys(THM);uiTheme=k[(k.indexOf(uiTheme)+1)%
 $('th').onclick=()=>{const d=uiTheme==='dark'||(uiTheme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches);uiTheme=d?'light':'dark';saveUi();applyUi()};
 $('rsa').onclick=()=>{uiStyle='panacea';uiTheme='auto';try{localStorage.removeItem('pdfs.style');localStorage.removeItem('pdfs.theme')}catch(e){}applyUi();toast('Оформление сброшено')};
 $('rss').onclick=()=>{if(!confirm('Сбросить все настройки по умолчанию?\nДокументы, папки и подпись останутся.'))return;
-  try{['auto','ratio','ocrlang','style','theme','noInst','deff'].forEach(k=>localStorage.removeItem('pdfs.'+k))}catch(e){}toast('Настройки сброшены');setTimeout(()=>location.reload(),500)};
+  try{['auto','ratio','ocrlang','style','theme','noInst','deff','trs','trt'].forEach(k=>localStorage.removeItem('pdfs.'+k))}catch(e){}toast('Настройки сброшены');setTimeout(()=>location.reload(),500)};
 applyUi();
 const RT={a4:['A4','Только A4'],auto:['Авто','Авто: A4, Letter или Legal'],free:['Как снято','Как снято, без подгонки']};
 try{const v=localStorage.getItem('pdfs.ratio');if(RT[v])ratioMode=v}catch(e){}

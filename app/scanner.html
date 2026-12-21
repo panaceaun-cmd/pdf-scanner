@@ -997,10 +997,10 @@ let prepS=1;
 /* распознавание: текст на тех же местах и тем же размером */
 const OFNT='"Roboto","DejaVu Sans",Arial,sans-serif';
 function findRules(d,W,H){
-  const dark=new Uint8Array(W*H);for(let i=0;i<W*H;i++)dark[i]=d[i*4]<140?1:0;
+  const dark=new Uint8Array(W*H);for(let i=0;i<W*H;i++)dark[i]=d[i*4]<155?1:0;
   const res=[];
   for(const vert of[0,1]){
-    const A=vert?H:W,B=vert?W:H,minL=Math.max(40,Math.round(A*.1)),maxT=Math.max(6,Math.round(B*.012)),
+    const A=vert?H:W,B=vert?W:H,minL=vert?Math.max(30,Math.round(A*.045)):Math.max(40,Math.round(A*.1)),maxT=Math.max(6,Math.round(B*.012)),
       at=(a,b)=>b<0||b>=B?0:(vert?dark[a*W+b]:dark[b*W+a]);
     let act=[];
     for(let b=0;b<=B;b++){
@@ -1021,7 +1021,7 @@ function findRules(d,W,H){
     out.push(vert?{x0:cb,y0:t.a0,x1:cb,y1:t.a1,t:th}:{x0:t.a0,y0:cb,x1:t.a1,y1:cb,t:th})}
   return out}
 function pageRules(im){
-  const s=Math.min(1,1100/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+  const s=Math.min(1,1600/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
   const d=x.getImageData(0,0,w,h);enhance(d.data,w,h,'ana',false);
   return findRules(d.data,w,h).map(r=>({x0:r.x0/s,y0:r.y0/s,x1:r.x1/s,y1:r.y1/s,t:Math.max(1,r.t/s)}))}
 function ocrLinesFrom(d,sc){
@@ -1183,10 +1183,56 @@ function showOcr(p){
   $('tc').onclick=async()=>{save();try{await navigator.clipboard.writeText(p.txt);toast('Скопировано')}catch(e){toast('Не удалось скопировать')}};
   $('tx2').onclick=()=>{save();ocrExport()};
   $('tr').onclick=()=>{p.ocr=null;p.txt='';ocr(true)}}
+/* мелкий шрифт: участки, где есть текст, но он не распознан, распознан неуверенно или буквы мелкие,
+   вырезаем, увеличиваем в 2–4 раза до удобной высоты букв и распознаём заново как блок текста */
+function inkBoxes(m,w,h){const seen=new Uint8Array(w*h),st=new Int32Array(w*h),out=[];
+  for(let i0=0;i0<w*h;i0++){if(!m[i0]||seen[i0])continue;let sp=0,x0=w,y0=h,x1=0,y1=0,n=0;st[sp++]=i0;seen[i0]=1;
+    while(sp){const i=st[--sp],x=i%w,y=(i/w)|0;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(const j of[i-1,i+1,i-w,i+w]){if(j<0||j>=w*h||seen[j]||!m[j])continue;if((j===i-1&&x===0)||(j===i+1&&x===w-1))continue;seen[j]=1;st[sp++]=j}}
+    out.push({x0,y0,x1,y1,n})}return out}
+async function smallPass(pu,sc,lines,orig,rules){if(window.__noSmall)return lines;const oi=await loadImg(orig);
+  const im=await loadImg(pu),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data;
+  const f=2,w=W>>1,h=H>>1,ink=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let X=0;X<w;X++)ink[y*w+X]=d[((y*f)*W+X*f)*4]<190?1:0; /* бледный мелкий текст на снимке тоже считается текстом */
+  const good=lines.filter(l=>l.h*sc>=24&&l.c>=75),weak=lines.filter(l=>!(l.h*sc>=24&&l.c>=75));
+  const m=ink.slice();for(const l of good){const x0=Math.max(0,Math.floor(l.x*sc/f)-2),x1=Math.min(w,Math.ceil((l.x+l.w)*sc/f)+2),y0=Math.max(0,Math.floor(l.y*sc/f)-2),y1=Math.min(h,Math.ceil((l.y+l.h)*sc/f)+2);for(let y=y0;y<y1;y++)m.fill(0,y*w+x0,y*w+x1)}
+  /* склеиваем буквы в строки: заполняем короткие промежутки по горизонтали */
+  const gx=Math.max(4,Math.round(w*.006));for(let y=0;y<h;y++){let last=-1;for(let X=0;X<w;X++){const i=y*w+X;if(m[i]){if(last>=0&&X-last>1&&X-last<=gx)m.fill(1,y*w+last+1,i);last=X}}}
+  let reg=inkBoxes(m,w,h).filter(b=>{const bh=b.y1-b.y0+1,bw=b.x1-b.x0+1;return bh>=3&&bh<=24&&bw>=10&&b.n>=20&&bw>=bh*1.2}).map(b=>({x0:b.x0*f,y0:b.y0*f,x1:(b.x1+1)*f,y1:(b.y1+1)*f,ch:(b.y1-b.y0+1)*f}));
+  for(const l of weak)reg.push({x0:l.x*sc,y0:l.y*sc,x1:(l.x+l.w)*sc,y1:(l.y+l.h)*sc,ch:l.h*sc});
+  if(!reg.length)return lines;
+  /* соседние строки одного абзаца — в один блок */
+  reg.sort((a,b)=>a.y0-b.y0);const blocks=[];
+  for(const r of reg){const b=blocks.find(b=>r.y0-b.y1<Math.max(8,r.ch*.9)&&r.y0>=b.y0-4&&Math.min(r.x1,b.x1)-Math.max(r.x0,b.x0)>-r.ch*2);
+    if(b){b.x0=Math.min(b.x0,r.x0);b.y0=Math.min(b.y0,r.y0);b.x1=Math.max(b.x1,r.x1);b.y1=Math.max(b.y1,r.y1);b.hs.push(r.ch)}else blocks.push({...r,hs:[r.ch]})}
+  const jobs=blocks.sort((a,b)=>(b.x1-b.x0)*(b.y1-b.y0)-(a.x1-a.x0)*(a.y1-a.y0)).slice(0,40).map(b=>{const hs=b.hs.sort((a,c)=>a-c),ch=hs[hs.length>>1]||16,
+      chO=Math.max(3,ch/sc),k0=Math.max(1.5,Math.min(5.5,40/chO)),mg=Math.max(6,ch*.6),cx=Math.max(0,b.x0-mg),cy=Math.max(0,b.y0-mg),cw=Math.min(W,b.x1+mg)-cx,chh=Math.min(H,b.y1+mg)-cy,
+      sx0=cx/sc,sy0=cy/sc,sw=cw/sc,shh=chh/sc,k1=Math.min(k0,Math.sqrt(5e6/Math.max(1,sw*shh))),o=cv(Math.max(1,sw*k1|0),Math.max(1,shh*k1|0)),ox=o.getContext('2d');
+    /* участок берём из исходного снимка и увеличиваем один раз */
+    ox.fillStyle='#fff';ox.fillRect(0,0,o.width,o.height);ox.imageSmoothingQuality='high';ox.drawImage(oi,sx0,sy0,sw,shh,0,0,o.width,o.height);
+    if(rules&&rules.length){ox.fillStyle='#fff';for(const r of rules){const pd=r.t/2+1.5;ox.fillRect((Math.min(r.x0,r.x1)-pd-sx0)*k1,(Math.min(r.y0,r.y1)-pd-sy0)*k1,(Math.abs(r.x1-r.x0)+2*pd)*k1,(Math.abs(r.y1-r.y0)+2*pd)*k1)}}
+    /* мягкий контраст (по 2-му и 98-му процентилю) и умеренная резкость */
+    {const D=ox.getImageData(0,0,o.width,o.height),q=D.data,hs=new Uint32Array(256);for(let i=0;i<q.length;i+=4){const g=(q[i]*77+q[i+1]*150+q[i+2]*29)>>8;q[i]=g;hs[g]++}
+     const N=q.length/4;let a2=0,lo=0,hi=255;for(let v=0;v<256;v++){a2+=hs[v];if(a2>=N*.02){lo=v;break}}a2=0;for(let v=255;v>=0;v--){a2+=hs[v];if(a2>=N*.02){hi=v;break}}
+     const kc=255/Math.max(40,hi-lo);for(let i=0;i<q.length;i+=4){const v=(q[i]-lo)*kc;q[i]=q[i+1]=q[i+2]=v}ox.putImageData(D,0,0);
+     /* широкая резкость (радиус ~2 точки увеличенного участка): размытые буквы становятся читаемыми */
+     const bl=cv(o.width,o.height),bx=bl.getContext('2d',{willReadFrequently:true});bx.filter='blur(2px)';bx.drawImage(o,0,0);const B=bx.getImageData(0,0,o.width,o.height).data,E=ox.getImageData(0,0,o.width,o.height),e=E.data;
+     if(B[0]!==undefined)for(let i=0;i<e.length;i+=4){const v=e[i]+.85*(e[i]-B[i]);e[i]=e[i+1]=e[i+2]=v<0?0:v>255?255:v}ox.putImageData(E,0,0)}
+    return{u:o.toDataURL("image/png"),cx,cy,k:k1/sc}}).filter(j=>j.k>0); /* координаты: страница = участок/k1 + сдвиг/sc */
+  if(!jobs.length)return lines;
+  const ws=await getWs();for(const w2 of ws){try{await w2.setParameters({tessedit_pageseg_mode:'6'})}catch(e){}}
+  let res=[];try{res=await Promise.all(jobs.map((j,i)=>tmo(ws[i%ws.length].recognize(j.u),120000).then(r=>({r,j})).catch(()=>null)))}
+  finally{for(const w2 of ws){try{await w2.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}}}
+  let out=lines.slice();const ov=(a,b)=>{const ix=Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),iy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);return ix>0&&iy>0?ix*iy/Math.min(a.w*a.h,b.w*b.h):0};
+  for(const it of res){if(!it)continue;const{r,j}=it,sh=b=>({x0:b.x0+j.cx*j.k,x1:b.x1+j.cx*j.k,y0:b.y0+j.cy*j.k,y1:b.y1+j.cy*j.k});
+    let L=r.data.lines;if(!L&&r.data.blocks){L=[];for(const b of r.data.blocks)for(const q of b.paragraphs||[])for(const l of q.lines||[])L.push(l)}
+    const nl=ocrLinesFrom({lines:(L||[]).filter(l=>l.bbox).map(l=>({...l,bbox:sh(l.bbox),words:(l.words||[]).filter(w=>w.bbox).map(w=>({...w,bbox:sh(w.bbox)}))}))},sc*j.k);
+    for(const n of nl){const hit=out.filter(o=>ov(o,n)>.35);if(hit.some(o=>o.c>=n.c+8&&o.h*sc>=24))continue;out=out.filter(o=>!hit.includes(o));out.push(n)}}
+  return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
 async function ocrPage(p){
   let lines=[],plain='';const t0=performance.now();
   const im0=await loadImg(p.view),W=im0.width,H=im0.height,rules=pageRules(im0);
-  try{const pu=await prep(p.view,rules),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc)}catch(e){ows=null;owsP=null}
+  try{const pu=await prep(p.view,rules),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc);
+    try{lines=await smallPass(pu,sc,lines,p.view,rules)}catch(e){}}catch(e){ows=null;owsP=null}
   if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
   p.ocr=lines.length?{W,H,lines:ocrLayout(lines),rules}:null;
   if(p.ocr)await ocrDecor(p,p.ocr);

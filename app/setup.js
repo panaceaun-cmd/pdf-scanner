@@ -12,6 +12,7 @@ cp('jspdf/dist/jspdf.umd.min.js','jspdf.umd.min.js');
 cp('pdfjs-dist/build/pdf.min.js','pdf.min.js');cp('pdfjs-dist/build/pdf.worker.min.js','pdf.worker.min.js');
 cp('mammoth/mammoth.browser.min.js','mammoth.browser.min.js');cp('xlsx/dist/xlsx.full.min.js','xlsx.full.min.js');cp('jsqr/dist/jsQR.js','jsQR.min.js');cp('pdf-lib/dist/pdf-lib.min.js','pdf-lib.min.js');
 try{cp('@pdf-lib/fontkit/dist/fontkit.umd.min.js','fontkit.umd.min.js')}catch(e){console.warn('fontkit не найден:',e.message)}
+try{const fb=walk(nm('dejavu-fonts-ttf')).find(f=>/DejaVuSans-Bold\.ttf$/.test(f));if(fb)fs.copyFileSync(fb,path.join(L,'DejaVuSans-Bold.ttf'))}catch(e){}
 try{const ft=walk(nm('dejavu-fonts-ttf')).find(f=>/DejaVuSans\.ttf$/.test(f));fs.copyFileSync(ft,path.join(L,'DejaVuSans.ttf'))}catch(e){console.warn('шрифт DejaVuSans не найден:',e.message)}
 for(const f of fs.readdirSync(nm('tesseract.js-core')))if(/^tesseract-core.*\.(js|wasm)$/.test(f))cp('tesseract.js-core/'+f,f);
 for(const l of ['rus','eng','spa']){ // берём самую точную модель, какая есть в пакете

@@ -82,7 +82,7 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .fld{width:100%;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit;margin:2px 0 8px}.lbl{font-size:12px;color:var(--mu)}
 .tm{height:48px;width:auto;flex:0 0 auto}#home>header{gap:8px;padding:8px 10px}.bnr{flex:0 1 255px;width:255px;min-width:0;height:auto;aspect-ratio:3/1;border-radius:10px;display:block}.hbt{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;margin-left:auto}.hbt .ib{width:34px;height:34px;font-size:17px;display:flex;align-items:center;justify-content:center;padding:0}.hbt .ib svg{width:22px;height:22px}
 .ocr{position:relative;container-type:inline-size;background:#fff;border:1px solid var(--ln);overflow:hidden}
-.oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+.oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}.fmts .act{display:flex;align-items:center;gap:10px;text-align:left;width:100%}.fmts .act small{font-weight:500;opacity:.75;font-size:12px}.fmts .act.on{border-color:#f5a300;background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00}.origv .ol{visibility:hidden}.ocr .ol:focus{background:#ffeb3b55;outline:1px dashed #f5a300}
 .ol{position:absolute;white-space:pre;line-height:1;transform-origin:0 0;font-family:"Roboto","DejaVu Sans",Arial,sans-serif;color:#111;outline:none;padding:0;margin:0}
 .ol:focus{background:rgba(25,188,170,.18)}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -832,7 +832,7 @@ async function onFiles(e){
 $('fin').onchange=onFiles;$('cin').onchange=onFiles;
 
 /* редактор */
-function openEd(d){ed=d;if(pi>=d.pages.length)pi=0;selMode=false;sel.clear();show('ed');$('dname').value=d.name;renderEd()}
+function openEd(d){ocrWarm();ed=d;if(pi>=d.pages.length)pi=0;selMode=false;sel.clear();show('ed');$('dname').value=d.name;renderEd()}
 function clearOv(){document.querySelectorAll('.ov').forEach(n=>n.remove());noZoom=false}
 function renderEd(){
   clearOv();zoomReset();const p=ed.pages[pi];
@@ -969,6 +969,29 @@ async function prep(src,rules){const im=await loadImg(src),s=Math.min(2,3000/Mat
   for(let i=0;i<p.length;i+=4){const g=.299*p[i]+.587*p[i+1]+.114*p[i+2];p[i]=g;if(g<lo)lo=g;if(g>hi)hi=g}
   const k=255/Math.max(1,hi-lo);for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=(p[i]-lo)*k;
   x.putImageData(d,0,0);prepS=s;return c.toDataURL('image/png')}
+/* несколько распознавателей сразу: страница режется на полосы по пустым промежуткам между строками */
+let ows=null,owsLang='',owsP=null;
+const ocrN=()=>Math.max(1,Math.min(3,Math.floor((navigator.hardwareConcurrency||4)/2.5)));
+function getWs(){if(ows&&owsLang===ocrLang)return Promise.resolve(ows);if(owsP&&owsLang===ocrLang)return owsP;
+  if(ows){ows.forEach(w=>{try{w.terminate()}catch(e){}});ows=null}owsLang=ocrLang;
+  const o=OFFLINE?{workerPath:'lib/worker.min.js',corePath:'lib/',langPath:'lib/lang',workerBlobURL:false}:{};
+  owsP=Promise.all(Array.from({length:ocrN()},()=>tmo(Tesseract.createWorker(ocrLang,1,o),90000))).then(async ws=>{for(const w of ws){try{await w.setParameters({preserve_interword_spaces:'1'})}catch(e){}}ows=ws;owsP=null;return ws}).catch(e=>{owsP=null;throw e});
+  return owsP}
+function ocrWarm(){if(window.Tesseract&&!ows&&!owsP)setTimeout(()=>getWs().catch(()=>{}),1200)}
+async function recBands(pu){const ws=await getWs(),im=await loadImg(pu),W=im.width,H=im.height;
+  if(ws.length<2||H<900){const r=await tmo(ws[0].recognize(pu),180000);return[{d:r.data,y:0}]}
+  const c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data,ink=new Float32Array(H);
+  for(let y=0;y<H;y++){let k=0;for(let X=0;X<W;X+=2)if(d[(y*W+X)*4]<140)k++;ink[y]=k}
+  const cuts=[0],n=ws.length;for(let k=1;k<n;k++){const t=Math.round(H*k/n),win=Math.round(H*.09);let best=-1,bv=1e9;
+    for(let y=t-win;y<=t+win;y++){if(y<cuts[cuts.length-1]+80||y>H-80)continue;let v=0;for(let z=-4;z<=4;z++)v+=ink[y+z]||0;if(v<bv){bv=v;best=y}}
+    if(best>0&&bv<=1)cuts.push(best)}
+  cuts.push(H);
+  const jobs=[];for(let i=0;i<cuts.length-1;i++){const y0=cuts[i],h=cuts[i+1]-y0,b=cv(W,h);b.getContext('2d').drawImage(c,0,y0,W,h,0,0,W,h);jobs.push({u:b.toDataURL('image/png'),y:y0})}
+  return Promise.all(jobs.map((j,i)=>tmo(ws[i%ws.length].recognize(j.u),180000).then(r=>({d:r.data,y:j.y}))))}
+function mergeBands(res){const sh=(b,y)=>({x0:b.x0,x1:b.x1,y0:b.y0+y,y1:b.y1+y}),all=[];
+  for(const{d,y}of res){let L=d.lines;if(!L&&d.blocks){L=[];for(const b of d.blocks)for(const q of b.paragraphs||[])for(const l of q.lines||[])L.push(l)}
+    for(const l of L||[])if(l.bbox)all.push({...l,bbox:sh(l.bbox,y),words:(l.words||[]).filter(w=>w.bbox).map(w=>({...w,bbox:sh(w.bbox,y)}))})}
+  return{lines:all,text:res.map(r=>r.d.text||'').join('\n')}}
 async function getW(){if(ow)return ow;const o=OFFLINE?{workerPath:'lib/worker.min.js',corePath:'lib/',langPath:'lib/lang',workerBlobURL:false}:{};ow=await tmo(Tesseract.createWorker(ocrLang,1,o),60000);return ow}
 let prepS=1;
 /* распознавание: текст на тех же местах и тем же размером */
@@ -1027,10 +1050,27 @@ function ocrLayout(lines){
     let fs=l.fsh;
     if(Math.abs(l.fsh/l.fsw-1)>.18){let n=0;for(let j=Math.max(0,i-3);j<=Math.min(B.length-1,i+3);j++)if(j!==i&&Math.abs(B[j].fsw/l.fsw-1)<.15)n++;if(n>=2)fs=l.fsw}
     return{t:l.t,x:l.x,y:l.y,w:l.w,h:l.h,fs,off:l.off,ink0:l.ink0,base:l.y+l.h-l.desc*fs,sx:Math.max(.5,Math.min(1.8,l.w/(l.inkW*fs)))}})}
+const hex2=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+/* жирный и цвет каждой строки, фон страницы без распознанного текста (логотипы, печати, рисунки, линии таблиц остаются) */
+async function ocrDecor(p,o){const im=await loadImg(p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const D=x.getImageData(0,0,W,H),d=D.data,keep=new Uint8Array(W*H);
+  for(const r of o.rules||[]){const pd=r.t/2+1.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));for(let y=y0;y<y1;y++)keep.fill(1,y*W+x0,y*W+x1)}
+  const dens=[];
+  for(const l of o.lines){const x0=Math.max(0,Math.floor(l.x)),y0=Math.max(0,Math.floor(l.y)),x1=Math.min(W,Math.ceil(l.x+l.w)),y1=Math.min(H,Math.ceil(l.y+l.h));let k=0,n=0,R=0,G=0,B=0;
+    for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const i=(y*W+X)*4,L=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;k++;if(L<150){n++;R+=d[i];G+=d[i+1];B+=d[i+2]}}
+    l.dn=k?n/k:0;if(n){R/=n;G/=n;B/=n;const mx=Math.max(R,G,B),mn=Math.min(R,G,B);l.col=mx-mn>45?hex2(R,G,B):'#111111'}else l.col='#111111';if(l.dn>0)dens.push(l.dn)}
+  dens.sort((a,b)=>a-b);const md=dens[dens.length>>1]||0;o.lines.forEach(l=>{l.b=md>0&&l.dn>md*1.45&&l.dn>.16});
+  /* стираем распознанный текст цветом бумаги вокруг строки, не трогая линии таблиц */
+  for(const l of o.lines){const pd=Math.max(2,l.h*.12),x0=Math.max(0,Math.floor(l.x-pd)),y0=Math.max(0,Math.floor(l.y-pd)),x1=Math.min(W,Math.ceil(l.x+l.w+pd)),y1=Math.min(H,Math.ceil(l.y+l.h+pd));
+    const ring=[];const add=(X,y)=>{if(X<0||y<0||X>=W||y>=H||keep[y*W+X])return;const i=(y*W+X)*4;ring.push([d[i],d[i+1],d[i+2],d[i]+d[i+1]+d[i+2]])};
+    for(let X=x0;X<x1;X+=3){add(X,y0-2);add(X,y1+1)}for(let y=y0;y<y1;y+=3){add(x0-2,y);add(x1+1,y)}
+    ring.sort((a,b)=>b[3]-a[3]);const top=ring.slice(0,Math.max(1,ring.length>>1)),pc=[0,1,2].map(j=>top.reduce((s,v)=>s+v[j],0)/top.length||255);
+    for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const q=y*W+X;if(keep[q])continue;const i=q*4;d[i]=pc[0];d[i+1]=pc[1];d[i+2]=pc[2]}}
+  x.putImageData(D,0,0);o.bg=c.toDataURL('image/jpeg',.9);return o}
 function ocrHtml(o){
   const rl=(o.rules||[]).map(r=>'<line x1="'+r.x0.toFixed(1)+'" y1="'+r.y0.toFixed(1)+'" x2="'+r.x1.toFixed(1)+'" y2="'+r.y1.toFixed(1)+'" stroke="#111" stroke-width="'+Math.max(1,r.t).toFixed(1)+'"/>').join('');
-  return '<svg class="orules" viewBox="0 0 '+o.W+' '+o.H+'" preserveAspectRatio="none">'+rl+'</svg>'
-   +o.lines.map((l,i)=>'<div class="ol" contenteditable="true" spellcheck="false" data-i="'+i+'" style="left:'+((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%;top:'+((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%;font-size:'+(l.fs/o.W*100).toFixed(3)+'cqw;transform:scaleX('+l.sx.toFixed(3)+')">'+escH(l.t)+'</div>').join('')}
+  return(o.bg?'':'<svg class="orules" viewBox="0 0 '+o.W+' '+o.H+'" preserveAspectRatio="none">'+rl+'</svg>')
+   +o.lines.map((l,i)=>'<div class="ol" contenteditable="true" spellcheck="false" data-i="'+i+'" style="'+(l.b?'font-weight:700;':'')+(l.col&&l.col!=='#111111'?'color:'+l.col+';':'')+'left:'+((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%;top:'+((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%;font-size:'+(l.fs/o.W*100).toFixed(3)+'cqw;transform:scaleX('+l.sx.toFixed(3)+')">'+escH(l.t)+'</div>').join('')}
 let ocrFontLoader=async doc=>{
   if(!window.fontkit)throw new Error('Текстовый слой PDF работает в офлайн-версии приложения');
   doc.registerFontkit(window.fontkit);const r=await fetch('lib/DejaVuSans.ttf');if(!r.ok)throw new Error('Не найден файл шрифта');
@@ -1046,6 +1086,70 @@ async function ocrPdfBytes(p,mode){
     pg.drawText(l.t,{x:(l.x+(l.ink0||0)*l.fs)*k,y:ph-l.base*k,size,font,color:rgb(0,0,0),opacity:mode==='scan'?0:1});
     pg.pushOperators(setCharacterSpacing(0))}
   return doc.save()}
+/* ===== распознанный текст: PDF как оригинал, PDF скан+текст, Word, JPEG, TXT ===== */
+const u8of=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const hexRgb=h=>{h=(h||'#111111').replace('#','');return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255]};
+let ocrBoldLoader=async doc=>{try{const r=await fetch('lib/DejaVuSans-Bold.ttf');if(!r.ok)return null;return await doc.embedFont(new Uint8Array(await r.arrayBuffer()),{subset:true})}catch(e){return null}};
+async function ocrPdfDoc(pages,mode){
+  const{PDFDocument,rgb,setCharacterSpacing}=PDFLib,doc=await PDFDocument.create(),font=await ocrFontLoader(doc),bold=mode==='edit'?await ocrBoldLoader(doc):null,k=.75;
+  for(const p of pages){const o=p.ocr,im0=await loadImg(p.view),W=o?o.W:im0.width,H=o?o.H:im0.height,pw=W*k,ph=H*k,pg=doc.addPage([pw,ph]);
+    const bgU=mode==='edit'&&o&&o.bg?o.bg:p.view,bi=/image\/png/.test(bgU.slice(0,30))?await doc.embedPng(u8of(bgU)):await doc.embedJpg(u8of(bgU));pg.drawImage(bi,{x:0,y:0,width:pw,height:ph});
+    if(!o)continue;
+    for(const l of o.lines){if(!l.t.trim())continue;const f=l.b&&bold?bold:font,size=l.fs*k,nat=f.widthOfTextAtSize(l.t,size),ratio=nat/(l.w*k),n=Math.max(1,[...l.t].length-1),cs=ratio>.6&&ratio<1.6?(l.w*k-nat)/n:0,c=hexRgb(l.col);
+      pg.pushOperators(setCharacterSpacing(cs));
+      pg.drawText(l.t,{x:(l.x+(l.ink0||0)*l.fs)*k,y:ph-l.base*k,size,font:f,color:rgb(c[0],c[1],c[2]),opacity:mode==='scan'?0:1});
+      pg.pushOperators(setCharacterSpacing(0))}}
+  return doc.save()}
+async function ocrPdfBytes(p,mode){return ocrPdfDoc([p],mode==='text'?'edit':mode)}
+/* картинка страницы с исправленным текстом */
+async function ocrJpeg(p){const o=p.ocr,im=await loadImg(o&&o.bg?o.bg:p.view),c=cv(im.width,im.height),x=c.getContext('2d');x.drawImage(im,0,0);
+  if(o){try{await document.fonts.ready}catch(e){}x.textBaseline='alphabetic';
+    for(const l of o.lines){if(!l.t.trim())continue;x.save();x.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;x.fillStyle=l.col||'#111';x.translate(l.x+(l.ink0||0)*l.fs*l.sx,l.base);x.scale(l.sx,1);x.fillText(l.t,0,0);x.restore()}}
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
+/* мини-упаковщик ZIP (без сжатия) — для Word */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=a=>{let c=0xFFFFFFFF;for(let i=0;i<a.length;i++)c=CRCT[(c^a[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipStore(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const[name,data0]of files){const nm=te.encode(name),data=typeof data0==='string'?te.encode(data0):data0,crc=crc32(data),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length}
+  const cs=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)])}
+/* Word: фон страницы (рисунки, таблицы) за текстом + каждая строка в рамке на своём месте, тем же размером, жирным и цветом */
+async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),media=[];let body='',rid=10;
+  for(let pn=0;pn<pages.length;pn++){const p=pages[pn],o=p.ocr,im=await loadImg(o&&o.bg?o.bg:p.view),W=o?o.W:im.width,H=o?o.H:im.height,pgW=11906,k=pgW/W,pgH=Math.round(H*k),bgU=o&&o.bg?o.bg:p.view;
+    media.push(['word/media/page'+(pn+1)+'.jpeg',u8of(bgU)]);const r='rId'+(rid++),cx=pgW*635,cy=pgH*635,last=pn===pages.length-1;
+    body+='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>'+(pn?'':'')+'</w:pPr><w:r>'+(pn?'<w:br w:type="page"/>':'')+'<w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="'+(pn+1)+'" name="Страница '+(pn+1)+'"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="'+(pn+1)+'" name="page'+(pn+1)+'.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+r+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>';
+    media[media.length-1].push(r);
+    for(const l of(o?o.lines:[])){if(!l.t.trim())continue;const left=Math.round((l.x+(l.ink0||0)*l.fs*l.sx)*k),top=Math.round((l.base-l.off*l.fs)*k),fw=Math.round((l.w*1.12+l.fs*.8)*k),lh=Math.max(40,Math.round(l.fs*1.18*k)),hp=Math.max(2,Math.round(l.fs*k/10)),sc=Math.max(50,Math.min(200,Math.round((l.sx||1)*100)));
+      body+='<w:p><w:pPr><w:framePr w:w="'+fw+'" w:h="'+lh+'" w:hRule="atLeast" w:hSpace="0" w:vSpace="0" w:wrap="around" w:vAnchor="page" w:hAnchor="page" w:x="'+left+'" w:y="'+top+'"/><w:spacing w:before="0" w:after="0" w:line="'+lh+'" w:lineRule="exact"/><w:ind w:left="0" w:right="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/>'+(l.b?'<w:b/>':'')+'<w:color w:val="'+(l.col||'#111111').replace('#','').toUpperCase()+'"/><w:w w:val="'+sc+'"/><w:sz w:val="'+hp+'"/><w:szCs w:val="'+hp+'"/></w:rPr><w:t xml:space="preserve">'+X(l.t)+'</w:t></w:r></w:p>'}
+    if(last)body+='<w:sectPr><w:pgSz w:w="'+pgW+'" w:h="'+pgH+'"/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>'}
+  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+  const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+media.map(m=>'<Relationship Id="'+m[2]+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="'+m[0].replace('word/','')+'"/>').join('')+'</Relationships>'],
+    ['word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+NS+'><w:body>'+body+'</w:body></w:document>'],
+    ...media.map(m=>[m[0],m[1]])];
+  return zipStore(files)}
+const OFMT=[['pdfe','📄','PDF как оригинал','тот же вид, текст можно выделять и копировать'],['docx','📝','Word (.docx)','текст правится, на тех же местах, с таблицами и рисунками'],['pdfs','🔎','PDF скан + текст','точная копия скана, текст ищется и копируется'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
+let oxF='pdfe';
+function ocrExport(){const n=ed.pages.length;
+  sheet('<h3 style="margin:0 0 8px">Сохранить / Поделиться</h3><div class="lbl">Формат</div><div id="xfmt" class="fmts">'+OFMT.map(f=>'<button class="act'+(f[0]===oxF?' on':'')+'" data-f="'+f[0]+'"><span class="e">'+f[1]+'</span><span>'+f[2]+'<br><small>'+f[3]+'</small></span></button>').join('')+'</div>'
+    +(n>1?'<div class="lbl">Страницы</div><select id="xsc" class="fld"><option value="one">Только эта страница</option><option value="all" selected>Все страницы ('+n+')</option></select>':'')
+    +'<div class="lbl">Имя файла</div><input id="xn" class="fld" type="text" value="'+escH(ed.name||'Документ')+'"><div class="rrow" style="margin-top:12px"><button class="done" data-a="phone">📂 Сохранить</button><button class="done" data-a="share">📤 Поделиться</button></div>');
+  $('xfmt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;oxF=b.dataset.f;$('xfmt').querySelectorAll('.act').forEach(x=>x.classList.toggle('on',x===b))};
+  $('sc').querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+    try{const all=$('xsc')&&$('xsc').value==='all',pages=all?ed.pages:[ed.pages[pi]],nm=($('xn').value.trim()||'Документ').replace(/[\\/:*?"<>|]/g,'_');
+      for(let i=0;i<pages.length;i++)if(!pages[i].ocr&&oxF!=='pdfs'){toast('Распознаю страницу '+(i+1)+' из '+pages.length+'…');await ocrPage(pages[i])}
+      if(docs.includes(ed))persist();toast('Готовлю файл…');let files=[];
+      if(oxF==='pdfe'||oxF==='pdfs'){for(const q of pages)if(oxF==='pdfs'&&!q.ocr){toast('Распознаю текст…');await ocrPage(q)}files=[new File([await ocrPdfDoc(pages,oxF==='pdfe'?'edit':'scan')],nm+'.pdf',{type:'application/pdf'})]}
+      else if(oxF==='docx')files=[new File([await ocrDocx(pages)],nm+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})];
+      else if(oxF==='jpg'){for(let i=0;i<pages.length;i++)files.push(new File([await ocrJpeg(pages[i])],nm+(pages.length>1?'-'+(i+1):'')+'.jpg',{type:'image/jpeg'}))}
+      else files=[new File(['\ufeff'+pages.map(q=>q.txt||'').join('\n\n')],nm+'.txt',{type:'text/plain'})];
+      if(b.dataset.a==='phone'){for(const f of files)await savePhone(f,f.name)}else await shareFiles(files,nm,false)}
+    catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}})}
 function fileDlg(getBytes,name){
   sheet('<h3 style="margin:0 0 8px">Сохранить PDF</h3><div class="lbl">Имя файла</div><input id="xn" class="fld" type="text" value="'+escH(name)+'"><button class="act" data-a="phone"><span class="e">📂</span>Сохранить на телефон (выбрать папку)</button><button class="act" data-a="share"><span class="e">📤</span>Отправить: WhatsApp, Telegram…</button><button class="act" data-a="drive"><span class="e">☁️</span>Отправить на Google Диск (выбрать папку)</button>');
   $('sc').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;
@@ -1054,37 +1158,45 @@ function fileDlg(getBytes,name){
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
 function showOcr(p){
   const o=p.ocr;let tab=o?'L':'T';
-  sheet('<h3 style="margin:0 0 6px">Распознанный текст</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow"> оригинал</label></div><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
-   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать</button><button class="done g" id="tt">.txt</button><button class="done g" id="tp">PDF как скан + текст</button><button class="done g" id="tq">PDF только текст</button><button class="done g" id="tr">Заново</button></div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
+  sheet('<h3 style="margin:0 0 6px">Распознанный текст</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow"> оригинал</label></div><p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
+   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button><button class="done g" id="tr">Распознать заново</button></div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
-  if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);lay.firstChild.src=p.view}
-  else{lay.hidden=true;$('vl').hidden=true;$('vt').hidden=true;$('oshow').parentNode.hidden=true;$('tp').hidden=$('tq').hidden=true}
+  const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;lay.classList.toggle('origv',orig)};
+  if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
+  else{lay.hidden=true;$('vl').hidden=true;$('vt').hidden=true;$('oshow').parentNode.hidden=true}
   const lines=()=>o?o.lines.map(l=>l.t):tx.value.split('\n');
   const fromLay=()=>{lay.querySelectorAll('.ol').forEach(d=>{o.lines[+d.dataset.i].t=d.innerText.replace(/\n+$/,'')})};
   const fromTxt=()=>{const ls=tx.value.split('\n');
     ls.forEach((t,i)=>{if(o.lines[i])o.lines[i].t=t;else{const L=o.lines[o.lines.length-1];o.lines.push({...L,t,y:L.y+L.h*1.35,base:L.base+L.h*1.35})}});o.lines.length=Math.max(1,ls.length)};
   const sync=()=>{if(!o)return;tab==='L'?fromLay():fromTxt()};
-  const view=t=>{if(o)sync();tab=t;if(o){lay.hidden=t==='T';tx.hidden=t==='L';if(t==='T')tx.value=lines().join('\n');else{lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);lay.firstChild.src=p.view;lay.firstChild.style.opacity=$('oshow').checked?.35:0}
+  const view=t=>{if(o)sync();tab=t;if(o){lay.hidden=t==='T';tx.hidden=t==='L';if(t==='T')tx.value=lines().join('\n');else{lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
       $('vl').className='done'+(t==='L'?'':' g');$('vt').className='done'+(t==='T'?'':' g')}};
   if(o)$('vl').onclick=()=>view('L'),$('vt').onclick=()=>view('T');
   else{tx.hidden=false;tx.value=p.txt||''}
-  $('oshow').onchange=()=>{const im=lay.querySelector('.oimg');if(im)im.style.opacity=$('oshow').checked?.35:0};
-  const save=()=>{sync();p.ocr=o||null;p.txt=lines().join('\n');if(docs.includes(ed))persist()};
+  $('oshow').onchange=setBg;
+  const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(docs.includes(ed))persist()};
   if(!p.txt.trim())$('tn').textContent='Текст не распознан. Распознавание работает в офлайн-версии: языковые модули лежат внутри приложения. На тестовой странице они недоступны.';
   $('ts').onclick=()=>{save();toast('Текст сохранён, по нему работает поиск')};
   $('tc').onclick=async()=>{save();try{await navigator.clipboard.writeText(p.txt);toast('Скопировано')}catch(e){toast('Не удалось скопировать')}};
-  $('tt').onclick=()=>{save();dl(new Blob([p.txt],{type:'text/plain'}),(ed.name||'text')+'.txt')};
-  $('tp').onclick=()=>{save();fileDlg(()=>ocrPdfBytes(p,'scan'),(ed.name||'scan')+' (текст)')};
-  $('tq').onclick=()=>{save();fileDlg(()=>ocrPdfBytes(p,'text'),(ed.name||'scan')+' (только текст)')};
+  $('tx2').onclick=()=>{save();ocrExport()};
   $('tr').onclick=()=>{p.ocr=null;p.txt='';ocr(true)}}
+async function ocrPage(p){
+  let lines=[],plain='';const t0=performance.now();
+  const im0=await loadImg(p.view),W=im0.width,H=im0.height,rules=pageRules(im0);
+  try{const pu=await prep(p.view,rules),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc)}catch(e){ows=null;owsP=null}
+  if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
+  p.ocr=lines.length?{W,H,lines:ocrLayout(lines),rules}:null;
+  if(p.ocr)await ocrDecor(p,p.ocr);
+  p.txt=p.ocr?ocrPlain(p.ocr):plain.trim();p.ocrMs=Math.round(performance.now()-t0);return p.ocr}
+/* обычный текст: ячейки одной строки таблицы через табуляцию */
+function ocrPlain(o){const L=o.lines.slice().sort((a,b)=>a.y-b.y||a.x-b.x),rows=[];
+  for(const l of L){const r=rows.find(r=>Math.abs((r.y+r.h/2)-(l.y+l.h/2))<Math.min(r.h,l.h)*.5);if(r){r.it.push(l);r.y=Math.min(r.y,l.y)}else rows.push({y:l.y,h:l.h,it:[l]})}
+  return rows.sort((a,b)=>a.y-b.y).map(r=>r.it.sort((a,b)=>a.x-b.x).map(l=>l.t).join('\t')).join('\n')}
 async function ocr(force){
   const p=ed.pages[pi];if(!p)return;
   if(!force&&(p.ocr||p.txt))return showOcr(p);
-  toast('Распознаю текст…');let lines=[],plain='';
-  const im0=await loadImg(p.view),W=im0.width,H=im0.height,rules=pageRules(im0);
-  try{const w=await getW(),pu=await prep(p.view,rules),r=await tmo(w.recognize(pu),120000);plain=r.data.text||'';lines=ocrLinesFrom(r.data,prepS)}catch(e){ow=null}
-  if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
-  p.ocr=lines.length?{W,H,lines:ocrLayout(lines),rules}:null;p.txt=lines.length?lines.map(l=>l.t).join('\n'):plain.trim();
+  toast(ows?'Распознаю текст…':'Готовлю распознавание и распознаю текст…');
+  await ocrPage(p);if(docs.includes(ed))persist();if(p.ocrMs)toast('Распознано за '+(p.ocrMs/1000).toFixed(1)+' с');
   showOcr(p)}
 
 /* экспорт и сохранение: каждый раз спрашиваем имя и папку */

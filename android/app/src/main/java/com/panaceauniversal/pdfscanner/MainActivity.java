@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
@@ -114,6 +115,7 @@ public class MainActivity extends Activity {
                         req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
                     } else {
                         pendingPerm = req;
+                        markAsked();
                         requestPermissions(new String[]{Manifest.permission.CAMERA}, RQ_CAM);
                     }
                 });
@@ -124,6 +126,7 @@ public class MainActivity extends Activity {
                 fileCb = cb; fileParams = p;
                 if (p.isCaptureEnabled()) {
                     if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                        markAsked();
                         requestPermissions(new String[]{Manifest.permission.CAMERA}, RQ_CAM_FOR_CAPTURE);
                     } else startCapture();
                 } else startPicker(p);
@@ -138,6 +141,22 @@ public class MainActivity extends Activity {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
+    }
+
+    void markAsked() { getSharedPreferences("app", MODE_PRIVATE).edit().putBoolean("camAsked", true).apply(); }
+
+    /** granted — разрешено; ask — Android ещё спросит; denied — запрещено навсегда, нужен экран настроек */
+    String cameraState() {
+        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return "granted";
+        boolean asked = getSharedPreferences("app", MODE_PRIVATE).getBoolean("camAsked", false);
+        if (asked && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) return "denied";
+        return "ask";
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.nativeResume&&nativeResume()", null);
     }
 
     void goBack() { if (web.canGoBack()) web.goBack(); else finish(); }
@@ -275,6 +294,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String pendingType(int i) { return pending.get(i)[1]; }
         @JavascriptInterface public String pendingData(int i) { return pending.get(i)[2]; }
         @JavascriptInterface public void clearPending() { pending.clear(); }
+        @JavascriptInterface public String cameraState() { return MainActivity.this.cameraState(); }
+        @JavascriptInterface public void openSettings() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
+                catch (Exception e) { toast("Откройте: Настройки → Приложения → Super PDF Scanner → Разрешения → Камера"); }
+            });
+        }
 
         /** сохранение в «Загрузки» (Android 10+ без разрешений); на старых версиях — через меню «Поделиться» */
         @JavascriptInterface public void saveFile(String b64, String name, String mime) {

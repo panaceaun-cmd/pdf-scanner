@@ -38,7 +38,8 @@ nav button.on{color:var(--ac);font-weight:600}
 .e{font-size:21px;line-height:1.2}
 #fab{position:absolute;right:18px;bottom:78px;width:62px;height:62px;border-radius:50%;background:var(--ac);color:#fff;font-size:27px;box-shadow:0 5px 16px #0005}
 #cam{background:#000;color:#fff}
-#cwrap{position:relative;flex:1;min-height:0;background:#000}#vid,#ov2{position:absolute;inset:0;width:100%;height:100%}#vid{object-fit:contain}#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#sysc{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:24px;background:#000}#sysc[hidden]{display:none}#sysc .big{margin:6px 0;padding:14px 26px}.sysi{font-size:58px;line-height:1}#cst{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 14px;border-radius:16px;font-size:14px;white-space:nowrap}
+#cwrap{position:relative;flex:1;min-height:0;background:#000}#vid,#ov2{position:absolute;inset:0;width:100%;height:100%}#vid{object-fit:contain}#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#sysc{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:24px;background:#000}#sysc[hidden]{display:none}#sysc .big{margin:6px 0;padding:14px 26px}.sysi{font-size:58px;line-height:1}#cmode{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:4;display:flex;background:#000b;border:1px solid #fff5;border-radius:22px;padding:3px;gap:2px}#cmode button{border:0;background:transparent;color:#fff;font-weight:700;font-size:14px;padding:7px 14px;border-radius:18px;white-space:nowrap}#cmode button.on{background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00;box-shadow:0 2px 6px #0006}#cauto{display:none!important}
+#cst{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 14px;border-radius:16px;font-size:14px;white-space:nowrap}
 .strip{display:flex;gap:8px;overflow:auto;padding:6px 10px;min-height:8px}#cstrip{background:#111}
 .th{position:relative;flex:0 0 auto}.th img{height:64px;border-radius:6px;border:2px solid transparent;display:block;background:#fff}.th.on img,.th.sl img{border-color:var(--ac)}.th.sl img{opacity:.6}.th b{position:absolute;left:4px;top:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;text-align:center;line-height:18px}.th button{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#000b;color:#fff;font-size:13px;line-height:1}
 .hdl{position:absolute;width:40px;height:40px;margin:-20px;border-radius:50%;background:rgba(25,188,170,.45);border:3px solid #fff;touch-action:none}
@@ -191,7 +192,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
 </div>
 
 <div id="cam" class="scr" hidden>
-  <div id="cwrap"><video id="vid" autoplay playsinline muted></video><div id="sysc" hidden><div class="sysi">📷</div><p style="margin:0;font-size:17px;font-weight:600">Съёмка камерой телефона</p><button class="big" id="sysb">📷 Сделать снимок</button><p style="margin:0;font-size:13px;opacity:.75;max-width:290px">После снимка вы вернётесь сюда: можно снять ещё страницу или нажать «Готово». Края листа найдутся сами.</p></div><canvas id="ov2"></canvas><button class="ib" id="torch" aria-label="Вспышка" hidden style="position:absolute;right:10px;top:10px;z-index:2;color:#fff;background:#000a;opacity:.6">🔦</button><div id="flash"></div><div id="cst">Наведите на документ</div></div>
+  <div id="cwrap"><video id="vid" autoplay playsinline muted></video><div id="sysc" hidden><div class="sysi">📷</div><p id="syst" style="margin:0;font-size:17px;font-weight:600">Автосъёмка недоступна</p><p id="sysr" style="margin:0;font-size:14px;opacity:.85;max-width:300px;line-height:1.4"></p><button class="big" id="sysf">🔁 Включить автосъёмку</button><button class="done" id="sysb" style="background:#ffffff22;border-color:#fff8;box-shadow:none">📷 Снять камерой телефона</button><p id="sysd" style="margin:0;font-size:11px;opacity:.5"></p></div><canvas id="ov2"></canvas><button class="ib" id="torch" aria-label="Вспышка" hidden style="position:absolute;right:10px;top:10px;z-index:2;color:#fff;background:#000a;opacity:.6">🔦</button><div id="flash"></div><div id="cmode" role="group" aria-label="Режим съёмки"><button data-m="1">⚡ Автосъёмка</button><button data-m="0">✋ Вручную</button></div><div id="cst">Наведите на документ</div></div>
   <div id="cstrip" class="strip"></div>
   <div class="camb">
     <button class="ib" id="cx" aria-label="Закрыть" style="color:#fff">✕</button>
@@ -703,22 +704,30 @@ function camFrames(v,ms){return new Promise(r=>{const t0=performance.now(),st=v.
   if(performance.now()-t0>ms)return r(false);setTimeout(chk,120)})()})}
 /* живая камера недоступна (запрет, зависание, занята, нет кадров): сразу съёмка камерой телефона, без настроек */
 function sysShot(){$('cin').dataset.act='camsys';$('cin').click()}
-function useSys(autoOpen){if($('cam').hidden)return;sysCam=true;camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-  $('sysc').hidden=false;$('cauto').hidden=true;$('torch').hidden=true;$('cst').textContent='';
-  if(autoOpen&&(!navigator.userActivation||navigator.userActivation.isActive))sysShot()}
+let camErr=null;
+const APK_URL='https://github.com/panaceaun-cmd/pdf-scanner/releases/download/android-latest/PDF-Scanner-offline.apk';
+async function useSys(){if($('cam').hidden)return;sysCam=true;camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('sysc').hidden=false;$('torch').hidden=true;$('cst').textContent='';
+  const A=window.PanaceaApp,cs=A&&A.cameraState?A.cameraState():'';let t,r,f,go;
+  if(!A){t='Автосъёмка работает в приложении';r='Chrome запретил камеру для этого сайта. В приложении Super PDF Scanner камера и автосъёмка работают сразу, без настроек.';f='📲 Скачать приложение с автосъёмкой';go=()=>{location.href=APK_URL;toast('Скачайте и установите файл, затем откройте Super PDF Scanner')}}
+  else if(cs==='denied'){t='Нет разрешения на камеру';r='Нажмите «Разрешить камеру» → «Разрешения» → «Камера» → «Разрешить». Вернитесь назад: автосъёмка включится сама.';f='⚙️ Разрешить камеру';go=()=>A.openSettings()}
+  else{t='Камера не включилась';r='Нажмите «Включить автосъёмку». Если не помогает, закройте другие приложения с камерой.';f='🔁 Включить автосъёмку';go=()=>openCam(true)}
+  $('syst').textContent=t;$('sysr').textContent=r;$('sysf').textContent=f;$('sysf').onclick=go;
+  $('sysd').textContent='Код: '+await camDiag(camErr)+(cs?' · камера: '+cs:'')}
+window.nativeResume=()=>{if(!$('cam').hidden&&sysCam&&window.PanaceaApp&&PanaceaApp.cameraState()==='granted')openCam(true)};
 let camTok=0;
 async function openCam(keepDoc){
   if(!keepDoc)ed=newDoc([]);show('cam');cstrip();updCnt();camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};
-  sysCam=false;$('sysc').hidden=true;$('cauto').hidden=false;$('sysb').textContent='📷 Сделать снимок';
+  sysCam=false;$('sysc').hidden=true;$('cauto').hidden=false;$('sysb').textContent='📷 Снять камерой телефона';
   const tok=++camTok,v=$('vid'),live=()=>tok===camTok&&!$('cam').hidden;$('cst').textContent='Включаю камеру…';
-  if(!window.PanaceaApp&&await camPerm()==='denied'){if(live())useSys(true);return}
-  const wt=setTimeout(()=>{if(live()&&!stream)useSys(false)},7000);
-  let s=null,err=null;
+  if(!window.PanaceaApp&&await camPerm()==='denied'){camErr={name:'ChromeDenied'};if(live())useSys();return}
+  const wt=setTimeout(()=>{if(live()&&!stream){camErr={name:'Timeout'};useSys()}},7000);
+  let s=null,err=null;camErr=null;
   try{s=await gum({facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}})}
   catch(e){err=e;if(e&&/Overconstrained|NotReadable|Abort/.test(e.name)){try{s=await gum({facingMode:'environment'});err=null}catch(e2){err=e2;try{s=await gum(true);err=null}catch(e3){err=e3}}}}
   clearTimeout(wt);
   if(!live()){if(s)s.getTracks().forEach(t=>t.stop());return}
-  if(!s)return useSys(true);
+  if(!s){camErr=err;return useSys()}
   if(sysCam){if(ed.pages.length&&!$('sysc').hidden&&$('sysb').textContent.includes('ещё')){s.getTracks().forEach(t=>t.stop());return}sysCam=false;$('sysc').hidden=true;$('cauto').hidden=false}
   stream=s;v.muted=true;v.setAttribute('playsinline','');v.srcObject=s;try{v.play().catch(()=>{})}catch(e){}
   let ok=await camFrames(v,4000);
@@ -726,9 +735,9 @@ async function openCam(keepDoc){
     s.getTracks().forEach(t=>t.stop());stream=null;
     try{s=await gum({facingMode:'environment'});stream=s;v.srcObject=s;try{v.play().catch(()=>{})}catch(e){}ok=await camFrames(v,4000)}catch(e){err=e}}
   if(!live()){camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};return}
-  if(!ok)return useSys(false);
+  if(!ok){camErr={name:'NoFrames'};return useSys()}
   {const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities&&tr.getCapabilities();$('torch').hidden=!(cp&&cp.torch);$('torch').style.opacity=.6;
-   tr.onended=()=>{if(camOn&&live())useSys(false)}}
+   tr.onended=()=>{if(camOn&&live()){camErr={name:'TrackEnded'};useSys()}}}
   $('cst').textContent='Наведите на документ';
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();camOn=true;camLoop()}
 function camLoop(){
@@ -776,7 +785,7 @@ async function onFiles(e){
   const pg=px.map(s=>mkPage(s));
   if(act==='camsys'){toast('Обрабатываю снимок…');for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f=defF;await build(p,true)}
     if(retakeIdx>=0){ed.pages[retakeIdx]=pg[0];pi=retakeIdx;keep();stopCam();openEd(ed);return}
-    ed.pages.push(...pg);keep();cstrip();updCnt();$('sysb').textContent='📷 Снять ещё';return}
+    ed.pages.push(...pg);keep();cstrip();updCnt();$('sysb').textContent='📷 Снять ещё камерой телефона';return}
   if(act==='camf')for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f=defF;await build(p,true)}
   if(act==='cam'){ed.pages.push(...pg);keep();cstrip();updCnt();return}
   if(act==='camf'||act==='add'){ed.pages.push(...pg);pi=ed.pages.length-1;if(act==='camf'){keep();openEd(ed)}else renderEd();return}
@@ -1085,10 +1094,12 @@ $('shr').onclick=openOut;
 /* настройки и обновление */
 const APP_BUILD=/*BUILD*/'dev';
 $('sver').textContent='сборка '+APP_BUILD+(OFFLINE?' · офлайн-версия':' · онлайн-версия');
-const syncAuto=()=>{$('sau').textContent=auto?'Включён':'Выключен';$('cauto').textContent=auto?'АВТО':'РУЧН';$('cauto').style.borderColor=auto?'#2ee6a6':'#fff'};
+const syncAuto=()=>{document.querySelectorAll('#cmode button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===auto));$('sau').textContent=auto?'Включён':'Выключен';$('cauto').textContent=auto?'АВТО':'РУЧН';$('cauto').style.borderColor=auto?'#2ee6a6':'#fff'};
 const toggleAuto=()=>{auto=!auto;try{localStorage.setItem('pdfs.auto',auto?'1':'0')}catch(e){}syncAuto()};
 try{auto=localStorage.getItem('pdfs.auto')!=='0'}catch(e){}
 syncAuto();$('sau').onclick=toggleAuto;$('cauto').onclick=toggleAuto;
+$('cmode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const want=b.dataset.m==='1';if(want!==auto)toggleAuto();
+  toast(auto?'Автосъёмка: снимок сам, когда лист в рамке и телефон неподвижен':'Вручную: нажмите большую кнопку');if(auto&&sysCam)openCam(true)};
 /* Оформление: стиль цвета, тёмный режим, сброс */
 const STY={panacea:['Panacea','#2a0a63'],classic:['Бирюза','#19bcaa'],ocean:['Океан','#0a3b8f'],emerald:['Изумруд','#0b5e31'],sunset:['Закат','#8e1f28']};
 const THM={auto:'Как в системе',light:'Выключен',dark:'Включён'};

@@ -284,7 +284,9 @@ const loadImg=s=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.one
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const readF=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
 function b64blob(u){const [h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.match(/:(.*?);/)[1]})}
-function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+/* собственное Android-приложение: сохранение, «Поделиться» и приём файлов через мост PanaceaApp */
+const b64of=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.readAsDataURL(b)});
+function dl(blob,name){if(window.PanaceaApp){b64of(blob).then(b=>PanaceaApp.saveFile(b,name,blob.type||'application/octet-stream'));return}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 
 /* хранилище */
 const DB=new Promise(r=>{try{const q=indexedDB.open('scanner',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
@@ -709,7 +711,7 @@ async function openCam(keepDoc){
   if(!keepDoc)ed=newDoc([]);show('cam');cstrip();updCnt();camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};
   sysCam=false;$('sysc').hidden=true;$('cauto').hidden=false;$('sysb').textContent='📷 Сделать снимок';
   const tok=++camTok,v=$('vid'),live=()=>tok===camTok&&!$('cam').hidden;$('cst').textContent='Включаю камеру…';
-  if(await camPerm()==='denied'){if(live())useSys(true);return}
+  if(!window.PanaceaApp&&await camPerm()==='denied'){if(live())useSys(true);return}
   const wt=setTimeout(()=>{if(live()&&!stream)useSys(false)},7000);
   let s=null,err=null;
   try{s=await gum({facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}})}
@@ -1044,9 +1046,11 @@ async function mkPdf(L){L=L||ed.pages;const{jsPDF}=window.jspdf;let pdf;
     if(!pdf)pdf=new jsPDF({orientation:o,unit:'pt',format:[w,h]});else pdf.addPage([w,h],o);pdf.addImage(p.view,'JPEG',0,0,w,h)}
   return pdf.output('blob')}
 async function savePhone(blob,name){
+  if(window.PanaceaApp){dl(blob,name);return true}
   if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]}),w=await h.createWritable();await w.write(blob);await w.close();toast('Файл сохранён: '+h.name);return true}catch(e){if(e&&e.name==='AbortError')return false}}
   dl(blob,name);toast('Сохранено в «Загрузки». Чтобы выбирать папку каждый раз: Chrome → Настройки → Скачанные файлы → «Спрашивать, куда сохранять файлы».');return true}
 async function shareFiles(files,title,drive){
+  if(window.PanaceaApp){if(drive)toast('В меню выберите «Диск» и папку');PanaceaApp.clearShare();for(const f of files)PanaceaApp.addShare(await b64of(f),f.name,f.type||'application/octet-stream');PanaceaApp.share(title||'');return true}
   if(navigator.canShare&&navigator.canShare({files})){if(drive)toast('В меню выберите «Диск» и папку');try{await navigator.share({files,title});return true}catch(e){if(e&&e.name==='AbortError')return false;throw e}}
   files.forEach(f=>dl(f,f.name));toast('Меню «Поделиться» недоступно, файлы скачаны.');return true}
 function openOut(){if(!ed||!ed.pages.length)return toast('Нет страниц');scope=selMode&&sel.size?'sel':'all';svNm=ed.name;svFolder=ed.folder||'';drawOut()}
@@ -1308,6 +1312,9 @@ function openIncoming(fs){
     $('sc').firstChild.textContent=fs[0].name;
     $('sc').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;$('sheet').hidden=true;b.dataset.o==='open'?openPdf(fs[0]):importAsDoc(fs)}}
   else importAsDoc(fs)}
+window.nativeCheck=()=>{try{const A=window.PanaceaApp;if(!A)return;const n=A.pendingCount();if(!n)return;const fs=[];
+  for(let i=0;i<n;i++){const t=A.pendingType(i)||'application/octet-stream';fs.push(new File([b64blob('data:'+t+';base64,'+A.pendingData(i))],A.pendingName(i),{type:t}))}
+  A.clearPending();openIncoming(fs)}catch(e){toast('Не удалось принять файл')}};
 if('launchQueue' in window)launchQueue.setConsumer(async p=>{const fs=[];for(const h of p.files||[])fs.push(await h.getFile());openIncoming(fs)});
 
 /* кнопка «Назад» на телефоне: закрывает текущий экран, а не приложение */
@@ -1349,7 +1356,7 @@ async function qrFromImg(src){const im=new Image();im.src=src;try{await im.decod
 let qrTok=0;
 async function openQr(){
   show('qr');const tk=++qrTok;const qw=setTimeout(()=>{if(tk===qrTok&&!stream&&!$('qr').hidden){closeQr();qrPhoto(false)}},7000);
-  if(await camPerm()==='denied'){clearTimeout(qw);closeQr();return qrPhoto(true)}
+  if(!window.PanaceaApp&&await camPerm()==='denied'){clearTimeout(qw);closeQr();return qrPhoto(true)}
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});clearTimeout(qw);if(tk!==qrTok||$('qr').hidden){stream.getTracks().forEach(t=>t.stop());stream=null;return}$('qv').muted=true;$('qv').srcObject=stream;$('qv').play().catch(()=>{})}
   catch(e){closeQr();return qrPhoto(true)}
   qrLoop()}
@@ -1379,7 +1386,7 @@ function qrFound(t){
   $('q3').onclick=again}
 $('qrb').onclick=openQr;$('qx').onclick=closeQr;$('qr2').onclick=again;
 
-(async()=>{const s=await dbget('docs');docs=(s||[]).map(d=>({...d,pages:d.pages.map((v,i)=>typeof v==='string'?mkPage(v,null,(d.txt||[])[i]):{...v,src:null})}));folders=(await dbget('folders'))||[];docs.forEach(d=>{if(d.folder&&!folders.includes(d.folder))folders.push(d.folder)});renderHome();if(/[?&]shared=/.test(location.search))openIncoming(await takeShared())})();
+(async()=>{const s=await dbget('docs');docs=(s||[]).map(d=>({...d,pages:d.pages.map((v,i)=>typeof v==='string'?mkPage(v,null,(d.txt||[])[i]):{...v,src:null})}));folders=(await dbget('folders'))||[];docs.forEach(d=>{if(d.folder&&!folders.includes(d.folder))folders.push(d.folder)});renderHome();if(/[?&]shared=/.test(location.search))openIncoming(await takeShared());window.nativeCheck()})();
 </script>
 </body>
 </html>

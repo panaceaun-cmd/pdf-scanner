@@ -1,5 +1,5 @@
-// Android-оболочка «Super PDF Scanner Panacea»: Trusted Web Activity (сайт открывается через Chrome
-// без адресной строки). Камера, сохранение PDF, «Поделиться» и «Обновить программу» работают как на сайте.
+// Android-приложение «Super PDF Scanner Panacea»: собственное окно WebView (без Chrome).
+// Камеру разрешает сам Android, поэтому живая камера и автоснимок работают без настроек Chrome.
 plugins {
     id("com.android.application")
 }
@@ -59,5 +59,5 @@ android {
 }
 
 dependencies {
-    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.5.0")
+    implementation("androidx.core:core:1.13.1")
 }

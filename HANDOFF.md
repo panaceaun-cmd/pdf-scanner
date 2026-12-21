@@ -24,7 +24,7 @@
 - `app/` файлы для репозитория: `scanner.html`, `setup.js`, `README.md`, `CLAUDE.md`, `.github/workflows/pages.yml`, `icons/`.
 - `store/` материалы для Google Play: иконка 512, графика 1024×500, `STORE.md` (тексты, поля PWABuilder, ответы для консоли).
 - `assets/` исходные логотип и иконка.
-- `tests/` 103 проверки (`bash tests/run_all.sh`), описание в `tests/README.md`.
+- `tests/` 107 проверок (`bash tests/run_all.sh`), описание в `tests/README.md`.
 
 ## 4. Как устроено
 - `scanner.html`: всё приложение (HTML+CSS+JS). Маркеры для сборки: `/*OFFLINE*/false`, `/*BUILD*/'dev'` не трогать.
@@ -52,7 +52,7 @@
 
 ## 8. Рабочие приёмы
 - Песочница чата без интернета и без доступа к GitHub; `/tmp` может очищаться между днями: тестовые данные создаёт `tests/make_test_images.py`.
-- Любая правка: клонировать репозиторий → изменить `app/scanner.html` → `bash tests/run_all.sh` (103 PASS) → commit и push в `main` → проверить зелёную галочку в Actions → владелец нажимает «Настройки → Обновить программу». Архивы владельцу больше не нужны.
+- Любая правка: клонировать репозиторий → изменить `app/scanner.html` → `bash tests/run_all.sh` (107 PASS) → commit и push в `main` → проверить зелёную галочку в Actions → владелец нажимает «Настройки → Обновить программу». Архивы владельцу больше не нужны.
 - Проверка кода страницы: `node --check` для JS из `<script>`; headless-тесты запускать с `LANG=C.UTF-8`.
 - Проверенные пороги: детекция живого кадра (≤200 px): без размытия, порог градиента 20; фото (>200 px): размытие, порог 6, голосование «по числу», порог повторов `DUPT=.90` (блочная корреляция), пропорции A4=1.4142 / Letter 1.2941 / Legal 1.6471.
 
@@ -61,7 +61,7 @@
 - 21.12: Android-приложение (TWA, APK в Releases), баннер в шапке, окно «Нет доступа к камере», новое название «Super PDF Scanner Panacea» (на значке: «Super PDF Scanner»). Оформление: 5 стилей (panacea по умолчанию, classic, ocean, emerald, sunset; `data-style` на html, ключи `pdfs.style`, `pdfs.theme`), тёмный режим запоминается, кнопки сброса оформления и всех настроек (документы, папки, подпись не трогаются). Камера: запуск без ожидания play(), проверка реальных кадров (camFrames), запасные параметры, окна с причиной и кодом: «Нет доступа», «Камера не отвечает» (9 с), «Камера занята», «Не показывает изображение»; защита от двойного запуска (camTok). Затем (21.12): вместо окон с настройками — автоматическая съёмка камерой телефона (`useSys`, `sysShot`, act `camsys`: автопоиск краёв, «Снять ещё», «Готово»), если запрет в Chrome (`permissions.query`), отказ, зависание 7 с, камера занята или нет кадров; QR без камеры распознаётся с фото (`qrPhoto`, `qrFromImg`). Стиль кнопок и закладок как в Super Planner Calendar (aero): закладки-блокнот под шапкой (открытая золотая), глянцевые кнопки с бликом (::after), разноцветные плитки инструментов, светлые глянцевые второстепенные кнопки (переменные --g1, --g2, --gb, --gt, --ti1, --ti2, --tb на каждый стиль). Сканерная обработка как в Google Диске: кривая bp .18 / wp .86, γ 1.15, резкость .6 (бумага белая, буквы чёрные); служебный режим `ana` (прежняя кривая) для поиска линий таблиц и повторов; второй проход paperIn принимается только если лист прямоугольный (`rectish`), иначе тень отрезала лист; фильтры: Авто, Ч/Б, Цвет, Серый, Без фильтра + «Ко всем»; настройка «Обработка снимка» (`pdfs.deff`, `defF`); панель редактора: Добавить, Края, Повернуть, Переснять, Удалить…
 
 ## Android-приложение (с 21.12.2026)
-- Папка `android/`: Trusted Web Activity (androidbrowserhelper 2.5.0, AGP 8.10.1, Gradle 8.11.1, compileSdk/targetSdk 36, minSdk 23). Открывает https://panaceaun-cmd.github.io/pdf-scanner/index.html через Chrome без адресной строки; принимает файлы через «Поделиться» (share_target сайта).
+- Папка `android/`: с 21.12.2026 СОБСТВЕННОЕ приложение на WebView (`MainActivity.java`, без Chrome/TWA; AGP 8.10.1, Gradle 8.11.1, compileSdk/targetSdk 36, minSdk 23, androidx.core для FileProvider). Камеру разрешает Android (onPermissionRequest + CAMERA), поэтому живая камера и автоснимок работают без настроек Chrome. Мост `PanaceaApp`: saveFile (MediaStore «Загрузки»), clearShare/addShare/share (меню «Поделиться»), pendingCount/Name/Type/Data/clearPending (входящие файлы, на сайте `nativeCheck`). Отступы под системные панели (edge-to-edge Android 15+), «Назад» через OnBackInvokedDispatcher (API 33+). assetlinks больше не нужен, но запись в корне домена оставлена.
 - Сборка: `.github/workflows/android.yml` (при изменениях в `android/**`). Тестовый APK подписан постоянным тестовым ключом `android/app/pdfscanner-test.keystore` (пароль pdfscannertest, SHA-256 83:28:D8:81:D6:08:67:06:95:C3:FD:C9:08:9C:83:5A:A1:52:80:53:A8:38:A2:B6:C0:3E:47:E9:2A:55:A4:A2). `.aab` для Google Play собирается, только если в Secrets репозитория есть KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 - Постоянная ссылка на APK: https://github.com/panaceaun-cmd/pdf-scanner/releases/download/android-latest/PDF-Scanner-offline.apk (Release `android-latest` пересоздаётся каждой сборкой).
 - Ошибка сборки видна аннотацией: API `check-runs/<id>/annotations`.

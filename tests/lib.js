@@ -15,6 +15,7 @@ async function open(o={}){
     else if(/jspdf/.test(u))b="window.jspdf={jsPDF:function(){this.addPage=()=>{};this.addImage=()=>{};this.output=()=>new Blob(['%PDF-1.4 stub'],{type:'application/pdf'})}};";
     else if(/pdf\.min/.test(u))b="window.pdfjsLib={GlobalWorkerOptions:{}};";
     r.fulfill({status:200,contentType:'application/javascript',body:b})});
+  if(o.init)await page.addInitScript(o.init);
   await page.goto(o.url||APP_URL);await page.waitForTimeout(o.wait||400);
   const ok=(n,c,extra)=>{console.log((c?'PASS ':'FAIL ')+n+(extra?'  '+extra:''));if(!c)process.exitCode=1};
   const done=async()=>{console.log(errs.length?'PAGE ERRORS: '+errs.join(' | '):'page errors: none');if(errs.length)process.exitCode=1;await br.close()};

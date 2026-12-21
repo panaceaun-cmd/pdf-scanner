@@ -21,7 +21,7 @@
 - Кнопка «Настройки → Обновить программу» берёт `version.json` с сайта и обновляет кэш через service worker. Кэш называется `scan-<BUILD>`, BUILD меняется при каждой сборке автоматически.
 
 ## Структура репозитория
-Корень репозитория = пакет проекта: `app/` (приложение, собирается в `app/dist`), `tests/` (103 проверки, `bash tests/run_all.sh`), `store/`, `assets/`, `HANDOFF.md`. Сборка: `.github/workflows/pages.yml` в корне.
+Корень репозитория = пакет проекта: `app/` (приложение, собирается в `app/dist`), `tests/` (107 проверок, `bash tests/run_all.sh`), `store/`, `assets/`, `HANDOFF.md`. Сборка: `.github/workflows/pages.yml` в корне.
 Сайт лежит в подпапке `/pdf-scanner/` общего домена `panaceaun-cmd.github.io` (корень домена занят другим сайтом владельца). Поэтому все пути только относительные; ключи localStorage начинаются с `pdfs.`; `sw.js` удаляет только свои кэши `scan-*`, кэш приёма файлов `pdfs-shared`. Чужие кэши и ключи на домене не трогать.
 
 ## Как выпускать обновление
@@ -46,7 +46,7 @@
 - Прямая правка существующего текста в PDF и заполнение интерактивных форм не реализованы (есть «Закрасить» + «Текст»).
 
 ## Android-приложение (с 21.12.2026)
-- Папка `android/`: Trusted Web Activity (androidbrowserhelper 2.5.0, AGP 8.10.1, Gradle 8.11.1, compileSdk/targetSdk 36, minSdk 23). Открывает https://panaceaun-cmd.github.io/pdf-scanner/index.html через Chrome без адресной строки; принимает файлы через «Поделиться» (share_target сайта).
+- Папка `android/`: с 21.12.2026 СОБСТВЕННОЕ приложение на WebView (`MainActivity.java`, без Chrome/TWA; AGP 8.10.1, Gradle 8.11.1, compileSdk/targetSdk 36, minSdk 23, androidx.core для FileProvider). Камеру разрешает Android (onPermissionRequest + CAMERA), поэтому живая камера и автоснимок работают без настроек Chrome. Мост `PanaceaApp`: saveFile (MediaStore «Загрузки»), clearShare/addShare/share (меню «Поделиться»), pendingCount/Name/Type/Data/clearPending (входящие файлы, на сайте `nativeCheck`). Отступы под системные панели (edge-to-edge Android 15+), «Назад» через OnBackInvokedDispatcher (API 33+). assetlinks больше не нужен, но запись в корне домена оставлена.
 - Сборка: `.github/workflows/android.yml` (при изменениях в `android/**`). Тестовый APK подписан постоянным тестовым ключом `android/app/pdfscanner-test.keystore` (пароль pdfscannertest, SHA-256 83:28:D8:81:D6:08:67:06:95:C3:FD:C9:08:9C:83:5A:A1:52:80:53:A8:38:A2:B6:C0:3E:47:E9:2A:55:A4:A2). `.aab` для Google Play собирается, только если в Secrets репозитория есть KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 - Постоянная ссылка на APK: https://github.com/panaceaun-cmd/pdf-scanner/releases/download/android-latest/PDF-Scanner-offline.apk (Release `android-latest` пересоздаётся каждой сборкой).
 - Ошибка сборки видна аннотацией: API `check-runs/<id>/annotations`.

@@ -972,10 +972,25 @@ async function prep(src,rules){const im=await loadImg(src),s=Math.min(2,3000/Mat
 /* несколько распознавателей сразу: страница режется на полосы по пустым промежуткам между строками */
 let ows=null,owsLang='',owsP=null;
 const ocrN=()=>Math.max(1,Math.min(3,Math.floor((navigator.hardwareConcurrency||4)/2.5)));
+/* В Android-приложении языковые модели лежат в APK уже распакованными (сборщик убирает «.gz»),
+   а фоновый поток распознавания может не видеть файлы APK. Поэтому основное окно само загружает ядро и модели
+   и передаёт их потоку как готовые данные (blob), а поток ищет модели без «.gz». */
+let appOcrO=null,appOcrL='';
+async function appOcrOpts(){if(appOcrO&&appOcrL===ocrLang)return appOcrO;
+  const base=new URL('lib/',location.href).href,simd=(()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]))}catch(e){return false}})();
+  const get=async(f,gz)=>{let r=await fetch(base+f);if(!r.ok&&gz)r=await fetch(base+f+'.gz');if(!r.ok)throw new Error('нет файла распознавания: '+f);return r};
+  const map={},core=URL.createObjectURL(await(await get(simd?'tesseract-core-simd-lstm.wasm.js':'tesseract-core-lstm.wasm.js')).blob());
+  for(const n of['tesseract-core-simd-lstm.wasm.js','tesseract-core-lstm.wasm.js','tesseract-core-simd.wasm.js','tesseract-core.wasm.js'])map[n]=core;
+  let gz=false;for(const l of ocrLang.split('+')){let r=await fetch(base+'lang/'+l+'.traineddata');if(!r.ok){r=await fetch(base+'lang/'+l+'.traineddata.gz');gz=true}if(!r.ok)throw new Error('нет языка распознавания: '+l);
+    const u=URL.createObjectURL(await r.blob());map[l+'.traineddata']=u;map[l+'.traineddata.gz']=u}
+  const pre='const __M='+JSON.stringify(map)+';const __k=u=>__M[String(u&&u.url||u).split("?")[0].split("/").pop()];'
+    +'const __f=self.fetch.bind(self);self.fetch=(u,o)=>__f(__k(u)||u,o);const __i=self.importScripts;self.importScripts=(...a)=>__i.apply(self,a.map(u=>__k(u)||u));\n';
+  const wsrc=await(await get('worker.min.js')).text();
+  appOcrO={workerPath:URL.createObjectURL(new Blob([pre+wsrc],{type:'text/javascript'})),corePath:base+'.',langPath:base+'lang',workerBlobURL:false,gzip:gz,cacheMethod:'none'};appOcrL=ocrLang;return appOcrO}
 function getWs(){if(ows&&owsLang===ocrLang)return Promise.resolve(ows);if(owsP&&owsLang===ocrLang)return owsP;
   if(ows){ows.forEach(w=>{try{w.terminate()}catch(e){}});ows=null}owsLang=ocrLang;
-  const o=OFFLINE?{workerPath:'lib/worker.min.js',corePath:'lib/',langPath:'lib/lang',workerBlobURL:false}:{};
-  owsP=Promise.all(Array.from({length:ocrN()},()=>tmo(Tesseract.createWorker(ocrLang,1,o),90000))).then(async ws=>{for(const w of ws){try{await w.setParameters({preserve_interword_spaces:'1'})}catch(e){}}ows=ws;owsP=null;return ws}).catch(e=>{owsP=null;throw e});
+  owsP=(async()=>{const o=window.PanaceaApp?await appOcrOpts():OFFLINE?{workerPath:'lib/worker.min.js',corePath:'lib/',langPath:'lib/lang',workerBlobURL:false}:{};
+    return Promise.all(Array.from({length:ocrN()},()=>tmo(Tesseract.createWorker(ocrLang,1,o),90000)))})().then(async ws=>{for(const w of ws){try{await w.setParameters({preserve_interword_spaces:'1'})}catch(e){}}ows=ws;owsP=null;return ws}).catch(e=>{owsP=null;throw e});
   return owsP}
 function ocrWarm(){if(window.Tesseract&&!ows&&!owsP)setTimeout(()=>getWs().catch(()=>{}),1200)}
 async function recBands(pu){const ws=await getWs(),im=await loadImg(pu),W=im.width,H=im.height;
@@ -1178,7 +1193,8 @@ function showOcr(p){
   else{tx.hidden=false;tx.value=p.txt||''}
   $('oshow').onchange=setBg;
   const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(docs.includes(ed))persist()};
-  if(!p.txt.trim())$('tn').textContent='Текст не распознан. Распознавание работает в офлайн-версии: языковые модули лежат внутри приложения. На тестовой странице они недоступны.';
+  if(!p.txt.trim()&&p.ocrErr)$('tn').textContent='Текст не распознан. Причина: '+p.ocrErr+'. Нажмите «Распознать заново»; если не поможет — пришлите снимок этого окна.';
+  else if(!p.txt.trim())$('tn').textContent='Текст не распознан. Распознавание работает в офлайн-версии: языковые модули лежат внутри приложения. На тестовой странице они недоступны.';
   $('ts').onclick=()=>{save();toast('Текст сохранён, по нему работает поиск')};
   $('tc').onclick=async()=>{save();try{await navigator.clipboard.writeText(p.txt);toast('Скопировано')}catch(e){toast('Не удалось скопировать')}};
   $('tx2').onclick=()=>{save();ocrExport()};
@@ -1229,10 +1245,10 @@ async function smallPass(pu,sc,lines,orig,rules){if(window.__noSmall)return line
     for(const n of nl){const hit=out.filter(o=>ov(o,n)>.35);if(hit.some(o=>o.c>=n.c+8&&o.h*sc>=24))continue;out=out.filter(o=>!hit.includes(o));out.push(n)}}
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
 async function ocrPage(p){
-  let lines=[],plain='';const t0=performance.now();
+  let lines=[],plain='';const t0=performance.now();p.ocrErr='';
   const im0=await loadImg(p.view),W=im0.width,H=im0.height,rules=pageRules(im0);
   try{const pu=await prep(p.view,rules),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc);
-    try{lines=await smallPass(pu,sc,lines,p.view,rules)}catch(e){}}catch(e){ows=null;owsP=null}
+    try{lines=await smallPass(pu,sc,lines,p.view,rules)}catch(e){}}catch(e){ows=null;owsP=null;p.ocrErr=String(e&&e.message||e||'нет ответа')}
   if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
   p.ocr=lines.length?{W,H,lines:ocrLayout(lines),rules}:null;
   if(p.ocr)await ocrDecor(p,p.ocr);

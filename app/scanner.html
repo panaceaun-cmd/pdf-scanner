@@ -296,7 +296,7 @@ async function dbset(k,v){const d=await DB;if(!d)return;return new Promise(r=>{t
 const persist=()=>{dbset('folders',folders);return dbset('docs',docs.map(d=>({id:d.id,name:d.name,date:d.date,folder:d.folder||'',pages:d.pages.map(p=>({orig:p.orig,q:p.q,view:p.view,f:p.f,txt:p.txt||'',ocr:p.ocr||null}))})))};
 
 /* изображения */
-async function norm(src){const im=await loadImg(src),s=Math.min(1,3200/Math.max(im.width,im.height)),c=cv(im.width*s|0,im.height*s|0);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)}
+async function norm(src,mx){const im=await loadImg(src),s=Math.min(1,(mx||3200)/Math.max(im.width,im.height)),c=cv(im.width*s|0,im.height*s|0);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)}
 /* обработка «как скан» */
 function filt3(A,w,h,r,isMax){const T=new Float32Array(A.length),O=new Float32Array(A.length);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)for(let c=0;c<3;c++){let v=isMax?-1:0,n=0;for(let k=-r;k<=r;k++){const xx=x+k;if(xx<0||xx>=w)continue;const a=A[(y*w+xx)*3+c];if(isMax){if(a>v)v=a}else{v+=a;n++}}T[(y*w+x)*3+c]=isMax?v:v/n}
@@ -328,7 +328,7 @@ function enhance(p,W,H,mode,sharp){
       else if(gr){p[i]=p[i+1]=p[i+2]=LV[(77*r+150*g+29*bl)>>8]}
       else if(col){r=LV[r];g=LV[g];bl=LV[bl];const l=(77*r+150*g+29*bl)>>8;p[i]=l+(((r-l)*295)>>8);p[i+1]=l+(((g-l)*295)>>8);p[i+2]=l+(((bl-l)*295)>>8)}
       else{p[i]=LV[r];p[i+1]=LV[g];p[i+2]=LV[bl]}}}
-  if(sharp&&!bw)usharp(p,W,H,.6)}
+  if(sharp&&!bw)usharp(p,W,H,Math.max(W,H)>=2400?.55:.4)}
 async function applyF(src,f){
   if(f==='orig')return src;
   const im=await loadImg(src),c=cv(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
@@ -591,7 +591,7 @@ async function warp(src,q,info){
   {const S=Math.max(W,H),r=trueAspect(Q,sw,sh),Lg=Math.max(r,1/r),c=[1.4142,1.2941,1.6471].reduce((a,b)=>Math.abs(b-Lg)<Math.abs(a-Lg)?b:a),
     L2=ratioMode==='a4'?1.4142:ratioMode==='auto'?(Math.abs(c-Lg)/c<.1?c:Lg):Lg;
    if(r>=1){W=S;H=S/L2}else{H=S;W=S/L2}}
-  const k=Math.min(1,3200/Math.max(W,H));W=Math.max(50,W*k|0);H=Math.max(50,H*k|0);
+  const k=Math.min(1,3600/Math.max(W,H));W=Math.max(50,W*k|0);H=Math.max(50,H*k|0);
   const h=solveH([[0,0],[W,0],[W,H],[0,H]],Q),out=cv(W,H),ox=out.getContext('2d'),O=ox.createImageData(W,H),od=O.data;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const w=h[6]*x+h[7]*y+1,u=(h[0]*x+h[1]*y+h[2])/w,v=(h[3]*x+h[4]*y+h[5])/w,x0=Math.floor(u),y0=Math.floor(v),o=(y*W+x)*4;
     od[o+3]=255;if(x0<0||y0<0||x0>=sw-1||y0>=sh-1){od[o]=od[o+1]=od[o+2]=255;continue}
@@ -664,12 +664,18 @@ async function bake(p,s){p.orig=s;p.src=s;p.q=FULLQ();p.view=await applyF(s,p.f)
 function click(){try{if(!AC)return;const n=AC.createBuffer(1,AC.sampleRate*.12|0,AC.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
   const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=.6;s.buffer=n;s.connect(g);g.connect(AC.destination);s.start()}catch(e){}}
 function flash(){const f=$('flash');f.style.transition='none';f.style.opacity=.85;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .35s';f.style.opacity=0}))}
+let capInfoShown=false;
 async function capture(q){
   click();flash();navigator.vibrate&&navigator.vibrate(40);
   let url=null,fromVideo=false;
   try{const tr=stream&&stream.getVideoTracks()[0];
-    if(tr&&window.ImageCapture){const blob=await Promise.race([new ImageCapture(tr).takePhoto(),new Promise((_,j)=>setTimeout(j,3000))]);url=await norm(await readF(blob))}}catch(e){}
+    /* полноценное фото камеры (а не кадр видео): до ~12 Мп, ждём до 8 с — у камер 50–200 Мп снимок готовится дольше */
+    if(tr&&window.ImageCapture){const ic=new ImageCapture(tr);let opt;try{const pc=await ic.getPhotoCapabilities(),mw=pc&&pc.imageWidth&&pc.imageWidth.max;if(mw)opt={imageWidth:Math.min(mw,4032)}}catch(e){}
+      const tp=o=>Promise.race([o?ic.takePhoto(o):ic.takePhoto(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),8000))]);
+      let blob;try{blob=await tp(opt)}catch(e){if(opt)blob=await tp()}
+      if(blob)url=await norm(await readF(blob),4032)}}catch(e){}
   if(!url){fromVideo=true;const v=$('vid'),k=Math.min(1,3200/Math.max(v.videoWidth,v.videoHeight)),c=cv(v.videoWidth*k|0,v.videoHeight*k|0);c.getContext('2d').drawImage(v,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',.95)}
+  if(!capInfoShown){capInfoShown=true;loadImg(url).then(im=>toast('Снимок '+im.width+'×'+im.height+(fromVideo?' · кадр видео':' · фото камеры')))}
   const q2=(await findDocImg(url,false))||(fromVideo?q:null);if(!q2)toast('Края листа не найдены. Откройте «Края» и задайте их вручную');
   const p=mkPage(url,q2);p.f=defF;await build(p,true);if(p.dirty)toast('Рамка найдена неточно: проверьте края кнопкой «Края»');if(retakeIdx<0){const di=await findDup(p);if(di>=0&&!(await askDup(di+1))){toast('Снимок удалён');return}}if(retakeIdx>=0){ed.pages[retakeIdx]=p;pi=retakeIdx;retakeIdx=-1;keep();stopCam();openEd(ed);return}ed.pages.push(p);keep();cstrip();updCnt()}
 function strip(el,tap,isEd){el.innerHTML='';
@@ -723,7 +729,7 @@ async function openCam(keepDoc){
   if(!window.PanaceaApp&&await camPerm()==='denied'){camErr={name:'ChromeDenied'};if(live())useSys();return}
   const wt=setTimeout(()=>{if(live()&&!stream){camErr={name:'Timeout'};useSys()}},7000);
   let s=null,err=null;camErr=null;
-  try{s=await gum({facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}})}
+  try{s=await gum({facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}})}
   catch(e){err=e;if(e&&/Overconstrained|NotReadable|Abort/.test(e.name)){try{s=await gum({facingMode:'environment'});err=null}catch(e2){err=e2;try{s=await gum(true);err=null}catch(e3){err=e3}}}}
   clearTimeout(wt);
   if(!live()){if(s)s.getTracks().forEach(t=>t.stop());return}

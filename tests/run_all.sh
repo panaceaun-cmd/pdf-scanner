@@ -17,6 +17,7 @@ run cam_start      node tests/cam_start.js
 run scan_quality   node tests/scan_quality.js
 run native_bridge  node tests/native_bridge.js
 run capture_res    node tests/capture_res.js
+run sheet_find     node tests/sheet_find.js
 run table_rules    node tests/table_rules.js
 run ocr_layout     node tests/ocr_layout.js
 run aspect         node tests/aspect.js

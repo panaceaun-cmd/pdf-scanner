@@ -443,6 +443,12 @@ function hq(Hh){let bt=0,ba=1e18;
   const f=k=>{let b=null,bv=-1e18;for(const p of Hh){const v=k(p[0]*c+p[1]*s,-p[0]*s+p[1]*c);if(v>bv){bv=v;b=p}}return b};
   return[f((u,v)=>-(u+v)),f((u,v)=>u-v),f((u,v)=>u+v),f((u,v)=>v-u)]}
 function ordQ(q){const s=q.map(p=>p[0]+p[1]),d=q.map(p=>p[0]-p[1]);return[q[s.indexOf(Math.min(...s))],q[d.indexOf(Math.max(...d))],q[s.indexOf(Math.max(...s))],q[d.indexOf(Math.min(...d))]]}
+/* текст, таблицы и рисунки внутри листа — это тоже лист: заливаем «дырки», не связанные с краем кадра */
+function fillHoles(m,W,H){const n=W*H,out=new Uint8Array(n).fill(1),st=new Int32Array(n);let sp=0;
+  const push=i=>{if(!m[i]&&out[i]){out[i]=0;st[sp++]=i}};
+  for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
+  while(sp){const i=st[--sp],x=i%W;if(x>0)push(i-1);if(x<W-1)push(i+1);if(i>=W)push(i-W);if(i<n-W)push(i+W)}
+  return out}
 function segDetect(d,W,H,strict){
   const n=W*H,gm=new Uint8Array(n),gl=new Uint8Array(n);
   for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2];gm[i]=Math.min(r,g,b);gl[i]=(r*77+g*150+b*29)>>8}
@@ -450,7 +456,7 @@ function segDetect(d,W,H,strict){
   for(const g of[gm,gl]){const h=hist(g,n),t1=otsuR(h,0),t2=otsuR(h,t1+1);
     for(const t of[t1,t2]){
       const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=g[i]>t?1:0;
-      const r=bigComp(morph(morph(m,W,H,rr,1),W,H,rr,0),W,H);if(!r.pts)continue;
+      const r=bigComp(fillHoles(morph(morph(m,W,H,rr,1),W,H,rr,0),W,H),W,H);if(!r.pts)continue;
       const fr=r.area/n;if(fr<.12||fr>.92)continue;
       const q=ordQ(hq(hull(r.pts,W))),fill=r.area/Math.abs(polyA(q));if(!(fill>.7))continue;
       const f=q.map(p=>[p[0]/W,p[1]/H]);
@@ -499,7 +505,26 @@ function houghQuad(d,W,H,strict){
       if(av>=.55&&m>=.3&&(!best||sc>best.sc))best={sc,P}}}
   if(!best)return null;
   return ordQ(best.P).map(p=>[Math.min(1,Math.max(0,p[0]/W)),Math.min(1,Math.max(0,p[1]/H))])}
-const detect=(d,W,H,strict)=>houghQuad(d,W,H,strict)||segDetect(d,W,H,strict);
+/* маска «бумага»: светлое и почти бесцветное (дерево и бежевые столы — жёлто-коричневые) */
+function paperMask(d,W,H){const n=W*H,g=new Uint8Array(n),ch=new Uint8Array(n),wd=new Uint8Array(n);
+  for(let i=0;i<n;i++){const R=d[i*4],G=d[i*4+1],B=d[i*4+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B);g[i]=mn;ch[i]=mx-mn;if(mx-mn>12&&R>=G&&G>=B){const hu=60*(G-B)/(mx-mn);wd[i]=hu>=12&&hu<=58?1:0}}
+  const hs=new Uint32Array(256);let cnt=0;for(let y=H*.3|0;y<H*.7;y++)for(let x=W*.3|0;x<W*.7;x++){hs[g[y*W+x]]++;cnt++}
+  let a=0,P=255;for(let v=255;v>=0;v--){a+=hs[v];if(a>cnt*.25){P=v;break}}
+  const hc=new Uint32Array(256);let cc=0;for(let y=H*.3|0;y<H*.7;y++)for(let x=W*.3|0;x<W*.7;x++){const i=y*W+x;if(g[i]>=P*.8){hc[ch[i]]++;cc++}}
+  let Pc=0,a2=0;for(let v=0;v<256;v++){a2+=hc[v];if(a2>=cc*.6){Pc=v;break}}const cmax=Math.max(26,Pc*1.6+18);
+  const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=g[i]>=P*.8&&!(wd[i]&&ch[i]>cmax)?1:0;return m}
+/* оценка рамки: внутри — бумага, сразу за краем — не бумага (стол) или край кадра */
+function sheetScore(q,m,W,H){const at=(u,v)=>{const x=Math.round(u*(W-1)),y=Math.round(v*(H-1));return x<0||y<0||x>=W||y>=H?-1:m[y*W+x]};
+  const L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],c=[(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4];
+  let iP=0,iN=0,oP=0,oN=0;
+  for(let i=0;i<4;i++){const A=q[i],B=q[(i+1)%4];for(let t=.08;t<.93;t+=.035){const e=L(A,B,t),dx=e[0]-c[0],dy=e[1]-c[1],dl=Math.hypot(dx,dy)||1;
+      for(const k of[.05,.15,.3]){const v=at(e[0]-dx*k,e[1]-dy*k);if(v>=0){iN++;iP+=v}}
+      for(const o of[.012,.025]){const v=at(e[0]+dx/dl*o,e[1]+dy/dl*o);if(v>=0){oN++;oP+=v}}}}
+  return(iN?iP/iN:0)-(oN?oP/oN:0)}
+/* два метода: по линиям (Хаф) и по яркости/цвету листа. Хаф иногда цепляется за таблицу/рамку внутри листа
+   или за линию на столе — выбираем рамку, у которой внутри бумага, а сразу снаружи стол */
+const detect=(d,W,H,strict)=>{const hq2=houghQuad(d,W,H,strict),sg=segDetect(d,W,H,strict);if(!hq2)return sg;if(!sg)return hq2;
+  const m=paperMask(d,W,H),sH=sheetScore(hq2,m,W,H),sS=sheetScore(sg,m,W,H);return sS>sH+.12?sg:hq2};
 function refine(d,W,H,qf){
   const g=new Uint8Array(W*H);for(let i=0;i<W*H;i++)g[i]=Math.min(d[i*4],d[i*4+1],d[i*4+2]);
   const P=qf.map(p=>[p[0]*W,p[1]*H]),cx=P.reduce((s,p)=>s+p[0],0)/4,cy=P.reduce((s,p)=>s+p[1],0)/4,S=Math.max(6,Math.round(Math.max(W,H)*.012));
@@ -570,7 +595,8 @@ function trueAspect(Q,sw,sh){
   if(!(f2>(.35*D)*(.35*D)&&f2<(1.3*D)*(1.3*D)))f2=prior;
   const L2=Math.sqrt((n2[0]*n2[0]+n2[1]*n2[1])/f2+(k2-1)*(k2-1)),L3=Math.sqrt((n3[0]*n3[0]+n3[1]*n3[1])/f2+(k3-1)*(k3-1)),r=L2/L3;
   return isFinite(r)&&r>0?r:simple}
-function paperLike(q,sw,sh){const r=trueAspect(q.map(p=>[p[0]*sw,p[1]*sh]),sw,sh),L=Math.max(r,1/r);return L>1.15&&L<1.85}
+/* в режиме A4 автоснимок ждёт рамку с пропорциями A4 (±8%): рамка со столом шире листа и не пройдёт */
+function paperLike(q,sw,sh){const r=trueAspect(q.map(p=>[p[0]*sw,p[1]*sh]),sw,sh),L=Math.max(r,1/r);return ratioMode==='a4'?Math.abs(L-1.4142)/1.4142<.08:L>1.15&&L<1.85}
 function edgeDirty(d,W,H,tr){
   const x0=tr[0],y0=tr[1],x1=W-tr[2],y1=H-tr[3],rw=x1-x0,rh=y1-y0;if(rw<60||rh<60)return 1;
   const g=(x,y)=>{const i=(y*W+x)*4;return Math.min(d[i],d[i+1],d[i+2])};
@@ -590,6 +616,7 @@ async function warp(src,q,info){
   let W=Math.max(d(0,1),d(3,2)),H=Math.max(d(0,3),d(1,2));
   {const S=Math.max(W,H),r=trueAspect(Q,sw,sh),Lg=Math.max(r,1/r),c=[1.4142,1.2941,1.6471].reduce((a,b)=>Math.abs(b-Lg)<Math.abs(a-Lg)?b:a),
     L2=ratioMode==='a4'?1.4142:ratioMode==='auto'?(Math.abs(c-Lg)/c<.1?c:Lg):Lg;
+   if(info)info.asp=Math.abs(Lg-L2)/L2;
    if(r>=1){W=S;H=S/L2}else{H=S;W=S/L2}}
   const k=Math.min(1,3600/Math.max(W,H));W=Math.max(50,W*k|0);H=Math.max(50,H*k|0);
   const h=solveH([[0,0],[W,0],[W,H],[0,H]],Q),out=cv(W,H),ox=out.getContext('2d'),O=ox.createImageData(W,H),od=O.data;
@@ -598,7 +625,7 @@ async function warp(src,q,info){
     const fx=u-x0,fy=v-y0,i=(y0*sw+x0)*4,j=i+4,k2=i+sw*4,l=k2+4;
     for(let c=0;c<3;c++)od[o+c]=(sd[i+c]*(1-fx)+sd[j+c]*fx)*(1-fy)+(sd[k2+c]*(1-fx)+sd[l+c]*fx)*fy}
   {const cp=new Uint8ClampedArray(od);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const o=(y*W+x)*4;for(let c=0;c<3;c++){const v=cp[o+c];od[o+c]=v+.6*(v-(cp[o-4+c]+cp[o+4+c]+cp[o-W*4+c]+cp[o+W*4+c])/4)}}}
-  const tr=trimEdges(od,W,H);if(info){info.h=h;info.W=W;info.H=H;info.sw=sw;info.sh=sh;info.tr=tr;info.dirty=edgeDirty(od,W,H,tr)}
+  const tr=trimEdges(od,W,H);if(info){const as=info.asp;info.h=h;info.asp=as;info.W=W;info.H=H;info.sw=sw;info.sh=sh;info.tr=tr;info.dirty=edgeDirty(od,W,H,tr)}
   ox.putImageData(O,0,0);
   if(tr[0]||tr[1]||tr[2]||tr[3]){const w2=W-tr[0]-tr[2],h2=H-tr[1]-tr[3];if(w2>50&&h2>50){const c2=cv(w2,h2);c2.getContext('2d').drawImage(out,tr[0],tr[1],w2,h2,0,0,w2,h2);return c2.toDataURL('image/jpeg',.93)}}
   return out.toDataURL('image/jpeg',.93)}
@@ -610,7 +637,13 @@ async function paperIn(url){
   const d=x.getImageData(0,0,w,h).data,n=w*h,g=new Uint8Array(n);for(let i=0;i<n;i++)g[i]=Math.min(d[i*4],d[i*4+1],d[i*4+2]);
   const hs=new Uint32Array(256);let cnt=0;for(let y=h*.2|0;y<h*.8;y++)for(let xx=w*.2|0;xx<w*.8;xx++){hs[g[y*w+xx]]++;cnt++}
   let a=0,P=255;for(let v=255;v>=0;v--){a+=hs[v];if(a>cnt*.25){P=v;break}}if(P<110)return null;
-  const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=g[i]>=P*.8?1:0;
+  /* бумага почти бесцветная; стол (дерево, бежевый, коричневый) — жёлто-коричневый: отделяем и по цвету */
+  const ch=new Uint8Array(n),wd=new Uint8Array(n);for(let i=0;i<n;i++){const R=d[i*4],G=d[i*4+1],B=d[i*4+2],mx=Math.max(R,G,B),mn=g[i];ch[i]=mx-mn;
+    if(mx-mn>12&&R>=G&&G>=B){const hue=60*(G-B)/(mx-mn);wd[i]=hue>=12&&hue<=58?1:0}}
+  const hc=new Uint32Array(256);let cc=0;for(let y=h*.25|0;y<h*.75;y++)for(let xx=w*.25|0;xx<w*.75;xx++){const i=y*w+xx;if(g[i]>=P*.8){hc[ch[i]]++;cc++}}
+  let Pc=0;{let a2=0;for(let v=0;v<256;v++){a2+=hc[v];if(a2>=cc*.6){Pc=v;break}}}
+  const cmax=Math.max(26,Pc*1.6+18);
+  const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=g[i]>=P*.8&&!(wd[i]&&ch[i]>cmax)?1:0;
   const rr=Math.max(1,Math.round(Math.max(w,h)/100)),r=bigComp(morph(morph(m,w,h,rr,1),w,h,rr,0),w,h);if(!r.pts||r.area/n<.12)return null;
   let Q=ordQ(hq(hull(r.pts,w))).map(p=>[p[0]/w,p[1]/h]);const ar=Math.abs(polyA(Q));if(ar>.95||ar<.4||!rectish(Q))return null;
   const ins=(px,py)=>{let s=0;for(let i=0;i<4;i++){const a1=Q[i],b1=Q[(i+1)%4],z=(b1[0]-a1[0])*(py-a1[1])-(b1[1]-a1[1])*(px-a1[0]);if(i===0)s=Math.sign(z);else if(Math.sign(z)!==s)return false}return true};
@@ -621,7 +654,7 @@ async function paperIn(url){
   return Q.map(p=>[Math.min(1,Math.max(0,p[0])),Math.min(1,Math.max(0,p[1]))])}
 async function build(p,auto){
   p.ocr=null;let info={};p.src=await warp(p.orig,p.q,info);
-  if(auto&&info.h&&info.dirty<.7){
+  if(auto&&info.h&&(info.dirty<.7||info.asp>.03)){
     for(let it=0;it<2;it++){
       const q2=await paperIn(p.src);if(!q2)break;
       const{h,W,H,sw,sh,tr}=info,Wf=W-tr[0]-tr[2],Hf=H-tr[1]-tr[3];

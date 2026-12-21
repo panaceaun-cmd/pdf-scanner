@@ -637,15 +637,48 @@ function delPage(i){ed.pages.splice(i,1);sel.clear();pi=Math.min(pi,Math.max(0,e
 const cstrip=()=>strip($('cstrip'),i=>{stopCam();pi=i;openEd(ed)},false);
 /* нет разрешения на камеру: чаще всего его блокирует плавающее окно другого приложения */
 const CAMHELP='<p style="margin:0 0 10px;color:var(--mu);font-size:14px;line-height:1.4">1. Закройте плавающие значки и окна других приложений поверх экрана (кнопки-пузыри, переводчики, запись экрана): пока они видны, Chrome не может спросить разрешение.<br>2. Нажмите «Повторить» и выберите «Разрешить, когда я на сайте».<br>3. Если окно не появляется: Настройки телефона → Приложения → Chrome → Разрешения → Камера → Разрешить. Затем в Chrome: ⋮ → Настройки → Настройки сайтов → Камера → panaceaun-cmd.github.io → Разрешить.</p>';
-function camDenied(){sheet('<h3 style="margin:0 0 6px">Нет доступа к камере</h3>'+CAMHELP+'<button class="act" id="cr1"><span class="e">🔁</span>Повторить</button><button class="act" id="cr2"><span class="e">📷</span>Системная камера</button><button class="act" id="cr3"><span class="e">✕</span>Закрыть</button>');
-  $('cr1').onclick=()=>{$('sheet').hidden=true;openCam(true)};
-  $('cr2').onclick=()=>{$('sheet').hidden=true;$('cin').dataset.act='camf';$('cin').click()};
+/* камера не запустилась: окно с причиной, советами и кодом для диагностики */
+const CAMWHY={denied:['Нет доступа к камере',''],
+  wait:['Камера не отвечает','Chrome не показал окно разрешения или ждёт ответа. '],
+  busy:['Камера занята','Камеру сейчас использует другое приложение (видеозвонок, запись экрана, другая камера). Закройте его. '],
+  black:['Камера не показывает изображение','Камера включилась, но картинки нет. Закройте другие приложения с камерой и нажмите «Повторить». Если не помогает: «Системная камера». ']};
+async function camDiag(e){let p='?';try{p=(await navigator.permissions.query({name:'camera'})).state}catch(x){}
+  return (e&&e.name?e.name:'нет ошибки')+' · разрешение: '+p+' · '+(document.referrer.startsWith('android-app://')?'приложение':matchMedia('(display-mode: standalone)').matches?'установлено':'браузер')+' · '+APP_BUILD}
+async function camDenied(kind,e){kind=kind||'denied';const w=CAMWHY[kind]||CAMWHY.denied,d=await camDiag(e);if($('cam').hidden&&kind!=='denied')return;
+  sheet('<h3 style="margin:0 0 6px">'+w[0]+'</h3>'+(w[1]?'<p style="margin:0 0 8px;font-size:14px">'+w[1]+'</p>':'')+CAMHELP+'<p style="margin:0 0 6px;color:var(--mu);font-size:12px">Код: '+d+'</p><button class="act" id="cr1"><span class="e">🔁</span>Повторить</button><button class="act" id="cr2"><span class="e">📷</span>Системная камера</button><button class="act" id="cr3"><span class="e">✕</span>Закрыть</button>');
+  $('cr1').onclick=()=>{$('sheet').hidden=true;camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};openCam(true)};
+  $('cr2').onclick=()=>{$('sheet').hidden=true;camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};$('cin').dataset.act='camf';$('cin').click()};
   $('cr3').onclick=()=>{$('sheet').hidden=true}}
+const gum=c=>navigator.mediaDevices.getUserMedia({video:c,audio:false});
+/* ждём настоящие кадры: videoWidth>0 и время видео идёт */
+function camFrames(v,ms){return new Promise(r=>{const t0=performance.now(),st=v.currentTime;(function chk(){
+  if(v.videoWidth>0&&v.readyState>=2&&(v.currentTime>st||performance.now()-t0>800))return r(true);
+  if(performance.now()-t0>ms)return r(false);setTimeout(chk,120)})()})}
+let camTok=0;
 async function openCam(keepDoc){
-  if(!keepDoc)ed=newDoc([]);show('cam');cstrip();updCnt();
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});$('vid').srcObject=stream;{const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities&&tr.getCapabilities();$('torch').hidden=!(cp&&cp.torch);$('torch').style.opacity=.6}}
-  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){camDenied();return}
+  if(!keepDoc)ed=newDoc([]);show('cam');cstrip();updCnt();camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};
+  const tok=++camTok,v=$('vid'),live=()=>tok===camTok&&!$('cam').hidden;$('cst').textContent='Включаю камеру…';
+  const wt=setTimeout(()=>{if(live()&&!stream)camDenied('wait')},9000);
+  let s=null,err=null;
+  try{s=await gum({facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}})}
+  catch(e){err=e;if(e&&/Overconstrained|NotReadable|Abort/.test(e.name)){try{s=await gum({facingMode:'environment'});err=null}catch(e2){err=e2;try{s=await gum(true);err=null}catch(e3){err=e3}}}}
+  clearTimeout(wt);
+  if(!live()){if(s)s.getTracks().forEach(t=>t.stop());return}
+  if(!s){const n=err&&err.name||'';
+    if(n==='NotAllowedError'||n==='SecurityError')return camDenied('denied',err);
+    if(n==='NotReadableError'||n==='AbortError'||n==='TrackStartError')return camDenied('busy',err);
     toast('Камера недоступна в браузере. Открываю системную камеру.');$('cin').dataset.act='camf';$('cin').click();return}
+  if(!$('sheet').hidden&&$('cr1'))$('sheet').hidden=true;
+  stream=s;v.muted=true;v.setAttribute('playsinline','');v.srcObject=s;try{v.play().catch(()=>{})}catch(e){}
+  let ok=await camFrames(v,4000);
+  if(!ok&&live()){ // запасной вариант: простые параметры
+    s.getTracks().forEach(t=>t.stop());stream=null;
+    try{s=await gum({facingMode:'environment'});stream=s;v.srcObject=s;try{v.play().catch(()=>{})}catch(e){}ok=await camFrames(v,4000)}catch(e){err=e}}
+  if(!live()){camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};return}
+  if(!ok)return camDenied('black',err);
+  {const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities&&tr.getCapabilities();$('torch').hidden=!(cp&&cp.torch);$('torch').style.opacity=.6;
+   tr.onended=()=>{if(camOn&&live())camDenied('busy',{name:'TrackEnded'})}}
+  $('cst').textContent='Наведите на документ';
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();camOn=true;camLoop()}
 function camLoop(){
   const v=$('vid'),dc=cv(240,180),dx=dc.getContext('2d',{willReadFrequently:true}),sc=cv(480,360),sx=sc.getContext('2d',{willReadFrequently:true}),tx=cv(24,18).getContext('2d',{willReadFrequently:true});
@@ -1247,7 +1280,7 @@ const closeQr=()=>{qrOn=false;goHome()};
 const again=()=>{$('sheet').hidden=true;qrLoop()};
 async function openQr(){
   show('qr');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('qv').srcObject=stream}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('qv').muted=true;$('qv').srcObject=stream;$('qv').play().catch(()=>{})}
   catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){closeQr();sheet('<h3 style="margin:0 0 6px">Нет доступа к камере</h3>'+CAMHELP+'<button class="act" id="cr1"><span class="e">🔁</span>Повторить</button>');$('cr1').onclick=()=>{$('sheet').hidden=true;openQr()};return}
     toast('Нет доступа к камере');return closeQr()}
   qrLoop()}

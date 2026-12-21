@@ -13,6 +13,7 @@ run frame_ratio    node tests/frame_ratio.js
 run dup            node tests/dup.js
 run cam_denied     node tests/cam_denied.js
 run appearance     node tests/appearance.js
+run cam_start      node tests/cam_start.js
 run table_rules    node tests/table_rules.js
 run ocr_layout     node tests/ocr_layout.js
 run aspect         node tests/aspect.js

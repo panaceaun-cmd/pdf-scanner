@@ -2,9 +2,6 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'android/**'
-      - '.github/workflows/android.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,11 +18,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # сайт = только страница скачивания приложения и политика конфиденциальности (браузерной версии нет)
       - run: node setup.js
         working-directory: app
+      - name: Assemble download page
+        run: |
+          mkdir -p site/icons
+          cp landing/* site/
+          cp app/dist/privacy.html site/
+          cp app/dist/icons/* site/icons/ 2>/dev/null || true
+          touch site/.nojekyll
+          ls -la site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app/dist
+          path: site
   deploy:
     needs: build
     runs-on: ubuntu-latest

@@ -24,7 +24,7 @@
 - `app/` файлы для репозитория: `scanner.html`, `setup.js`, `README.md`, `CLAUDE.md`, `.github/workflows/pages.yml`, `icons/`.
 - `store/` материалы для Google Play: иконка 512, графика 1024×500, `STORE.md` (тексты, поля PWABuilder, ответы для консоли).
 - `assets/` исходные логотип и иконка.
-- `tests/` 113 проверок (`bash tests/run_all.sh`), описание в `tests/README.md`.
+- `tests/` 115 проверок (`bash tests/run_all.sh`), описание в `tests/README.md`.
 
 ## 4. Как устроено
 - `scanner.html`: всё приложение (HTML+CSS+JS). Маркеры для сборки: `/*OFFLINE*/false`, `/*BUILD*/'dev'` не трогать.
@@ -52,7 +52,7 @@
 
 ## 8. Рабочие приёмы
 - Песочница чата без интернета и без доступа к GitHub; `/tmp` может очищаться между днями: тестовые данные создаёт `tests/make_test_images.py`.
-- Любая правка: клонировать репозиторий → изменить `app/scanner.html` → `bash tests/run_all.sh` (113 PASS) → commit и push в `main` → проверить зелёную галочку в Actions → владелец нажимает «Настройки → Обновить программу». Архивы владельцу больше не нужны.
+- Любая правка: клонировать репозиторий → изменить `app/scanner.html` → `bash tests/run_all.sh` (115 PASS) → commit и push в `main` → проверить зелёную галочку в Actions → владелец нажимает «Настройки → Обновить программу». Архивы владельцу больше не нужны.
 - Проверка кода страницы: `node --check` для JS из `<script>`; headless-тесты запускать с `LANG=C.UTF-8`.
 - Проверенные пороги: детекция живого кадра (≤200 px): без размытия, порог градиента 20; фото (>200 px): размытие, порог 6, голосование «по числу», порог повторов `DUPT=.90` (блочная корреляция), пропорции A4=1.4142 / Letter 1.2941 / Legal 1.6471.
 
@@ -67,3 +67,11 @@
 - Ошибка сборки видна аннотацией: API `check-runs/<id>/annotations`.
 - `assetlinks.json` лежит в корне домена, репозиторий `panaceaun-cmd/panaceaun-cmd.github.io`, файл `.well-known/assetlinks.json`: там 2 записи (шахматы `io.github.panaceaun_cmd.chess2double` и сканер). При добавлении ключа Google Play дописывать отпечаток в запись сканера, запись шахмат не трогать.
 - Обновления сайта приходят в приложение кнопкой «Настройки → Обновить программу»; APK пересобирать нужно только при смене иконки, имени, адреса или package id.
+
+## САМОСТОЯТЕЛЬНОЕ ПРИЛОЖЕНИЕ (с 21.12.2026, по требованию владельца: «никаких версий через Chrome»)
+- Браузерной версии НЕТ. GitHub Pages (https://panaceaun-cmd.github.io/pdf-scanner/) = только страница скачивания APK (`landing/index.html`) + `privacy.html` (нужна Google Play) + `sw.js`-«выключатель», который у старых установок из Chrome чистит кэш и снимает себя.
+- APK содержит ВСЮ офлайн-программу: workflow `android.yml` запускает `node app/setup.js` и копирует `app/dist` в `android/app/src/main/assets/` (в git не хранится). APK пересобирается при каждом изменении `app/**` или `android/**`.
+- WebViewAssetLoader отдаёт файлы по адресу https://panaceaun-cmd.github.io/pdf-scanner-app/ (тот же origin → документы из сборок 4–5 сохраняются; путь вне области старого service worker). Service worker в приложении не регистрируется, старые снимаются.
+- Обновление: «Настройки → ⟳ Обновить программу» → мост `PanaceaApp.checkUpdate()`: читает Release `android-latest` (имя «Android (сборка N)»), сравнивает с versionCode−1, скачивает APK, открывает установку (REQUEST_INSTALL_PACKAGES; один раз «Разрешить из этого источника»). Лог через `window.nativeLog`.
+- ВАЖНО для Google Play: самообновление APK там запрещено — для версии в Play убрать REQUEST_INSTALL_PACKAGES и checkUpdate (обновления придут из Play).
+- Порядок работы Claude: правка `app/scanner.html` → тесты → push → дождаться «🤖 Android» (зелёный) → владелец жмёт «Обновить программу» в приложении.

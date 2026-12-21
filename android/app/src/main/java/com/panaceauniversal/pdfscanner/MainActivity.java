@@ -23,6 +23,7 @@ import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -30,6 +31,15 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
+import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -40,13 +50,16 @@ import java.util.ArrayList;
 
 /**
  * Super PDF Scanner Panacea: собственное приложение (без Chrome).
- * Сайт открывается во встроенном WebView; камеру разрешает сам Android,
- * поэтому живая камера и автоснимок работают без настроек Chrome.
+ * Вся программа лежит внутри APK (assets) и работает без интернета и без сайта.
+ * Файлы отдаются по адресу https://panaceaun-cmd.github.io/pdf-scanner-app/ (WebViewAssetLoader),
+ * поэтому хранилище документов то же, что у сборок 4–5. Камеру разрешает сам Android.
  * Мост PanaceaApp: сохранение в «Загрузки», «Поделиться», приём файлов из других приложений.
  */
 public class MainActivity extends Activity {
     static final String HOST = "panaceaun-cmd.github.io";
-    static final String START = "https://panaceaun-cmd.github.io/pdf-scanner/index.html";
+    static final String PREFIX = "/pdf-scanner-app/";
+    static final String START = "https://" + "panaceaun-cmd.github.io" + PREFIX + "index.html";
+    static final String RELEASE_API = "https://api.github.com/repos/panaceaun-cmd/pdf-scanner/releases/tags/android-latest";
     static final int RQ_CAM = 1, RQ_FILE = 2, RQ_CAM_FOR_CAPTURE = 3;
 
     WebView web;
@@ -57,6 +70,8 @@ public class MainActivity extends Activity {
     final ArrayList<String[]> pending = new ArrayList<>();   // входящие файлы: имя, тип, base64
     final ArrayList<File> shareList = new ArrayList<>();
     final ArrayList<String> shareTypes = new ArrayList<>();
+    WebViewAssetLoader assets;
+    File pendingApk;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -89,12 +104,18 @@ public class MainActivity extends Activity {
         s.setUseWideViewPort(true);
         s.setUserAgentString(s.getUserAgentString() + " PanaceaApp/1");
         web.addJavascriptInterface(new Bridge(), "PanaceaApp");
+        assets = new WebViewAssetLoader.Builder().setDomain(HOST)
+            .addPathHandler(PREFIX, new WebViewAssetLoader.AssetsPathHandler(this)).build();
 
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return assets.shouldInterceptRequest(r.getUrl());
+            }
+            @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if ("https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/pdf-scanner")) return false;
+                if ("https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith(PREFIX)) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { toast("Не удалось открыть ссылку"); }
                 return true;
             }
@@ -157,6 +178,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.nativeResume&&nativeResume()", null);
+        if (pendingApk != null && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) { File f = pendingApk; pendingApk = null; installApk(f); }
     }
 
     void goBack() { if (web.canGoBack()) web.goBack(); else finish(); }
@@ -283,6 +305,78 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* ---------- обновление приложения из GitHub (сборки «android-latest») ---------- */
+    void ulog(String m) { runOnUiThread(() -> web.evaluateJavascript("window.nativeLog&&nativeLog(" + JSONObject.quote(m) + ")", null)); }
+
+    int installedRun() {
+        try {
+            long vc = Build.VERSION.SDK_INT >= 28 ? getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()
+                                                  : getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            return (int) vc - 1;
+        } catch (Exception e) { return 0; }
+    }
+
+    String versionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
+    }
+
+    HttpURLConnection open(String u) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", "SuperPdfScanner");
+        c.setRequestProperty("Accept", "application/vnd.github+json");
+        return c;
+    }
+
+    void checkUpdate() {
+        new Thread(() -> {
+            try {
+                HttpURLConnection c = open(RELEASE_API);
+                if (c.getResponseCode() != 200) { ulog("GitHub ответил кодом " + c.getResponseCode() + ". Попробуйте позже."); return; }
+                String body;
+                try (InputStream in = c.getInputStream(); ByteArrayOutputStream o = new ByteArrayOutputStream()) {
+                    byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); body = o.toString("UTF-8");
+                }
+                JSONObject j = new JSONObject(body);
+                Matcher m = Pattern.compile("(\\d+)").matcher(j.optString("name"));
+                int latest = m.find() ? Integer.parseInt(m.group(1)) : 0, mine = installedRun();
+                ulog("На GitHub сборка " + latest + ", у вас сборка " + mine + ".");
+                if (latest <= mine) { ulog("Установлена последняя версия. Обновление не требуется."); return; }
+                String url = null; JSONArray as = j.optJSONArray("assets");
+                if (as != null) for (int i = 0; i < as.length(); i++) { JSONObject a = as.getJSONObject(i); if (a.optString("name").endsWith(".apk")) url = a.optString("browser_download_url"); }
+                if (url == null) { ulog("Файл новой сборки не найден. Попробуйте позже."); return; }
+                ulog("Скачиваю новую сборку…");
+                HttpURLConnection d = open(url); d.setRequestProperty("Accept", "application/octet-stream");
+                int total = d.getContentLength(); File dir = new File(getCacheDir(), "update"); dir.mkdirs();
+                File f = new File(dir, "SuperPdfScanner.apk");
+                try (InputStream in = d.getInputStream(); FileOutputStream o = new FileOutputStream(f)) {
+                    byte[] b = new byte[65536]; int n; long got = 0; int lastPct = -1;
+                    while ((n = in.read(b)) > 0) { o.write(b, 0, n); got += n;
+                        if (total > 0) { int pct = (int) (got * 100 / total); if (pct / 20 != lastPct / 20) { lastPct = pct; ulog("Скачано " + pct + "%"); } } }
+                }
+                ulog("Скачано. Открываю установку: нажмите «Обновить» / «Установить». Документы сохранятся.");
+                runOnUiThread(() -> {
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        pendingApk = f;
+                        ulog("Разрешите установку обновлений: включите «Разрешить из этого источника» и вернитесь назад.");
+                        try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
+                        catch (Exception e) { installApk(f); }
+                    } else installApk(f);
+                });
+            } catch (Exception e) { ulog("Не удалось обновить: " + e.getMessage() + ". Проверьте интернет и нажмите ещё раз."); }
+        }).start();
+    }
+
+    void installApk(File f) {
+        try {
+            Uri u = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
+            Intent it = new Intent(Intent.ACTION_VIEW);
+            it.setDataAndType(u, "application/vnd.android.package-archive");
+            it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(it);
+        } catch (Exception e) { ulog("Не удалось открыть установку: " + e.getMessage()); }
+    }
+
     void toast(String m) { runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()); }
 
     static String safe(String n) { String s = n == null ? "file" : n.replaceAll("[\\\\/:*?\"<>|]", "_"); return s.isEmpty() ? "file" : s; }
@@ -295,6 +389,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String pendingData(int i) { return pending.get(i)[2]; }
         @JavascriptInterface public void clearPending() { pending.clear(); }
         @JavascriptInterface public String cameraState() { return MainActivity.this.cameraState(); }
+        @JavascriptInterface public String version() { return versionName(); }
+        @JavascriptInterface public void checkUpdate() { MainActivity.this.checkUpdate(); }
         @JavascriptInterface public void openSettings() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }

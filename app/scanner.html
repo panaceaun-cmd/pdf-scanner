@@ -920,7 +920,9 @@ async function ocrOld(){
   $('tt').onclick=()=>dl(new Blob([$('tx').value],{type:'text/plain'}),(ed.name||'text')+'.txt')}
 $('ocr').onclick=ocr;
 const OFFLINE=/*OFFLINE*/false;
-if(OFFLINE&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(OFFLINE&&!window.PanaceaApp&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* в приложении программа лежит внутри APK: старые офлайн-копии из браузера не нужны */
+if(window.PanaceaApp&&navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.unregister())).catch(()=>{});
 let ow=null,ocrLang='rus+eng+spa';
 async function prep(src,rules){const im=await loadImg(src),s=Math.min(2,3000/Math.max(im.width,im.height)),c=cv(im.width*s|0,im.height*s|0),x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
   if(rules&&rules.length){x.fillStyle='#fff';for(const r of rules){const pd=r.t/2+2;x.fillRect((Math.min(r.x0,r.x1)-pd)*s,(Math.min(r.y0,r.y1)-pd)*s,(Math.abs(r.x1-r.x0)+2*pd)*s,(Math.abs(r.y1-r.y0)+2*pd)*s)}}
@@ -1093,7 +1095,7 @@ $('shr').onclick=openOut;
 
 /* настройки и обновление */
 const APP_BUILD=/*BUILD*/'dev';
-$('sver').textContent='сборка '+APP_BUILD+(OFFLINE?' · офлайн-версия':' · онлайн-версия');
+$('sver').textContent=window.PanaceaApp?'приложение '+PanaceaApp.version()+' · сборка '+APP_BUILD:'сборка '+APP_BUILD+(OFFLINE?' · офлайн-версия':' · онлайн-версия');
 const syncAuto=()=>{document.querySelectorAll('#cmode button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='1')===auto));$('sau').textContent=auto?'Включён':'Выключен';$('cauto').textContent=auto?'АВТО':'РУЧН';$('cauto').style.borderColor=auto?'#2ee6a6':'#fff'};
 const toggleAuto=()=>{auto=!auto;try{localStorage.setItem('pdfs.auto',auto?'1':'0')}catch(e){}syncAuto()};
 try{auto=localStorage.getItem('pdfs.auto')!=='0'}catch(e){}
@@ -1133,6 +1135,7 @@ async function updateApp(){
   b.disabled=true;b.textContent='Обновляю…';L.innerHTML='';ulog=log;
   try{
     log('Запуск обновления. Установленная сборка: '+APP_BUILD+'.');
+    if(window.PanaceaApp){log('Установлено приложение '+PanaceaApp.version()+'. Проверяю новую сборку на GitHub…');window.nativeLog=t=>log(t);PanaceaApp.checkUpdate();return}
     if(!OFFLINE||!('serviceWorker' in navigator)){log('Это онлайн-версия: она обновляется при каждой загрузке страницы. Перезагружаю…');setTimeout(()=>location.reload(),1500);return}
     if(!navigator.onLine){log('Нет интернета. Включите Wi-Fi или мобильные данные и нажмите кнопку ещё раз.');return}
     log('Интернет есть. Спрашиваю у сайта, какая версия последняя…');
@@ -1347,7 +1350,7 @@ addEventListener('popstate',()=>{
 let instEv=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
-try{if(OFFLINE&&!isStandalone()&&!localStorage.getItem('pdfs.noInst'))$('ibn').hidden=false}catch(e){}
+try{if(OFFLINE&&!window.PanaceaApp&&!isStandalone()&&!localStorage.getItem('pdfs.noInst'))$('ibn').hidden=false}catch(e){}
 $('ibx').onclick=()=>{$('ibn').hidden=true;try{localStorage.setItem('pdfs.noInst','1')}catch(e){}};
 $('ibtn').onclick=async()=>{if(instEv){instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('ibn').hidden=true}else toast('В меню Chrome (⋮) выберите «Установить приложение» или «Добавить на главный экран»')};
 

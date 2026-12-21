@@ -1,7 +1,7 @@
 name: "🤖 Android"
 run-name: "🤖 Android · ${{ github.event.head_commit.message || 'manual build' }}"
 
-# Android-приложение (Trusted Web Activity): тестовый APK (ставится прямо на телефон) и,
+# Самостоятельное Android-приложение: вся офлайн-программа (app/dist) внутри APK. Тестовый APK и,
 # когда в Secrets есть 4 значения ключа, подписанный .aab для Google Play.
 # Файлы выкладываются в Release «android-latest» по постоянной ссылке.
 on:
@@ -10,6 +10,7 @@ on:
     branches: [ main ]
     paths:
       - 'android/**'
+      - 'app/**'
       - '.github/workflows/android.yml'
 
 permissions:
@@ -27,6 +28,19 @@ jobs:
       HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v5
+
+      # офлайн-программа (библиотеки, распознавание текста) → внутрь APK
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build offline app into APK assets
+        working-directory: app
+        run: |
+          node setup.js
+          rm -rf ../android/app/src/main/assets && mkdir -p ../android/app/src/main/assets
+          cp -r dist/. ../android/app/src/main/assets/
+          rm -rf ../android/app/src/main/assets/.well-known ../android/app/src/main/assets/sw.js ../android/app/src/main/assets/.nojekyll
+          ls -la ../android/app/src/main/assets | head -20; du -sh ../android/app/src/main/assets
 
       - uses: actions/setup-java@v5
         with:

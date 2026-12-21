@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">Super PDF Scanner Panacea</string>
     <string name="launcher_name">Super PDF Scanner</string>
-    <string name="launch_url">https://panaceaun-cmd.github.io/pdf-scanner/index.html</string>
+    <string name="launch_url">https://panaceaun-cmd.github.io/pdf-scanner-app/index.html</string>
 </resources>

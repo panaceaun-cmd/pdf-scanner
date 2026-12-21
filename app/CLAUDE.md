@@ -21,7 +21,7 @@
 - Кнопка «Настройки → Обновить программу» берёт `version.json` с сайта и обновляет кэш через service worker. Кэш называется `scan-<BUILD>`, BUILD меняется при каждой сборке автоматически.
 
 ## Структура репозитория
-Корень репозитория = пакет проекта: `app/` (приложение, собирается в `app/dist`), `tests/` (113 проверок, `bash tests/run_all.sh`), `store/`, `assets/`, `HANDOFF.md`. Сборка: `.github/workflows/pages.yml` в корне.
+Корень репозитория = пакет проекта: `app/` (приложение, собирается в `app/dist`), `tests/` (115 проверок, `bash tests/run_all.sh`), `store/`, `assets/`, `HANDOFF.md`. Сборка: `.github/workflows/pages.yml` в корне.
 Сайт лежит в подпапке `/pdf-scanner/` общего домена `panaceaun-cmd.github.io` (корень домена занят другим сайтом владельца). Поэтому все пути только относительные; ключи localStorage начинаются с `pdfs.`; `sw.js` удаляет только свои кэши `scan-*`, кэш приёма файлов `pdfs-shared`. Чужие кэши и ключи на домене не трогать.
 
 ## Как выпускать обновление
@@ -52,3 +52,11 @@
 - Ошибка сборки видна аннотацией: API `check-runs/<id>/annotations`.
 - `assetlinks.json` лежит в корне домена, репозиторий `panaceaun-cmd/panaceaun-cmd.github.io`, файл `.well-known/assetlinks.json`: там 2 записи (шахматы `io.github.panaceaun_cmd.chess2double` и сканер). При добавлении ключа Google Play дописывать отпечаток в запись сканера, запись шахмат не трогать.
 - Обновления сайта приходят в приложение кнопкой «Настройки → Обновить программу»; APK пересобирать нужно только при смене иконки, имени, адреса или package id.
+
+## САМОСТОЯТЕЛЬНОЕ ПРИЛОЖЕНИЕ (с 21.12.2026, по требованию владельца: «никаких версий через Chrome»)
+- Браузерной версии НЕТ. GitHub Pages (https://panaceaun-cmd.github.io/pdf-scanner/) = только страница скачивания APK (`landing/index.html`) + `privacy.html` (нужна Google Play) + `sw.js`-«выключатель», который у старых установок из Chrome чистит кэш и снимает себя.
+- APK содержит ВСЮ офлайн-программу: workflow `android.yml` запускает `node app/setup.js` и копирует `app/dist` в `android/app/src/main/assets/` (в git не хранится). APK пересобирается при каждом изменении `app/**` или `android/**`.
+- WebViewAssetLoader отдаёт файлы по адресу https://panaceaun-cmd.github.io/pdf-scanner-app/ (тот же origin → документы из сборок 4–5 сохраняются; путь вне области старого service worker). Service worker в приложении не регистрируется, старые снимаются.
+- Обновление: «Настройки → ⟳ Обновить программу» → мост `PanaceaApp.checkUpdate()`: читает Release `android-latest` (имя «Android (сборка N)»), сравнивает с versionCode−1, скачивает APK, открывает установку (REQUEST_INSTALL_PACKAGES; один раз «Разрешить из этого источника»). Лог через `window.nativeLog`.
+- ВАЖНО для Google Play: самообновление APK там запрещено — для версии в Play убрать REQUEST_INSTALL_PACKAGES и checkUpdate (обновления придут из Play).
+- Порядок работы Claude: правка `app/scanner.html` → тесты → push → дождаться «🤖 Android» (зелёный) → владелец жмёт «Обновить программу» в приложении.

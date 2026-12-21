@@ -186,8 +186,8 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div class="sec">Перевод</div>
     <div class="srow" style="flex-wrap:wrap"><span>Язык оригинала</span><select id="trs" class="fld" style="width:100%;margin-top:6px"></select></div>
     <div class="srow" style="flex-wrap:wrap"><span>Язык перевода</span><select id="trt" class="fld" style="width:100%;margin-top:6px"></select></div>
-    <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Языки, выбранные вручную, переводятся быстрее: не тратится время на определение языка. Модель каждого языка (~30 МБ) скачивается один раз, дальше перевод работает без интернета.</p>
-    <button class="done" id="trdl">⬇ Скачать выбранные языки для работы без интернета</button>
+    <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Языки, выбранные вручную, переводятся быстрее: не тратится время на определение языка. Пакет языка, выбранного вручную, скачивается автоматически сразу после выбора (~30 МБ, один раз), дальше перевод работает без интернета. При «Авто» пакеты не скачиваются заранее.</p>
+    <p id="trst" style="margin:0 4px;font-size:13px;color:var(--mu)"></p>
     <div class="srow"><span>Версия</span><span id="sver" style="color:var(--mu);text-align:right"></span></div>
     <div style="flex:1"></div>
     <div id="ulog" aria-live="polite"></div>
@@ -1162,12 +1162,14 @@ const trName=c=>c==='auto'?'Авто':TRL[c]||c||'?';
 let trSrc='auto',trTgt='ru';try{const a=localStorage.getItem('pdfs.trs'),b=localStorage.getItem('pdfs.trt');if(a&&(a==='auto'||TRL[a]))trSrc=a;if(b&&TRL[b])trTgt=b}catch(e){}
 {const opts=Object.keys(TRL).sort((a,b)=>TRL[a].localeCompare(TRL[b],'ru')).map(c=>'<option value="'+c+'">'+TRL[c]+'</option>').join('');
   $('trs').innerHTML='<option value="auto">🔍 Авто (определить язык)</option>'+opts;$('trt').innerHTML=opts;$('trs').value=trSrc;$('trt').value=trTgt;
-  $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык оригинала: '+trName(trSrc))};
-  $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt))};
-  $('trdl').onclick=()=>{if(!window.PanaceaApp||!PanaceaApp.trDownload)return toast('Перевод работает в приложении для Android');toast('Скачиваю языки: '+[trSrc,trTgt].filter(x=>x!=='auto').map(trName).join(', ')+'…');PanaceaApp.trDownload('d'+Date.now(),trSrc,trTgt)}}
+  /* пакет скачивается автоматически, но только после ручного выбора языка (не при запуске и не для «Авто») */
+  const trGet=c=>{if(c==='auto')return;if(!window.PanaceaApp||!PanaceaApp.trDownload){$('trst').textContent='Перевод работает в приложении для Android';return}
+    $('trst').textContent='⏳ Скачиваю пакет: '+trName(c)+'…';PanaceaApp.trDownload('d'+Date.now(),c,c)};
+  window.nativeTrMsg=(id,m)=>{if(/^d/.test(id))$('trst').textContent=(/^Готово/.test(m)?'✅ ':'⚠ ')+m;toast(m)};
+  $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык оригинала: '+trName(trSrc));trGet(trSrc)};
+  $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt));trGet(trTgt)}}
 let trSeq=0;const trCb={};
 window.nativeTr=(id,ok,res,det)=>{const c=trCb[id];if(!c)return;delete trCb[id];ok?c.res({lines:JSON.parse(res),det}):c.rej(new Error(res||'ошибка перевода'))};
-window.nativeTrMsg=(id,m)=>toast(m);
 function trLines(lines,src,tgt){if(!window.PanaceaApp||!PanaceaApp.translate)return Promise.reject(new Error('перевод работает в приложении для Android'));
   const id='t'+(++trSeq);return new Promise((res,rej)=>{trCb[id]={res,rej};PanaceaApp.translate(id,JSON.stringify(lines),src,tgt)})}
 /* переведённая строка встаёт на место исходной: ширина подгоняется сжатием, слишком длинная — уменьшается шрифт */

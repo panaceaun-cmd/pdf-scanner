@@ -16,4 +16,7 @@ const L=require('./lib');
  page.once('dialog',d=>d.accept());await page.locator('#rss').click();await page.waitForTimeout(1500);
  ok('«Сбросить настройки» → автоснимок снова включён, документы на месте',await page.evaluate(()=>localStorage.getItem('pdfs.auto')===null&&auto===true&&docs.length>=1));
  await page.locator('#th').click();s=await st();ok('кнопка 🌓 в шапке переключает и запоминает режим',['dark','light'].includes(s[1])&&await page.evaluate(()=>localStorage.getItem('pdfs.theme'))===s[1]);
+ await page.setViewportSize({width:369,height:700});await page.locator('nav button[data-t="set"]').click();
+ await page.evaluate(()=>{document.getElementById('ulog').textContent='строка 1\nстрока 2\nстрока 3\nстрока 4';const m=document.getElementById('settings');m.scrollTop=m.scrollHeight});await page.waitForTimeout(200);
+ ok('низ настроек не сжимается: окно текста и кнопка «Обновить программу» видны целиком',await page.evaluate(()=>{const u=document.getElementById('ulog'),b=document.getElementById('upd'),m=document.getElementById('settings').getBoundingClientRect(),r=b.getBoundingClientRect();return u.offsetHeight>=u.scrollHeight-2&&b.offsetHeight>=b.scrollHeight&&r.bottom<=m.bottom}));
  await done()})();

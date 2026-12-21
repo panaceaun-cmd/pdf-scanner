@@ -1,20 +1,23 @@
-// Камера без разрешения: понятное окно с советами и кнопки «Повторить» / «Системная камера».
+// Камера без разрешения (или запрет запомнен в Chrome): сразу съёмка камерой телефона, без настроек и окон.
+// Также QR-сканер: без камеры QR распознаётся с фото.
 const L=require('./lib');
 (async()=>{const{page,ok,done}=await L.open();
+ let chooser=0,act=[];page.on('filechooser',async fc=>{chooser++;act.push(await page.evaluate(()=>document.getElementById('cin').dataset.act));await fc.setFiles(L.path.join(L.DATA,'A2.jpg'))});
  const deny=()=>page.evaluate(()=>{window._gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
    navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('denied','NotAllowedError'))});
- const allow=()=>page.evaluate(()=>{navigator.mediaDevices.getUserMedia=window._gum});
- const sheetShown=()=>page.evaluate(()=>!document.getElementById('sheet').hidden&&!!document.getElementById('cr1'));
- await deny();await page.locator('#fab').click();await page.waitForTimeout(500);
- ok('нет разрешения → окно «Нет доступа к камере» с советами',await sheetShown()&&await page.evaluate(()=>/плавающие/.test(document.getElementById('sc').textContent)));
- ok('системная камера не открывается сама',await page.evaluate(()=>document.getElementById('cin').dataset.act!=='camf'));
- await allow();await page.locator('#cr1').click();await page.waitForTimeout(1200);
- ok('«Повторить» после разрешения → камера работает',await page.evaluate(()=>document.getElementById('sheet').hidden&&!document.getElementById('cam').hidden&&!!document.getElementById('vid').srcObject));
- await page.evaluate(()=>{stopCam();show('home')});await deny();
- await page.locator('#qrb').click();await page.waitForTimeout(500);
- ok('QR-сканер без разрешения → то же окно с «Повторить»',await sheetShown());
- await page.evaluate(()=>{document.getElementById('sheet').hidden=true;navigator.permissions.query=async()=>({state:'denied'})});
- await page.locator('#fab').click();await page.waitForTimeout(600);
- ok('запрет запомнен в Chrome → «Камера запрещена в Chrome» и шаги через Настройки сайтов',await page.evaluate(()=>/запрещена в Chrome/.test(document.querySelector('#sc h3').textContent)&&/Настройки сайтов/.test(document.getElementById('sc').textContent)));
- ok('подпись на экране камеры: «Камера не включена»',await page.evaluate(()=>document.getElementById('cst').textContent==='Камера не включена'));
+ await deny();await page.locator('#fab').click();await page.waitForTimeout(2500);
+ ok('нет разрешения → сразу открылась камера телефона (без окон с настройками)',chooser===1&&act[0]==='camsys'&&await page.evaluate(()=>document.getElementById('sheet').hidden),act.join());
+ ok('снимок добавлен, остаёмся на экране съёмки, кнопка «Снять ещё»',await page.evaluate(()=>!document.getElementById('cam').hidden&&ed.pages.length===1&&!document.getElementById('sysc').hidden&&/ещё/.test(document.getElementById('sysb').textContent)&&document.getElementById('cc').textContent==='1'));
+ await page.locator('#shut').click();await page.waitForTimeout(2500);
+ ok('большая кнопка затвора тоже снимает камерой телефона → 2 страницы',chooser===2&&await page.evaluate(()=>ed.pages.length===2));
+ await page.locator('#cdone').click();await page.waitForTimeout(500);
+ ok('«Готово» → редактор с 2 страницами',await page.evaluate(()=>!document.getElementById('ed').hidden&&ed.pages.length===2));
+ await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=window._gum;navigator.permissions.query=async()=>({state:'denied'});show('home')});
+ await page.locator('#fab').click();await page.waitForTimeout(2500);
+ ok('запрет запомнен в Chrome → камера телефона открывается сразу, без попытки живой камеры',chooser===3&&await page.evaluate(()=>!stream&&sysCam));
+ await page.evaluate(()=>{stopCam();show('home');navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('d','NotAllowedError'))});
+ page.removeAllListeners('filechooser');let qa='';page.on('filechooser',async fc=>{qa=await page.evaluate(()=>document.getElementById('cin').dataset.act);await fc.setFiles(L.path.join(L.DATA,'A2.jpg'))});
+ await page.locator('#qrb').click();await page.waitForTimeout(1500);
+ ok('QR без камеры → фото QR-кода камерой телефона',qa==='qrimg');
+ ok('на фото без QR → понятное окно «QR-код не найден» с повтором',await page.evaluate(()=>!document.getElementById('sheet').hidden&&/не найден/.test(document.getElementById('sc').textContent)&&!!document.getElementById('qp1')));
  await done()})();

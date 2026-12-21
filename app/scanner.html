@@ -38,7 +38,7 @@ nav button.on{color:var(--ac);font-weight:600}
 .e{font-size:21px;line-height:1.2}
 #fab{position:absolute;right:18px;bottom:78px;width:62px;height:62px;border-radius:50%;background:var(--ac);color:#fff;font-size:27px;box-shadow:0 5px 16px #0005}
 #cam{background:#000;color:#fff}
-#cwrap{position:relative;flex:1;min-height:0;background:#000}#vid,#ov2{position:absolute;inset:0;width:100%;height:100%}#vid{object-fit:contain}#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#cst{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 14px;border-radius:16px;font-size:14px;white-space:nowrap}
+#cwrap{position:relative;flex:1;min-height:0;background:#000}#vid,#ov2{position:absolute;inset:0;width:100%;height:100%}#vid{object-fit:contain}#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#sysc{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;padding:24px;background:#000}#sysc[hidden]{display:none}#sysc .big{margin:6px 0;padding:14px 26px}.sysi{font-size:58px;line-height:1}#cst{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;padding:6px 14px;border-radius:16px;font-size:14px;white-space:nowrap}
 .strip{display:flex;gap:8px;overflow:auto;padding:6px 10px;min-height:8px}#cstrip{background:#111}
 .th{position:relative;flex:0 0 auto}.th img{height:64px;border-radius:6px;border:2px solid transparent;display:block;background:#fff}.th.on img,.th.sl img{border-color:var(--ac)}.th.sl img{opacity:.6}.th b{position:absolute;left:4px;top:4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ac);color:#fff;font-size:11px;text-align:center;line-height:18px}.th button{position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#000b;color:#fff;font-size:13px;line-height:1}
 .hdl{position:absolute;width:40px;height:40px;margin:-20px;border-radius:50%;background:rgba(25,188,170,.45);border:3px solid #fff;touch-action:none}
@@ -154,7 +154,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
 </div>
 
 <div id="cam" class="scr" hidden>
-  <div id="cwrap"><video id="vid" autoplay playsinline muted></video><canvas id="ov2"></canvas><button class="ib" id="torch" aria-label="Вспышка" hidden style="position:absolute;right:10px;top:10px;z-index:2;color:#fff;background:#000a;opacity:.6">🔦</button><div id="flash"></div><div id="cst">Наведите на документ</div></div>
+  <div id="cwrap"><video id="vid" autoplay playsinline muted></video><div id="sysc" hidden><div class="sysi">📷</div><p style="margin:0;font-size:17px;font-weight:600">Съёмка камерой телефона</p><button class="big" id="sysb">📷 Сделать снимок</button><p style="margin:0;font-size:13px;opacity:.75;max-width:290px">После снимка вы вернётесь сюда: можно снять ещё страницу или нажать «Готово». Края листа найдутся сами.</p></div><canvas id="ov2"></canvas><button class="ib" id="torch" aria-label="Вспышка" hidden style="position:absolute;right:10px;top:10px;z-index:2;color:#fff;background:#000a;opacity:.6">🔦</button><div id="flash"></div><div id="cst">Наведите на документ</div></div>
   <div id="cstrip" class="strip"></div>
   <div class="camb">
     <button class="ib" id="cx" aria-label="Закрыть" style="color:#fff">✕</button>
@@ -366,10 +366,10 @@ $('fab').onclick=()=>openCam();
 const FULLQ=()=>[[0,0],[1,0],[1,1],[0,1]];
 const mkPage=(o,q,t)=>({orig:o,src:o,view:o,q:q||FULLQ(),f:'orig',txt:t||''});
 const newDoc=px=>({id:Date.now(),name:'Скан '+new Date().toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),date:Date.now(),pages:px.map(s=>mkPage(s))});
-let sel=new Set(),selMode=false,camOn=false,auto=true,AC=null,lastQ=null,retakeIdx=-1,torchOn=false;
+let sysCam=false,sel=new Set(),selMode=false,camOn=false,auto=true,AC=null,lastQ=null,retakeIdx=-1,torchOn=false;
 const updCnt=()=>$('cc').textContent=ed.pages.length;
 const keep=()=>{if(appendPdf)return;ed.date=Date.now();if(!docs.includes(ed))docs.unshift(ed);persist()};
-function stopCam(){camOn=false;retakeIdx=-1;torchOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function stopCam(){camOn=false;sysCam=false;retakeIdx=-1;torchOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 
 /* поиск границ листа */
 const polyA=q=>q.reduce((s,p,i)=>{const o=q[(i+1)%4];return s+p[0]*o[1]-o[0]*p[1]},0)/2;
@@ -657,30 +657,34 @@ const gum=c=>navigator.mediaDevices.getUserMedia({video:c,audio:false});
 function camFrames(v,ms){return new Promise(r=>{const t0=performance.now(),st=v.currentTime;(function chk(){
   if(v.videoWidth>0&&v.readyState>=2&&(v.currentTime>st||performance.now()-t0>800))return r(true);
   if(performance.now()-t0>ms)return r(false);setTimeout(chk,120)})()})}
+/* живая камера недоступна (запрет, зависание, занята, нет кадров): сразу съёмка камерой телефона, без настроек */
+function sysShot(){$('cin').dataset.act='camsys';$('cin').click()}
+function useSys(autoOpen){if($('cam').hidden)return;sysCam=true;camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  $('sysc').hidden=false;$('cauto').hidden=true;$('torch').hidden=true;$('cst').textContent='';
+  if(autoOpen&&(!navigator.userActivation||navigator.userActivation.isActive))sysShot()}
 let camTok=0;
 async function openCam(keepDoc){
   if(!keepDoc)ed=newDoc([]);show('cam');cstrip();updCnt();camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};
+  sysCam=false;$('sysc').hidden=true;$('cauto').hidden=false;$('sysb').textContent='📷 Сделать снимок';
   const tok=++camTok,v=$('vid'),live=()=>tok===camTok&&!$('cam').hidden;$('cst').textContent='Включаю камеру…';
-  const wt=setTimeout(()=>{if(live()&&!stream)camDenied('wait')},9000);
+  if(await camPerm()==='denied'){if(live())useSys(true);return}
+  const wt=setTimeout(()=>{if(live()&&!stream)useSys(false)},7000);
   let s=null,err=null;
   try{s=await gum({facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}})}
   catch(e){err=e;if(e&&/Overconstrained|NotReadable|Abort/.test(e.name)){try{s=await gum({facingMode:'environment'});err=null}catch(e2){err=e2;try{s=await gum(true);err=null}catch(e3){err=e3}}}}
   clearTimeout(wt);
   if(!live()){if(s)s.getTracks().forEach(t=>t.stop());return}
-  if(!s){const n=err&&err.name||'';
-    if(n==='NotAllowedError'||n==='SecurityError')return camDenied('denied',err);
-    if(n==='NotReadableError'||n==='AbortError'||n==='TrackStartError')return camDenied('busy',err);
-    toast('Камера недоступна в браузере. Открываю системную камеру.');$('cin').dataset.act='camf';$('cin').click();return}
-  if(!$('sheet').hidden&&$('cr1'))$('sheet').hidden=true;
+  if(!s)return useSys(true);
+  if(sysCam){if(ed.pages.length&&!$('sysc').hidden&&$('sysb').textContent.includes('ещё')){s.getTracks().forEach(t=>t.stop());return}sysCam=false;$('sysc').hidden=true;$('cauto').hidden=false}
   stream=s;v.muted=true;v.setAttribute('playsinline','');v.srcObject=s;try{v.play().catch(()=>{})}catch(e){}
   let ok=await camFrames(v,4000);
   if(!ok&&live()){ // запасной вариант: простые параметры
     s.getTracks().forEach(t=>t.stop());stream=null;
     try{s=await gum({facingMode:'environment'});stream=s;v.srcObject=s;try{v.play().catch(()=>{})}catch(e){}ok=await camFrames(v,4000)}catch(e){err=e}}
   if(!live()){camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};return}
-  if(!ok)return camDenied('black',err);
+  if(!ok)return useSys(false);
   {const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities&&tr.getCapabilities();$('torch').hidden=!(cp&&cp.torch);$('torch').style.opacity=.6;
-   tr.onended=()=>{if(camOn&&live())camDenied('busy',{name:'TrackEnded'})}}
+   tr.onended=()=>{if(camOn&&live())useSys(false)}}
   $('cst').textContent='Наведите на документ';
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();camOn=true;camLoop()}
 function camLoop(){
@@ -710,7 +714,7 @@ function camLoop(){
     }}catch(e){busy=false}
     setTimeout(step,150)};
   step()}
-$('shut').onclick=()=>{if($('vid').videoWidth)capture(lastQ)};
+$('shut').onclick=()=>{if(sysCam)return sysShot();if($('vid').videoWidth)capture(lastQ)};$('sysb').onclick=sysShot;
 $('cauto').onclick=()=>{auto=!auto;$('cauto').textContent=auto?'АВТО':'РУЧН';$('cauto').style.borderColor=auto?'#2ee6a6':'#fff'};
 $('cg').onclick=()=>pick('cam');
 let appendPdf=false;
@@ -723,7 +727,12 @@ async function camDone(){
   ed.pages.length?openEd(ed):goHome()}
 $('cdone').onclick=camDone;$('cx').onclick=camDone;
 async function onFiles(e){
-  const act=e.target.dataset.act||'new',px=await importFiles([...e.target.files]);e.target.value='';if(!px.length)return;const pg=px.map(s=>mkPage(s));
+  const act=e.target.dataset.act||'new',px=await importFiles([...e.target.files]);e.target.value='';if(!px.length)return;
+  if(act==='qrimg')return qrFromImg(px[0]);
+  const pg=px.map(s=>mkPage(s));
+  if(act==='camsys'){toast('Обрабатываю снимок…');for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f='auto';await build(p,true)}
+    if(retakeIdx>=0){ed.pages[retakeIdx]=pg[0];pi=retakeIdx;keep();stopCam();openEd(ed);return}
+    ed.pages.push(...pg);keep();cstrip();updCnt();$('sysb').textContent='📷 Снять ещё';return}
   if(act==='camf')for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f='auto';await build(p,true)}
   if(act==='cam'){ed.pages.push(...pg);keep();cstrip();updCnt();return}
   if(act==='camf'||act==='add'){ed.pages.push(...pg);pi=ed.pages.length-1;if(act==='camf'){keep();openEd(ed)}else renderEd();return}
@@ -1281,11 +1290,21 @@ $('ibtn').onclick=async()=>{if(instEv){instEv.prompt();try{await instEv.userChoi
 let qrOn=false,qid=0;
 const closeQr=()=>{qrOn=false;goHome()};
 const again=()=>{$('sheet').hidden=true;qrLoop()};
+function qrPhoto(autoOpen){const go=()=>{$('sheet').hidden=true;$('cin').dataset.act='qrimg';$('cin').click()};
+  if(autoOpen&&(!navigator.userActivation||navigator.userActivation.isActive))return go();
+  sheet('<h3 style="margin:0 0 6px">Сканер QR</h3><p style="margin:0 0 10px;color:var(--mu);font-size:14px">Сфотографируйте QR-код камерой телефона: код распознается с фото.</p><button class="act" id="qp1"><span class="e">📷</span>Сфотографировать QR-код</button>');$('qp1').onclick=go}
+async function qrFromImg(src){const im=new Image();im.src=src;try{await im.decode()}catch(e){}
+  const k=Math.min(1,1600/Math.max(im.naturalWidth||1,im.naturalHeight||1)),c=cv(Math.max(1,im.naturalWidth*k|0),Math.max(1,im.naturalHeight*k|0)),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);let t='';
+  try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(c);if(r.length)t=r[0].rawValue}catch(e){}
+  if(!t&&window.jsQR){const d=x.getImageData(0,0,c.width,c.height),r=jsQR(d.data,c.width,c.height);if(r)t=r.data}
+  if(t)return qrFound(t);
+  sheet('<h3 style="margin:0 0 6px">QR-код не найден</h3><p style="margin:0 0 10px;color:var(--mu);font-size:14px">Снимите код ближе и ровнее, чтобы он занимал большую часть кадра.</p><button class="act" id="qp1"><span class="e">📷</span>Сфотографировать ещё раз</button>');$('qp1').onclick=()=>{$('sheet').hidden=true;$('cin').dataset.act='qrimg';$('cin').click()}}
+let qrTok=0;
 async function openQr(){
-  show('qr');
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('qv').muted=true;$('qv').srcObject=stream;$('qv').play().catch(()=>{})}
-  catch(e){if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){closeQr();const blk=await camPerm()==='denied';sheet('<h3 style="margin:0 0 6px">'+(blk?'Камера запрещена в Chrome':'Нет доступа к камере')+'</h3>'+(blk?CAMSET:CAMHELP)+'<button class="act" id="cr1"><span class="e">🔁</span>Повторить</button>');$('cr1').onclick=()=>{$('sheet').hidden=true;openQr()};return}
-    toast('Нет доступа к камере');return closeQr()}
+  show('qr');const tk=++qrTok;const qw=setTimeout(()=>{if(tk===qrTok&&!stream&&!$('qr').hidden){closeQr();qrPhoto(false)}},7000);
+  if(await camPerm()==='denied'){clearTimeout(qw);closeQr();return qrPhoto(true)}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});clearTimeout(qw);if(tk!==qrTok||$('qr').hidden){stream.getTracks().forEach(t=>t.stop());stream=null;return}$('qv').muted=true;$('qv').srcObject=stream;$('qv').play().catch(()=>{})}
+  catch(e){closeQr();return qrPhoto(true)}
   qrLoop()}
 function qrLoop(){
   qrOn=true;const my=++qid;let bd=null;try{bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}

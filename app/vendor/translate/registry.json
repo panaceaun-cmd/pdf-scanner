@@ -1,0 +1,3000 @@
+{
+ "source": "https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json (Mozilla Firefox Translations)",
+ "license": "MPL-2.0",
+ "bundled": [
+  "enes",
+  "enru",
+  "esen",
+  "ruen"
+ ],
+ "models": {
+  "afen": {
+   "model": {
+    "name": "tm/afen/model.afen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "d43baa7ab565a6cdc2bc230a4ab6fcaf7b4a871e53e42cc7128e55871ef36086",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/afen-model.afen.intgemm.alphas.bin.gz",
+    "gzSha256": "0346a8b3e3a0d9fbe65012b80d2d56c1ce027725b4065442c7eeda635b606def",
+    "gzSize": 23479680
+   },
+   "lex": {
+    "name": "tm/afen/lex.50.50.afen.s2t.bin",
+    "size": 4082680,
+    "expectedSha256Hash": "c1df823cdd116180ecb8c22b3a76e8f6cb7d0eb9df55363fa2f826e5c194134e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/afen-lex.50.50.afen.s2t.bin.gz",
+    "gzSha256": "7e8fd0a4043ae2118d9f1552037c4c40a8887d1ecc05161eb7c27dec0aa7ba41",
+    "gzSize": 2133684
+   },
+   "vocab": {
+    "name": "tm/afen/vocab.afen.spm",
+    "size": 809319,
+    "expectedSha256Hash": "b103314260d3979df36ad51a51095d81f5b306619a2543451617959822edacda",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/afen-vocab.afen.spm.gz",
+    "gzSha256": "3fb78ba5b6965c131c6437a3862e20540121b5cd5b2c7e8aa1760f2e780926ed",
+    "gzSize": 408581
+   },
+   "arch": "base-memory"
+  },
+  "aren": {
+   "model": {
+    "name": "tm/aren/model.aren.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "7b7af0282dc5f4d8805b9a298c2fa828967e3f09ca10f1942ebeea0b2cfc12fa",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/aren-model.aren.intgemm.alphas.bin.gz",
+    "gzSha256": "31e032a402a8463a1e19c8e355529f73c0732926b22b1eadc8bade39ecc23a80",
+    "gzSize": 23224456
+   },
+   "lex": {
+    "name": "tm/aren/lex.50.50.aren.s2t.bin",
+    "size": 4627200,
+    "expectedSha256Hash": "4b45f14dbea40d368093a13563fc1ca48457ee70c1291c82b206f3baff210081",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/aren-lex.50.50.aren.s2t.bin.gz",
+    "gzSha256": "59335a02934f19f5e9bf171de9db8b73b5e95a69dce03a7d2fe6e9e43e3f849e",
+    "gzSize": 2259861
+   },
+   "vocab": {
+    "name": "tm/aren/vocab.aren.spm",
+    "size": 860035,
+    "expectedSha256Hash": "51b4ee3f828d10015464523d0b4f5a6c086b0b2a9bde716a581001cf6c260366",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/aren-vocab.aren.spm.gz",
+    "gzSha256": "c379c52857c2f0886ae52a255ac770e5992524782ee20bb0966deca079e9595f",
+    "gzSize": 416700
+   },
+   "arch": "base-memory"
+  },
+  "azen": {
+   "model": {
+    "name": "tm/azen/model.azen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "defaed6e089f588a605810b032d870b508e6909a5cc4bc2ca27c3ab35e42ef7a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/azen-model.azen.intgemm.alphas.bin.gz",
+    "gzSha256": "2d7c26afd03e33f84ebed89baca5b7b81c83f58b4b8b0ff83e5ffa40c48842d9",
+    "gzSize": 22943831
+   },
+   "lex": {
+    "name": "tm/azen/lex.50.50.azen.s2t.bin",
+    "size": 4900988,
+    "expectedSha256Hash": "87de8787fd716caa0ec7002386a34c4c7961f285bc7c31c07c2b92aefaac4e9e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/azen-lex.50.50.azen.s2t.bin.gz",
+    "gzSha256": "739cf8b907f115becbc7b1d957c839d2644515505a53557e09e4be66cd87f729",
+    "gzSize": 2443914
+   },
+   "vocab": {
+    "name": "tm/azen/vocab.azen.spm",
+    "size": 841510,
+    "expectedSha256Hash": "9065e106522376e53819f42a3611b2a7e2357b5b9b97f29d0bfe5fe7ed7a1b90",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/azen-vocab.azen.spm.gz",
+    "gzSha256": "3104529a329df6c77c7fa2215dfe0fa7b94997d71913c8366102f57ac73646a5",
+    "gzSize": 419697
+   },
+   "arch": "base-memory"
+  },
+  "been": {
+   "model": {
+    "name": "tm/been/model.been.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "bd7148a6eef3df7d631f4ad1ebc01cd5770404a224c3c35eb54a901ac5340563",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/been-model.been.intgemm.alphas.bin.gz",
+    "gzSha256": "4c67c2497ae726e32400e8c2dd92f17fac92e15aac8515562352fd2454667fcd",
+    "gzSize": 22664530
+   },
+   "lex": {
+    "name": "tm/been/lex.50.50.been.s2t.bin",
+    "size": 4484400,
+    "expectedSha256Hash": "2a18d88a7365ae7f6cd5786877f483ce17fb89e15c66d2bb0f38e55ff669393c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/been-lex.50.50.been.s2t.bin.gz",
+    "gzSha256": "536b0b7aed18dee1879c449c35d626b8fdba738f11a4380971d76afa9cfa8359",
+    "gzSize": 2182133
+   },
+   "vocab": {
+    "name": "tm/been/vocab.been.spm",
+    "size": 937488,
+    "expectedSha256Hash": "57157545394922bafc52ec143923d56b3fe59cb8101191bb2293e0d701aec731",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/been-vocab.been.spm.gz",
+    "gzSha256": "5b34ef9ff5f6fd0321d72a08a1e84c9127c6373711f646ec68df451ea1e543ae",
+    "gzSize": 435603
+   },
+   "arch": "base-memory"
+  },
+  "bgen": {
+   "model": {
+    "name": "tm/bgen/model.bgen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "78f7e6e1435cc2d4a29cf597f493187fe29ddb9ce9d3766c287e2e6d37052d01",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bgen-model.bgen.intgemm.alphas.bin.gz",
+    "gzSha256": "7a16f2855a4d046f77deaa16105338bc29ed42d6eebd8a26908ea7e1da60b736",
+    "gzSize": 22399269
+   },
+   "lex": {
+    "name": "tm/bgen/lex.50.50.bgen.s2t.bin",
+    "size": 4355920,
+    "expectedSha256Hash": "e661dfdd88aa9ff9606f237a60c910d97c2e710960199589579f628c5d8aa899",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bgen-lex.50.50.bgen.s2t.bin.gz",
+    "gzSha256": "54e5f362ad9d24aa33e928cf388cc7f26269304ae86f862204ae755449cc8e61",
+    "gzSize": 2187053
+   },
+   "vocab": {
+    "name": "tm/bgen/vocab.bgen.spm",
+    "size": 922482,
+    "expectedSha256Hash": "4bafad5fcc0e771ed82233d1e99d69dcb96487b430702f7e688615c8a61f3df4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bgen-vocab.bgen.spm.gz",
+    "gzSha256": "405926c43e22c5eaaef6316c545dfbcf4017f492366a09b2c029921c6651b05d",
+    "gzSize": 434940
+   },
+   "arch": "base-memory"
+  },
+  "bnen": {
+   "model": {
+    "name": "tm/bnen/model.bnen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "14c1d9e92918e8d04cb0ed351ae386c3b5d5c62a6dc601d9515f4c7e6c2a3a56",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bnen-model.bnen.intgemm.alphas.bin.gz",
+    "gzSha256": "1a2e5bfd8d75c8cddd6a802f9e2a2a82b626ec88fbcb5575e242a306bc1ebe9b",
+    "gzSize": 12665857
+   },
+   "lex": {
+    "name": "tm/bnen/lex.50.50.bnen.s2t.bin",
+    "size": 4793596,
+    "expectedSha256Hash": "aea901a6bd8722962551c0349b8570af684444028b62bbff465be9931e6e9800",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bnen-lex.50.50.bnen.s2t.bin.gz",
+    "gzSha256": "8c4bf16a8a83f6c21a25f39eb1b1f935cb60e21a5afaa83b1e0fcd40e0180a82",
+    "gzSize": 2264284
+   },
+   "vocab": {
+    "name": "tm/bnen/vocab.bnen.spm",
+    "size": 981300,
+    "expectedSha256Hash": "8a6a4de992ccd47bae4227ec6420866374137d6cc88ed6e8b2f16b36322a9d37",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bnen-vocab.bnen.spm.gz",
+    "gzSha256": "11660de65a60243f944dc7a099beaeab8f061d8526aed15c476416a6dd906793",
+    "gzSize": 437571
+   },
+   "arch": "tiny"
+  },
+  "bsen": {
+   "model": {
+    "name": "tm/bsen/model.bsen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "47cf33ca3ebadf7e541e19b7cb5ff82d5be8c793fbdcd6133f68cb53333ac0cb",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bsen-model.bsen.intgemm.alphas.bin.gz",
+    "gzSha256": "cdb0547120258fa07fad3d633e63fd17c961c050f50afa230a17b2d8fbe489f1",
+    "gzSize": 13415215
+   },
+   "lex": {
+    "name": "tm/bsen/lex.50.50.bsen.s2t.bin",
+    "size": 2830904,
+    "expectedSha256Hash": "f19947ad4c95c8f2ded27052af2007dc9facbaba5dfac6e84c5ea2c0a0899c09",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bsen-lex.50.50.bsen.s2t.bin.gz",
+    "gzSha256": "2c1fd0f331ee05fcabfe1c4b7b2dd3d365c4d7419d5f83f0a1501e96f512d151",
+    "gzSize": 1426937
+   },
+   "vocab": {
+    "name": "tm/bsen/vocab.bsen.spm",
+    "size": 796425,
+    "expectedSha256Hash": "712cf46266895164bf58903654b5d5f9d02c927c34a3b9f2784f082f356f3434",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/bsen-vocab.bsen.spm.gz",
+    "gzSha256": "9e712da2cd6f6cfedc3e7507711d10a651ff64743621b0635dd4eccffebd03f8",
+    "gzSize": 396913
+   },
+   "arch": "tiny"
+  },
+  "caen": {
+   "model": {
+    "name": "tm/caen/model.caen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "b7f9c70823052f60c257eb1c4eff893abea3648aa9d1c23c8774e1e5ef061434",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/caen-model.caen.intgemm.alphas.bin.gz",
+    "gzSha256": "7b27f998a05917ca3f854d1ac45e70f8b23119d3b132114b57cbaaafe6cc63d0",
+    "gzSize": 22787743
+   },
+   "lex": {
+    "name": "tm/caen/lex.50.50.caen.s2t.bin",
+    "size": 4359552,
+    "expectedSha256Hash": "74880047539925630601d61aa6c29a0672046236ca6cf33eeaf6f6f6690e914e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/caen-lex.50.50.caen.s2t.bin.gz",
+    "gzSha256": "3f8c8c81ab110e3dd77bca0c1b39e66e352cdf3da95e5275a148478cf81942f4",
+    "gzSize": 2257590
+   },
+   "vocab": {
+    "name": "tm/caen/vocab.caen.spm",
+    "size": 810273,
+    "expectedSha256Hash": "6d22da90905873c2793d0805e34e5c27901b16e7e7a7a427696696f67dfe1f0e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/caen-vocab.caen.spm.gz",
+    "gzSha256": "93398a42647c0af477281e9c2156f494641c18191800204b2516360ca1abb111",
+    "gzSize": 409662
+   },
+   "arch": "base-memory"
+  },
+  "csen": {
+   "model": {
+    "name": "tm/csen/model.csen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "c815273b31074492eaab0ccd78d33d7ac16f94088707ab2492abaedcb9ee0b75",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/csen-model.csen.intgemm.alphas.bin.gz",
+    "gzSha256": "b3a43eedf9ed1dc250ea44aaea3740c9e032a606eaae0e80ae5702f418b056f3",
+    "gzSize": 22830296
+   },
+   "lex": {
+    "name": "tm/csen/lex.50.50.csen.s2t.bin",
+    "size": 4990588,
+    "expectedSha256Hash": "eba6bd9575251525f1941640ea0b6527a06e72a46421579eafea04d635ee20a8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/csen-lex.50.50.csen.s2t.bin.gz",
+    "gzSha256": "ab2d7fdd47fab92bf27b80cdb32d5ec6820f784127e7c0d080ffe8005a6b58cc",
+    "gzSize": 2493702
+   },
+   "vocab": {
+    "name": "tm/csen/vocab.csen.spm",
+    "size": 815154,
+    "expectedSha256Hash": "ee4b8ce15c8e1237c5f7a2d04741341beb0a5d5c09820f7ec08f13ee2b212755",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/csen-vocab.csen.spm.gz",
+    "gzSha256": "6c35be6ead9eddbc2c2bda2a059c9cb91690314c15139b347d8e1f79a318f973",
+    "gzSize": 412691
+   },
+   "arch": "base-memory"
+  },
+  "daen": {
+   "model": {
+    "name": "tm/daen/model.daen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "2c1ace24220c905404bbb1de14bfeda8a391ef8d6c56f3b193a9d3e340d99b12",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/daen-model.daen.intgemm.alphas.bin.gz",
+    "gzSha256": "483abf1ae01a79f3231f22b5c0aa44b8696fa0d5527801c7588a07ae2700836e",
+    "gzSize": 12525769
+   },
+   "lex": {
+    "name": "tm/daen/lex.50.50.daen.s2t.bin",
+    "size": 4489412,
+    "expectedSha256Hash": "e5f50fba646e0d3cedf2957575aa84c3bdca6798ce32ccd63c956fc043d774a3",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/daen-lex.50.50.daen.s2t.bin.gz",
+    "gzSha256": "ab1656c067409541b3bdffd2878f3201ba51de70a42520da870de687ed37c0b8",
+    "gzSize": 2170970
+   },
+   "vocab": {
+    "name": "tm/daen/vocab.daen.spm",
+    "size": 796018,
+    "expectedSha256Hash": "b9392fcd9c53b802628d33a160f6eb52ca3d25a07ec9e015ab93b6bd5c7e8033",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/daen-vocab.daen.spm.gz",
+    "gzSha256": "b0055ebdf5291b666c33f15ef41abba6820c09703fff7f6b1fc2726fa10ede73",
+    "gzSize": 399344
+   },
+   "arch": "tiny"
+  },
+  "deen": {
+   "model": {
+    "name": "tm/deen/model.deen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "3e6f7c2c2425d10824797270b382bee718ff34af2cab9308841c82ca46dc6f20",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/deen-model.deen.intgemm.alphas.bin.gz",
+    "gzSha256": "38b245bcfc23f6d61fd98a187436ea1320a38f41896df411b103df3e83f51681",
+    "gzSize": 22403755
+   },
+   "lex": {
+    "name": "tm/deen/lex.50.50.deen.s2t.bin",
+    "size": 4945796,
+    "expectedSha256Hash": "113b98460468360cca68c042e1cddf49c4e1931cbb975ed04349c9a3bd607010",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/deen-lex.50.50.deen.s2t.bin.gz",
+    "gzSha256": "231e9caf62e0e867775d5f4c1f4cfae21e37c70d9bf2bd628fa468aeeb2ba869",
+    "gzSize": 2626658
+   },
+   "vocab": {
+    "name": "tm/deen/vocab.deen.spm",
+    "size": 810073,
+    "expectedSha256Hash": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/deen-vocab.deen.spm.gz",
+    "gzSha256": "88dcd7fdbf20dc60837ce837244d0d55b20f7079f2cbd2ba8e63530632028310",
+    "gzSize": 413879
+   },
+   "arch": "base-memory"
+  },
+  "elen": {
+   "model": {
+    "name": "tm/elen/model.elen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "0a43c3716156061494d995d0c88113e789f8d919e0c88a15bc1ad360e0482a8c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/elen-model.elen.intgemm.alphas.bin.gz",
+    "gzSha256": "3a1d8af5cdf9ab4ace92dc988f496eb5d4e5c905834aa254b688c95a0fd5863f",
+    "gzSize": 12696541
+   },
+   "lex": {
+    "name": "tm/elen/lex.50.50.elen.s2t.bin",
+    "size": 4295860,
+    "expectedSha256Hash": "2c969b069b3d230feddd17db2d74eb658a9b33b960d2d40adbca5496c9784e85",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/elen-lex.50.50.elen.s2t.bin.gz",
+    "gzSha256": "eef43a7471758df2a43f505e5670f3509093ab6a0742a3110d873047cc0913af",
+    "gzSize": 1851246
+   },
+   "vocab": {
+    "name": "tm/elen/vocab.elen.spm",
+    "size": 894960,
+    "expectedSha256Hash": "e1a1298cc2cf3968f3d7cc3b36bc463a4e1bf154272e8fb2f15142b54edc4349",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/elen-vocab.elen.spm.gz",
+    "gzSha256": "076f2f01f855b08870083c569bd264d22e5bee3c35d30a1d16f7c42ae0bfc50f",
+    "gzSize": 419174
+   },
+   "arch": "tiny"
+  },
+  "enaf": {
+   "model": {
+    "name": "tm/enaf/model.enaf.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "afc1dcb25774e61f513fe722e037744a18c23063ba799bb01f5cdec5cc79b502",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enaf-model.enaf.intgemm.alphas.bin.gz",
+    "gzSha256": "42e0295b3dc0dfa933d3fe38332e5f213a75a651f0a33ceea9e825b4dace7783",
+    "gzSize": 23561122
+   },
+   "lex": {
+    "name": "tm/enaf/lex.50.50.enaf.s2t.bin",
+    "size": 3193340,
+    "expectedSha256Hash": "591e3465c6e5e8920e911cae36e1d92c61abe92b2d5ef9bf2f1d8b5825bba20f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enaf-lex.50.50.enaf.s2t.bin.gz",
+    "gzSha256": "1b44bcffeed3096e7dfdbf536bed0bbe73f002590208db4d99b2351469f88489",
+    "gzSize": 1667268
+   },
+   "vocab": {
+    "name": "tm/enaf/vocab.enaf.spm",
+    "size": 809195,
+    "expectedSha256Hash": "8d19c43df2142696227eb3462c6693bbc8c62cbd47b9a7372f86df2698864438",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enaf-vocab.enaf.spm.gz",
+    "gzSha256": "2dfecb5a5e2182f3ee235ac612f6a259c8a77d665fdca4cb50e959ffec9cded7",
+    "gzSize": 409344
+   },
+   "arch": "base-memory"
+  },
+  "enar": {
+   "model": {
+    "name": "tm/enar/model.enar.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "ae659d7045fc2e5d6ba50583586a5d94ee4358d92c019847e37b57a0e627faa8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enar-model.enar.intgemm.alphas.bin.gz",
+    "gzSha256": "88e85e33403cda6b1a529f32dc30c0977a4234285d6f8340e0d630da21b176e5",
+    "gzSize": 22857819
+   },
+   "lex": {
+    "name": "tm/enar/lex.50.50.enar.s2t.bin",
+    "size": 3139692,
+    "expectedSha256Hash": "2b7194817c5dd9225ca90c0d908cc92e1d6d1f45625781a5feb037ac568d6a61",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enar-lex.50.50.enar.s2t.bin.gz",
+    "gzSha256": "b7466406d7f5e0c493bc65dc7de221aa3e6cd7f95c6fc7dd1e73759520c937ac",
+    "gzSize": 1639219
+   },
+   "vocab": {
+    "name": "tm/enar/vocab.enar.spm",
+    "size": 863591,
+    "expectedSha256Hash": "8d93c54aa5e2044c416ec680b5ff9af0227bd698521666e8b1a1ea1b041fbae8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enar-vocab.enar.spm.gz",
+    "gzSha256": "3a4b9e81c0f73ef8ed02c254b3ae99d64f8265afa54a6b838a0870bb4f9d0369",
+    "gzSize": 418930
+   },
+   "arch": "base-memory"
+  },
+  "enaz": {
+   "model": {
+    "name": "tm/enaz/model.enaz.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "fcf1f5f36dd586db7078e938252f17ecb90ae6f2d1b28952fc3878738f81336a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enaz-model.enaz.intgemm.alphas.bin.gz",
+    "gzSha256": "62e4fb429410269722bdb173dcae806498729283c74f57b9b8581da2de86554c",
+    "gzSize": 23035063
+   },
+   "lex": {
+    "name": "tm/enaz/lex.50.50.enaz.s2t.bin",
+    "size": 3166552,
+    "expectedSha256Hash": "6b2f36c13a98c677af7a5f4e0087636fe2af44e004dd142add1ac2207cfa8ad1",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enaz-lex.50.50.enaz.s2t.bin.gz",
+    "gzSha256": "0549d1da8a27ec001ccdf0a23222b2d473a8c79201780b72ef4050f58ff5ddaa",
+    "gzSize": 1673403
+   },
+   "vocab": {
+    "name": "tm/enaz/vocab.enaz.spm",
+    "size": 840767,
+    "expectedSha256Hash": "ebe0ebd2e652a03e2f23c2209b8c297930df2c5da9391c4afe7762ec04af899a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enaz-vocab.enaz.spm.gz",
+    "gzSha256": "4e38edb28396535c8632677ae4f6d7b7ded62d982a695440ef6b9bf16334a9e4",
+    "gzSize": 420132
+   },
+   "arch": "base-memory"
+  },
+  "enbe": {
+   "model": {
+    "name": "tm/enbe/model.enbe.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "88fb3a6e2cc4b936313596eef445a548e63e1ca3ef0dfa54b88229c3ce877116",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbe-model.enbe.intgemm.alphas.bin.gz",
+    "gzSha256": "9e9e5666212faa538dfc81bb06032851243c4250f3807d37db35c9ddd5905b83",
+    "gzSize": 22851751
+   },
+   "lex": {
+    "name": "tm/enbe/lex.50.50.enbe.s2t.bin",
+    "size": 2623776,
+    "expectedSha256Hash": "992bd4fe0c88dc5693515c5e872459c32bc43329db775d3d3349d480449354ec",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbe-lex.50.50.enbe.s2t.bin.gz",
+    "gzSha256": "efb5cf5599c41a2d7734c3021fd0c6be5281e4b4e960e2da552cbda8b4620288",
+    "gzSize": 1342392
+   },
+   "vocab": {
+    "name": "tm/enbe/vocab.enbe.spm",
+    "size": 941727,
+    "expectedSha256Hash": "19981e67e5359fef1cd6c08a868a42c17b010f1c62bfbf48037d7be55c0e2756",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbe-vocab.enbe.spm.gz",
+    "gzSha256": "a53745ded24566724ae91a0e67e9a89df209e359ec50304d1b3ec775d3c62f98",
+    "gzSize": 437794
+   },
+   "arch": "base-memory"
+  },
+  "enbg": {
+   "model": {
+    "name": "tm/enbg/model.enbg.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "e2b30db98ac6706efc893067a74e51f36f015a8f820fe8a4f0f5052fa6a22f30",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbg-model.enbg.intgemm.alphas.bin.gz",
+    "gzSha256": "ae4b41190c7a0ff662fcda88a2c22fb2f0e09a8f9f5bc28632b23236e1d3ac0b",
+    "gzSize": 23432015
+   },
+   "lex": {
+    "name": "tm/enbg/lex.50.50.enbg.s2t.bin",
+    "size": 3075948,
+    "expectedSha256Hash": "93d4ca4412db269cc4164cbfa04c08edd0f65690c8264d6215a0522d4a13ec1a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbg-lex.50.50.enbg.s2t.bin.gz",
+    "gzSha256": "622efe6dd21c6b142d87457be6d045fb18625b14dedc0ce7e875fe9ee3d5d05c",
+    "gzSize": 1548577
+   },
+   "vocab": {
+    "name": "tm/enbg/vocab.enbg.spm",
+    "size": 922482,
+    "expectedSha256Hash": "4bafad5fcc0e771ed82233d1e99d69dcb96487b430702f7e688615c8a61f3df4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbg-vocab.enbg.spm.gz",
+    "gzSha256": "6647c72913621a7edbf04923573a7967092f29d3f3b35f570b7edd076e2437c2",
+    "gzSize": 434940
+   },
+   "arch": "base-memory"
+  },
+  "enbn": {
+   "model": {
+    "name": "tm/enbn/model.enbn.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "b63c8d5f8fdc1fcb8bbb2d20c751faab94af67ee1822427665119c93a11f6596",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbn-model.enbn.intgemm.alphas.bin.gz",
+    "gzSha256": "df17fb759afe3172d4ea0ded8abbe5b74d945a8acb0cac99e8fd55f92f926d8b",
+    "gzSize": 12821521
+   },
+   "lex": {
+    "name": "tm/enbn/lex.50.50.enbn.s2t.bin",
+    "size": 3207488,
+    "expectedSha256Hash": "74ad4234a0a9cf57b21d99b34fefc14f7c731d7e76da7940eb0155c13a234b5e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbn-lex.50.50.enbn.s2t.bin.gz",
+    "gzSha256": "912cd83ad6b07d9df92b073f1bcbd49303c2b2ddba0b4d29d85b66b6f0b67f95",
+    "gzSize": 1607697
+   },
+   "vocab": {
+    "name": "tm/enbn/vocab.enbn.spm",
+    "size": 981226,
+    "expectedSha256Hash": "8895bebb290adc2a5ef46710d81be13d341883a8c6c233e0c060f968df0deef4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbn-vocab.enbn.spm.gz",
+    "gzSha256": "96e8b61918f5307f368937ff59f4cfea0bb7eb816e34f81bea6ac09399ee4b30",
+    "gzSize": 437373
+   },
+   "arch": "tiny"
+  },
+  "enbs": {
+   "model": {
+    "name": "tm/enbs/model.enbs.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "27575113fffad6c45a0bad36bd1823c4f319ed30f65ec134815b67bdae0d9f8d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbs-model.enbs.intgemm.alphas.bin.gz",
+    "gzSha256": "b52aeed2c3e86a2278304fa2269d9904ed3feb51522c3b5997099c173650f098",
+    "gzSize": 22932779
+   },
+   "lex": {
+    "name": "tm/enbs/lex.50.50.enbs.s2t.bin",
+    "size": 3214628,
+    "expectedSha256Hash": "6847523f4d5df9425cda606e73f404c07e19452dac7659bdcc92743c46cba3c0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbs-lex.50.50.enbs.s2t.bin.gz",
+    "gzSha256": "c7b27ab1102a5a6cf1ec24a0fe14c3f46e0e0910fd5a5e48507d79b1f11d112a",
+    "gzSize": 1682912
+   },
+   "vocab": {
+    "name": "tm/enbs/vocab.enbs.spm",
+    "size": 823444,
+    "expectedSha256Hash": "dfed9c3e08e85a22feac7748a20fa981dca94f358115af2f45d704b9cc944cc8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enbs-vocab.enbs.spm.gz",
+    "gzSha256": "b633dcfcedd4b6c5990159ec17eb127b601a5eeddc6f85ec744b4c394276ddf4",
+    "gzSize": 412204
+   },
+   "arch": "base-memory"
+  },
+  "enca": {
+   "model": {
+    "name": "tm/enca/model.enca.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "735881c99ff303e55eb2e92a3b86762523d5dd1a4797b2574b851062051426ee",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enca-model.enca.intgemm.alphas.bin.gz",
+    "gzSha256": "78c40c9f71e3456021d7aadd4cfd4e0b3665bd202e31eb0da09d1b835503b28d",
+    "gzSize": 23174479
+   },
+   "lex": {
+    "name": "tm/enca/lex.50.50.enca.s2t.bin",
+    "size": 4344092,
+    "expectedSha256Hash": "8f2151a7fb75454f5167a8df8758ec02ab02c0302893851bad7caa6b729822fb",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enca-lex.50.50.enca.s2t.bin.gz",
+    "gzSha256": "ee1445b2517bb5fc13312890d0154e847279e0a780d72ee5f3b5b13867ab84ce",
+    "gzSize": 2085904
+   },
+   "vocab": {
+    "name": "tm/enca/vocab.enca.spm",
+    "size": 810653,
+    "expectedSha256Hash": "64ebcb5f6cb5a954ced615e48a44a85e77a644e4910544014b299b8ee0fa1b1f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enca-vocab.enca.spm.gz",
+    "gzSha256": "873d5c52e9ff336a8dd24695de1ef4293c82f71e8e8a1c5370791292192c35d9",
+    "gzSize": 409866
+   },
+   "arch": "base-memory"
+  },
+  "encs": {
+   "model": {
+    "name": "tm/encs/model.encs.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "1d7855f91c3e2b8ef79fbea62707d46ceb8a1ad01834ef6dd500f32a7006cc2c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/encs-model.encs.intgemm.alphas.bin.gz",
+    "gzSha256": "363519c1560786f8c9c85737431ec61c770623b1ee99dff7b154019ab202d8d9",
+    "gzSize": 23192301
+   },
+   "lex": {
+    "name": "tm/encs/lex.50.50.encs.s2t.bin",
+    "size": 3572436,
+    "expectedSha256Hash": "699b9b59fe3acbcddf831380024b2e139f2cbe225dce96d59ade2b159318f58b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/encs-lex.50.50.encs.s2t.bin.gz",
+    "gzSha256": "e5e54ed7488b5beafef1947788534b6e3919ebe658d0a432ef00962bac1769ff",
+    "gzSize": 1896925
+   },
+   "vocab": {
+    "name": "tm/encs/vocab.encs.spm",
+    "size": 815154,
+    "expectedSha256Hash": "ee4b8ce15c8e1237c5f7a2d04741341beb0a5d5c09820f7ec08f13ee2b212755",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/encs-vocab.encs.spm.gz",
+    "gzSha256": "842c1396415257eb864d1ce4722eece82f024a23ecdc4e1be5defcdf6b6d2c0e",
+    "gzSize": 412691
+   },
+   "arch": "base-memory"
+  },
+  "enda": {
+   "model": {
+    "name": "tm/enda/model.enda.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "0157ed1162dd5a7a0fc6a3cc86014ec21cb47a8febf77164df24d8921270bb29",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enda-model.enda.intgemm.alphas.bin.gz",
+    "gzSha256": "5afaea5545cfc759ad1d2c320d17606e95efcfb0c6e4d9019903ee4c00b8091f",
+    "gzSize": 12723889
+   },
+   "lex": {
+    "name": "tm/enda/lex.50.50.enda.s2t.bin",
+    "size": 3864788,
+    "expectedSha256Hash": "d183786cae59a5df06d5b00c58e3ec2a5791d302240a65540fc6a1da2b66eada",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enda-lex.50.50.enda.s2t.bin.gz",
+    "gzSha256": "c3d79a2ba450f92ec7cb4f38a39d7b3e157417f6fb60d060fa6f3f2c05d31de9",
+    "gzSize": 1582768
+   },
+   "vocab": {
+    "name": "tm/enda/vocab.enda.spm",
+    "size": 795349,
+    "expectedSha256Hash": "b06349522bf053e4a6f01efc4d1450e4fe35717a938a82831988c087229c9619",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enda-vocab.enda.spm.gz",
+    "gzSha256": "2d9ff33c0adfc4a137ba0cc51f64e7886ae92dbd53fd718cce30fb6ec9aa33c2",
+    "gzSize": 398818
+   },
+   "arch": "tiny"
+  },
+  "ende": {
+   "model": {
+    "name": "tm/ende/model.ende.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "8df29d9494d19f47fd5d97c6a73474c6f657e9f81c1a607c431d02befdf3810f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ende-model.ende.intgemm.alphas.bin.gz",
+    "gzSha256": "e3a74458faba3ab2752ed8355c5e3979f13395279c8fc1bd3f54a3c2316e4975",
+    "gzSize": 22992073
+   },
+   "lex": {
+    "name": "tm/ende/lex.50.50.ende.s2t.bin",
+    "size": 4347672,
+    "expectedSha256Hash": "7ed39f1cffbd68a27ddf05bbfe068de2060f1d7e69f1a20e27ae923551dd7393",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ende-lex.50.50.ende.s2t.bin.gz",
+    "gzSha256": "0370d79cda6fed5dfa8f9b2a0009459bd2766893825bb5b8b5114169d18da6c4",
+    "gzSize": 2314750
+   },
+   "vocab": {
+    "name": "tm/ende/vocab.ende.spm",
+    "size": 810073,
+    "expectedSha256Hash": "69f730becafa48e3bb2c244eab66456877c08959a02f2bd5519b5a3088b62f9c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ende-vocab.ende.spm.gz",
+    "gzSha256": "3b2ddbfac73f994f151a8994447d6b3d41ab0d3435da56f79c233f34d03e45c2",
+    "gzSize": 413879
+   },
+   "arch": "base-memory"
+  },
+  "enel": {
+   "model": {
+    "name": "tm/enel/model.enel.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "724b358d399c6b23444de36d76e9e2630c7024c29d9e617323b820a11631535a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enel-model.enel.intgemm.alphas.bin.gz",
+    "gzSha256": "cfe3af93ed24be241638ff246b716855bfcb7273b7a57c4fb6ac73bbe660479a",
+    "gzSize": 12808027
+   },
+   "lex": {
+    "name": "tm/enel/lex.50.50.enel.s2t.bin",
+    "size": 2856724,
+    "expectedSha256Hash": "c2acd9241eb8a1e5b13a43efa5723628839d6e3b3dc7b93e2f20990a6ab81e24",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enel-lex.50.50.enel.s2t.bin.gz",
+    "gzSha256": "e03309c345e05bf23956a9e3d637d65cea1e75f323dbcb958c51cfb58397306a",
+    "gzSize": 1352643
+   },
+   "vocab": {
+    "name": "tm/enel/vocab.enel.spm",
+    "size": 896168,
+    "expectedSha256Hash": "0ffc5569d7f400f03539c5fc3e28ff35f1d0381eba0ec866c44aef0c26f3ce5e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enel-vocab.enel.spm.gz",
+    "gzSha256": "bfbab13d4ff67e08e98e9203ab0d7efd02fa143614b3244da1902baf47793b26",
+    "gzSize": 419275
+   },
+   "arch": "tiny"
+  },
+  "enes": {
+   "model": {
+    "name": "translate/enes/model.enes.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "3b1c399511c01c84c36fae5c0524df44096288efdc8236e182b5c97d7ad2244c"
+   },
+   "lex": {
+    "name": "translate/enes/lex.50.50.enes.s2t.bin",
+    "size": 4198436,
+    "expectedSha256Hash": "7d51237c0a07027dcd61643cfbbb0f8c48597d19907ef53d2cae9d6bec2cf25c"
+   },
+   "vocab": {
+    "name": "translate/enes/vocab.enes.spm",
+    "size": 816054,
+    "expectedSha256Hash": "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad"
+   },
+   "arch": "base-memory"
+  },
+  "enet": {
+   "model": {
+    "name": "tm/enet/model.enet.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "36bdc87f8d500861a5d286ebd3ea58df530da87e31b8a233f5e9c46c300c281d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enet-model.enet.intgemm.alphas.bin.gz",
+    "gzSha256": "f65765a60a5ad5e0db457ee7aca053bd50fc5653b3d1edf3e3d11282db026580",
+    "gzSize": 22951751
+   },
+   "lex": {
+    "name": "tm/enet/lex.50.50.enet.s2t.bin",
+    "size": 3488368,
+    "expectedSha256Hash": "259c60582f49449c226a6e5a369481c68322013f367e459e54c595686c05d4d8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enet-lex.50.50.enet.s2t.bin.gz",
+    "gzSha256": "9b1fd077aa1b6f77193caef680dfbfb21a783750d6bc94903c0ae9e83bc8d683",
+    "gzSize": 1865410
+   },
+   "vocab": {
+    "name": "tm/enet/vocab.enet.spm",
+    "size": 817574,
+    "expectedSha256Hash": "89a3deea4ae7d674fb46a4dae39135dd4dfaac9786f2868d0b5bc5c0aca2ef83",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enet-vocab.enet.spm.gz",
+    "gzSha256": "4fb13bc455726ffb3434a68bd210a83231198c9a62a059debf804821428044c4",
+    "gzSize": 414262
+   },
+   "arch": "base-memory"
+  },
+  "eneu": {
+   "model": {
+    "name": "tm/eneu/model.eneu.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "f28d03817b718806c9262e3d76960efb8cbd04d0721307c8e23edcae9364150a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/eneu-model.eneu.intgemm.alphas.bin.gz",
+    "gzSha256": "bb541caf59ff3abd99ccd6270640b47f07831b1615355033cb94d841b5ea0a26",
+    "gzSize": 23068167
+   },
+   "lex": {
+    "name": "tm/eneu/lex.50.50.eneu.s2t.bin",
+    "size": 3149580,
+    "expectedSha256Hash": "a6a856a89acc6bbf970b6c5e51fe705bee6fe2b8007a3c31ae54ca2c6fd69aad",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/eneu-lex.50.50.eneu.s2t.bin.gz",
+    "gzSha256": "801983dc96c65194ca5f4b4091b6b94a995695b274eb7712f9dc60676f1e59aa",
+    "gzSize": 1638880
+   },
+   "vocab": {
+    "name": "tm/eneu/vocab.eneu.spm",
+    "size": 820820,
+    "expectedSha256Hash": "d0cbd7a04e20c3a45bcf29260967db26a97c4787c03a9d867df0465bc104cec2",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/eneu-vocab.eneu.spm.gz",
+    "gzSha256": "ff4a327aeae0d1fac1b2a331980e9e518b8e0778ce62eb557fc6d997101321be",
+    "gzSize": 409774
+   },
+   "arch": "base-memory"
+  },
+  "enfa": {
+   "model": {
+    "name": "tm/enfa/model.enfa.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "456ad3952bcc59d208c76baba4dcef340ee4239416bd760d6fec27f9a16228f8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfa-model.enfa.intgemm.alphas.bin.gz",
+    "gzSha256": "9200d122bb62c7935f9c31a2d84c5503d22c0905d4f9e965743099b7c3748c8b",
+    "gzSize": 13058508
+   },
+   "lex": {
+    "name": "tm/enfa/lex.50.50.enfa.s2t.bin",
+    "size": 3631332,
+    "expectedSha256Hash": "8542e7fb2bfa3a11b89f8392b8adb0dbbf863cd34569488b7c4535a91c3ae6b4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfa-lex.50.50.enfa.s2t.bin.gz",
+    "gzSha256": "a5fc8b6d661f493767954c138c40b336e10aa8d2a1957ecb330face9e2fd36d2",
+    "gzSize": 1728367
+   },
+   "vocab": {
+    "name": "tm/enfa/vocab.enfa.spm",
+    "size": 843133,
+    "expectedSha256Hash": "6435d3d9d766159fe192ab90892540b438ad7adb7ab4ea4049f68d0b4cdea3bd",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfa-vocab.enfa.spm.gz",
+    "gzSha256": "9a9961f08f3c015e8b0963d6537d931e0d3829736b9ab9766fcfaabf4f32cab4",
+    "gzSize": 416223
+   },
+   "arch": "tiny"
+  },
+  "enfi": {
+   "model": {
+    "name": "tm/enfi/model.enfi.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "88b0caa4cc6980d632801cb2b1950748f1dc43ad2ac83678917ad86c720b5cdd",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfi-model.enfi.intgemm.alphas.bin.gz",
+    "gzSha256": "e75f0b5e86b03273ac1cca68184544913a0ff6483d6f9a01defd19bf973e49cf",
+    "gzSize": 22580027
+   },
+   "lex": {
+    "name": "tm/enfi/lex.50.50.enfi.s2t.bin",
+    "size": 3490092,
+    "expectedSha256Hash": "26e95a87f87e4b0fa9a35524cf9fea691204504453877ba4ac81ccc66af1488c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfi-lex.50.50.enfi.s2t.bin.gz",
+    "gzSha256": "c6b670273bdac5e96c78a2dd50c70a3b93bde60af6ead06ffb9f852c9e44c023",
+    "gzSize": 1875557
+   },
+   "vocab": {
+    "name": "tm/enfi/vocab.enfi.spm",
+    "size": 818770,
+    "expectedSha256Hash": "6a866911427f2916609ae89c7f2f04a78de3fdd8aa183039ecba986635d4f246",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfi-vocab.enfi.spm.gz",
+    "gzSha256": "607524d7b6b8460d823c6b0e90a6593be682bc334a6f9c2c0f0d3767be66bdf9",
+    "gzSize": 414280
+   },
+   "arch": "base-memory"
+  },
+  "enfr": {
+   "model": {
+    "name": "tm/enfr/model.enfr.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "6322e296d4fecfe395a8d5723da4ec37ecbe6d7613bb1dfcf4b28e2a47498b68",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfr-model.enfr.intgemm.alphas.bin.gz",
+    "gzSha256": "22cdaf3dc9a1da6e5818b5576737182467f3cd97e6fd6f94e4273eb7b56d1e3f",
+    "gzSize": 23045432
+   },
+   "lex": {
+    "name": "tm/enfr/lex.50.50.enfr.s2t.bin",
+    "size": 4372936,
+    "expectedSha256Hash": "2585ed98d3af0bc949865aedeb390493d591f56870814376e73e4144c41ed059",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfr-lex.50.50.enfr.s2t.bin.gz",
+    "gzSha256": "055987f0b585b61c4914fb4469e2392fda0b25d3f7784275974f920e7b631997",
+    "gzSize": 2297334
+   },
+   "vocab": {
+    "name": "tm/enfr/vocab.enfr.spm",
+    "size": 814404,
+    "expectedSha256Hash": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enfr-vocab.enfr.spm.gz",
+    "gzSha256": "5dcadaad8191fb4eb7677bce07098a20221dec95976a4db796f3a17cc82b4541",
+    "gzSize": 409706
+   },
+   "arch": "base-memory"
+  },
+  "engl": {
+   "model": {
+    "name": "tm/engl/model.engl.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "bec08e5408932c3813ccfb565ab7003d334dd6ca148c9d2bd074e17b8c0be1b1",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/engl-model.engl.intgemm.alphas.bin.gz",
+    "gzSha256": "a1c5bb32756e0165ac3cb9cd5d68eabb08db5d649d532e38be0728729bbb33ef",
+    "gzSize": 23427851
+   },
+   "lex": {
+    "name": "tm/engl/lex.50.50.engl.s2t.bin",
+    "size": 3007680,
+    "expectedSha256Hash": "28621d3797a945ca0112c872640686586e77957b5421b0ef95886806b09d8874",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/engl-lex.50.50.engl.s2t.bin.gz",
+    "gzSha256": "3df735baa7c32d22d2e8d42f7279fbcc059e384f5c60be6f641dd621a5ea756d",
+    "gzSize": 1598079
+   },
+   "vocab": {
+    "name": "tm/engl/vocab.engl.spm",
+    "size": 827026,
+    "expectedSha256Hash": "da044600f961c4c977e747cc9fb8afd4c05829629033d344a575a93807ea1cba",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/engl-vocab.engl.spm.gz",
+    "gzSha256": "160e04cc1f2b165d7f17b27027c74d144660589b155f17832ad754657cd8587e",
+    "gzSize": 410563
+   },
+   "arch": "base-memory"
+  },
+  "engu": {
+   "model": {
+    "name": "tm/engu/model.engu.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "0f2c8bc7f13ecb9b89459e8fd9af6d8736e0f6b1c8f8a80f747fcdc030d0a588",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/engu-model.engu.intgemm.alphas.bin.gz",
+    "gzSha256": "66003a2deb5b2bdf65748c344dbbb94d73b8f225aea3a66caab17b41c5e0ad2e",
+    "gzSize": 12657911
+   },
+   "lex": {
+    "name": "tm/engu/lex.50.50.engu.s2t.bin",
+    "size": 3179500,
+    "expectedSha256Hash": "5699d5f0f6265766c57e8e860596091d16a7ea68e9e181a3310b8b52d79f8b5e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/engu-lex.50.50.engu.s2t.bin.gz",
+    "gzSha256": "2ab0f92654a4314fc64ad52cfec32aaa1d187e969d209990fcac41c96a5073ae",
+    "gzSize": 1529098
+   },
+   "vocab": {
+    "name": "tm/engu/vocab.engu.spm",
+    "size": 965095,
+    "expectedSha256Hash": "74ce11b041bfc527eedded78594498419c781c81a3fcb3384a3485af70cc2325",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/engu-vocab.engu.spm.gz",
+    "gzSha256": "9f79169080b255c5683d9ad6cc263724b09b215cc1010cd7b9a2f5de2dcd5748",
+    "gzSize": 434881
+   },
+   "arch": "tiny"
+  },
+  "enhe": {
+   "model": {
+    "name": "tm/enhe/model.enhe.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "e37ac6e6f131704c85deb94a657aa20afbb44db2879f44aec9c33a34f4467587",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhe-model.enhe.intgemm.alphas.bin.gz",
+    "gzSha256": "61a2281fbef3dc440c9e9a8a3c064e34addf4a63fe584b1e523b7ee809b1870e",
+    "gzSize": 12979964
+   },
+   "lex": {
+    "name": "tm/enhe/lex.50.50.enhe.s2t.bin",
+    "size": 3066048,
+    "expectedSha256Hash": "8795f4c5e19b4a196c9ed394c275a28a09e5ddbbf47ae16faa4446bf2b8bc7d9",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhe-lex.50.50.enhe.s2t.bin.gz",
+    "gzSha256": "8dda768bc3a852547dd141e2945cdd9667eb2ffa3837bdb4a917f3f95481897c",
+    "gzSize": 1567190
+   },
+   "vocab": {
+    "name": "tm/enhe/vocab.enhe.spm",
+    "size": 845017,
+    "expectedSha256Hash": "672b334afa84011200fdaee02c2fc7810910c35ae9ea7619be073c851703ce9e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhe-vocab.enhe.spm.gz",
+    "gzSha256": "4eee1f6ed468177c2397976cfaddaa58a61966944a732579957cc27b480b7ab6",
+    "gzSize": 411686
+   },
+   "arch": "tiny"
+  },
+  "enhi": {
+   "model": {
+    "name": "tm/enhi/model.enhi.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "18682fa6aa1c1b2f78a6fcbcb354755094d623e65436ef7821720c5213e11a49",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhi-model.enhi.intgemm.alphas.bin.gz",
+    "gzSha256": "751032330fe04b9dd4e1245c4dcf8f58dd6836daa7ed3f3b93be52eb1fca9ba4",
+    "gzSize": 12736263
+   },
+   "lex": {
+    "name": "tm/enhi/lex.50.50.enhi.s2t.bin",
+    "size": 3504820,
+    "expectedSha256Hash": "b473f6fe41cdb7c1dbeeb714fc50314feab77b0af2b2da6f7830ee14492dd847",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhi-lex.50.50.enhi.s2t.bin.gz",
+    "gzSha256": "ce5f1dd9d4fb343cb6e0da91e4603e50b673b91ea22b50b959a0dc199d4e9dd9",
+    "gzSize": 1690062
+   },
+   "vocab": {
+    "name": "tm/enhi/vocab.enhi.spm",
+    "size": 925360,
+    "expectedSha256Hash": "8017cbf812bae400794c424699b89de90db06ac7a4ca67a420013a9f68b270c1",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhi-vocab.enhi.spm.gz",
+    "gzSha256": "bb3bf8252b14fa57100beb371824cf51a7281e833a3becec135721fe679ce076",
+    "gzSize": 430026
+   },
+   "arch": "tiny"
+  },
+  "enhr": {
+   "model": {
+    "name": "tm/enhr/model.enhr.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "2f34590dff70aec009d3c6e9bee7a4a18aa6a0a1978c7dc49c686eb454b77704",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhr-model.enhr.intgemm.alphas.bin.gz",
+    "gzSha256": "fc8c132323b62fa91d2413532444825e727e660bb466fd7fe403d1b391a1afdc",
+    "gzSize": 22758240
+   },
+   "lex": {
+    "name": "tm/enhr/lex.50.50.enhr.s2t.bin",
+    "size": 3232644,
+    "expectedSha256Hash": "70cf1afc8aeb6d7ed7dc269ccdd4e40e2d139a2b1106313c94210d32b14bc845",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhr-lex.50.50.enhr.s2t.bin.gz",
+    "gzSha256": "762e3a5f92e10219464e12bdb57bc613aeec61831fe620f614141f16dbc65cf7",
+    "gzSize": 1713561
+   },
+   "vocab": {
+    "name": "tm/enhr/vocab.enhr.spm",
+    "size": 820766,
+    "expectedSha256Hash": "6b86a23aac0ba7aae69218826600afe1c70b3e5830814d9428f7248d23e016f8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhr-vocab.enhr.spm.gz",
+    "gzSha256": "5f32baf8df8f3203b3e85aa4997fa93e561434f3c1daa85b952e474710617989",
+    "gzSize": 410897
+   },
+   "arch": "base-memory"
+  },
+  "enhu": {
+   "model": {
+    "name": "tm/enhu/model.enhu.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "0c42f56edca74b3f732a74c64553c47d0005b50cf095f43024601985fab5d461",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhu-model.enhu.intgemm.alphas.bin.gz",
+    "gzSha256": "3c0d834c5b4542b5af34c2fe97cab15bd13f41192b4b5f1269c43d8376f8d5d8",
+    "gzSize": 22889950
+   },
+   "lex": {
+    "name": "tm/enhu/lex.50.50.enhu.s2t.bin",
+    "size": 3419024,
+    "expectedSha256Hash": "b1c9763567bfa24082fee43a9c4cc05b8ceada949fa52f6686b11f70ce481238",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhu-lex.50.50.enhu.s2t.bin.gz",
+    "gzSha256": "b504786f6e25eb788272d07cdaa331f9ff7e15728d272c2420319b2b172cf0ef",
+    "gzSize": 1794658
+   },
+   "vocab": {
+    "name": "tm/enhu/vocab.enhu.spm",
+    "size": 832855,
+    "expectedSha256Hash": "8c3038afc15c5a3f7bb3c6fc4c4962907632b6f6d0ce7444974504bef19ef57b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enhu-vocab.enhu.spm.gz",
+    "gzSha256": "a3d762e07561ede58968703ed9dbcb0b281fbb1a58c99160dd2cb1fffa2feb04",
+    "gzSize": 421527
+   },
+   "arch": "base-memory"
+  },
+  "enid": {
+   "model": {
+    "name": "tm/enid/model.enid.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "f81f13eef703a4e0650ffc3138a0f4bab7b6c8bfd173ef1b7bda68d16b8bc7e8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enid-model.enid.intgemm.alphas.bin.gz",
+    "gzSha256": "08bf854041ee20e955c013f17d86ae562b29388304151071e176b579e78fb0be",
+    "gzSize": 12503257
+   },
+   "lex": {
+    "name": "tm/enid/lex.50.50.enid.s2t.bin",
+    "size": 3515428,
+    "expectedSha256Hash": "d37f72bcab6e7bc52fd223350f95521b5810bb2486a97275f86077988fced3f4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enid-lex.50.50.enid.s2t.bin.gz",
+    "gzSha256": "41853979c81022487542eceed4994078bd144c63fff84a421616f3cc8f3162c1",
+    "gzSize": 1734565
+   },
+   "vocab": {
+    "name": "tm/enid/vocab.enid.spm",
+    "size": 773211,
+    "expectedSha256Hash": "61bc7db24d3b6de638a02a280580a273fe0c942ecbe8a8204b2f81978211db22",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enid-vocab.enid.spm.gz",
+    "gzSha256": "49af04de6f0e3c21afcb274e7a6931c8f9efae38932e2671b692bf1b6f6d279b",
+    "gzSize": 379806
+   },
+   "arch": "tiny"
+  },
+  "enis": {
+   "model": {
+    "name": "tm/enis/model.enis.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "459626236a49158aa555facd23e5f594e2f8416f4ebad32e0548af94c5b1ae0c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enis-model.enis.intgemm.alphas.bin.gz",
+    "gzSha256": "2197e9070d9da37ad15cd9b71650006bc1703ef84b09e136d25dbda025a793df",
+    "gzSize": 22588003
+   },
+   "lex": {
+    "name": "tm/enis/lex.50.50.enis.s2t.bin",
+    "size": 3837564,
+    "expectedSha256Hash": "4927d2bed702141b4ddd8a5e7034b27fb17312fdb7e3cc5f455ccf2e2f6670e0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enis-lex.50.50.enis.s2t.bin.gz",
+    "gzSha256": "ac58e32149fde7fc848312ff4eb2b41679d08d2244ee329085d147bd776457e9",
+    "gzSize": 1977789
+   },
+   "vocab": {
+    "name": "tm/enis/vocab.enis.spm",
+    "size": 809991,
+    "expectedSha256Hash": "61b2ea10edbe4cc61e36c833cacc2f55778ed9ca860cd382729060634d4b0adb",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enis-vocab.enis.spm.gz",
+    "gzSha256": "38d5822b0b6de5198d28c0c60fd87b3957d2b02b1bc9882778e6cc04dc8a79db",
+    "gzSize": 413543
+   },
+   "arch": "base-memory"
+  },
+  "enit": {
+   "model": {
+    "name": "tm/enit/model.enit.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "248f47568788ecc351da7e5e07064d4153b4f71e011364ae2c931ffeec4d1cc2",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enit-model.enit.intgemm.alphas.bin.gz",
+    "gzSha256": "cfff470e9f29e27132723589a8bc985648f92773410e5f6fc43293d9e19f97f1",
+    "gzSize": 23892889
+   },
+   "lex": {
+    "name": "tm/enit/lex.50.50.enit.s2t.bin",
+    "size": 4133192,
+    "expectedSha256Hash": "8b21914804625b2777dae7fdb636eb78f02a3eb8b7bceaa50f29ac740961da93",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enit-lex.50.50.enit.s2t.bin.gz",
+    "gzSha256": "cd7ef06c0b872c15286a9796f105eb62693f14665490546ac70ce1c6c8f16d47",
+    "gzSize": 2209348
+   },
+   "vocab": {
+    "name": "tm/enit/vocab.enit.spm",
+    "size": 812724,
+    "expectedSha256Hash": "3ef0211d4ae6db21440892f180f2019fe2bfc110a330ffa9d2eca9665e4f2bc5",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enit-vocab.enit.spm.gz",
+    "gzSha256": "8f99a6f493bf7e1a03fbba19928d7dc7bf9a1b7938238467f3e80a58c0d50485",
+    "gzSize": 407598
+   },
+   "arch": "base-memory"
+  },
+  "enkn": {
+   "model": {
+    "name": "tm/enkn/model.enkn.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "17a5ddc86e24f62c04aa15272930275812b5c1674bec50a877528680d5834d2d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enkn-model.enkn.intgemm.alphas.bin.gz",
+    "gzSha256": "e7f684fea84a6a69522e77388fd09f015b513511ed36192f0493d0faf52380ad",
+    "gzSize": 13009213
+   },
+   "lex": {
+    "name": "tm/enkn/lex.50.50.enkn.s2t.bin",
+    "size": 2808304,
+    "expectedSha256Hash": "94b660f37c9c29a904b48498a7202846faaeef16f30668f356336c29cefc0f63",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enkn-lex.50.50.enkn.s2t.bin.gz",
+    "gzSha256": "3227fa0bba2fbec768b2648fec014bea5cb5384d85c0199afb36abe5281db658",
+    "gzSize": 1416160
+   },
+   "vocab": {
+    "name": "tm/enkn/vocab.enkn.spm",
+    "size": 1065180,
+    "expectedSha256Hash": "1d41f1f6b67a8c29fa3aabbc7758b766bdd9acdbeec7d1277ab60c8e492c8b7a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enkn-vocab.enkn.spm.gz",
+    "gzSha256": "2a501f3862d4e27269c457f82084a714a03f44b7e05ce92daef5dff0389f8860",
+    "gzSize": 450046
+   },
+   "arch": "tiny"
+  },
+  "enlt": {
+   "model": {
+    "name": "tm/enlt/model.enlt.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "d27c676d9d761c2abfffec83956e32b2923f3f745b56acdbd84c49d888cdc94e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enlt-model.enlt.intgemm.alphas.bin.gz",
+    "gzSha256": "5ad6f4e62d3ef8cc63310bcce79c69ea59c2c25bb7b966bcc269ca32dcacc004",
+    "gzSize": 22865642
+   },
+   "lex": {
+    "name": "tm/enlt/lex.50.50.enlt.s2t.bin",
+    "size": 3421640,
+    "expectedSha256Hash": "5972c834218c7beea241dc8fe77c2e577a8d8b4eb3d3dc286d10ad890c64d374",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enlt-lex.50.50.enlt.s2t.bin.gz",
+    "gzSha256": "50fac179bb99a9cabbe3dea1f7d23df50b8342cad4fe8fe4ba93ad31e36a867b",
+    "gzSize": 1769752
+   },
+   "vocab": {
+    "name": "tm/enlt/vocab.enlt.spm",
+    "size": 806827,
+    "expectedSha256Hash": "5d38fe70ff4a50368af756b715b69519c9ee064c27cbceeabc90d4e1a10f25a8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enlt-vocab.enlt.spm.gz",
+    "gzSha256": "a337b0ec21968a4dbdb147e755f9b34f59ae438192f7148da607dbae9c839b87",
+    "gzSize": 403356
+   },
+   "arch": "base-memory"
+  },
+  "enlv": {
+   "model": {
+    "name": "tm/enlv/model.enlv.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "715f9f444dffa0b39e71955c28bffd30afa4cc8300a192ec8fabb766cc5ba11d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enlv-model.enlv.intgemm.alphas.bin.gz",
+    "gzSha256": "559b5f51424888b10b1872e7348906e946ac702d62b1ef9872ecb49ea865537d",
+    "gzSize": 23727668
+   },
+   "lex": {
+    "name": "tm/enlv/lex.50.50.enlv.s2t.bin",
+    "size": 3359096,
+    "expectedSha256Hash": "d54b9bc278558444c5c25df5ae7339b73eee55cf79705f19fec672b6d55d959c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enlv-lex.50.50.enlv.s2t.bin.gz",
+    "gzSha256": "f5cdd08a781f95aaa8473c0286d4878a7935aedd591b4ce00abc2a30a5a0c5d9",
+    "gzSize": 1725879
+   },
+   "vocab": {
+    "name": "tm/enlv/vocab.enlv.spm",
+    "size": 816287,
+    "expectedSha256Hash": "63146b49ce46ba1283b6956e38efdd4899d1a409cad9d2b6a06cbd4e32ca0808",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enlv-vocab.enlv.spm.gz",
+    "gzSha256": "9a76e5785b64445762b1771ba9c15468e20794530e332880a25999362c7c7774",
+    "gzSize": 407540
+   },
+   "arch": "base-memory"
+  },
+  "enml": {
+   "model": {
+    "name": "tm/enml/model.enml.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "c461749c8315f6417104cf4df32e5063e86cb101203f9629512294c1c8ab5337",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enml-model.enml.intgemm.alphas.bin.gz",
+    "gzSha256": "276ea5a40a974ac039ff83e0594986a8110820602eedff616838e8914e2e6d91",
+    "gzSize": 12570038
+   },
+   "lex": {
+    "name": "tm/enml/lex.50.50.enml.s2t.bin",
+    "size": 2532960,
+    "expectedSha256Hash": "4a37286742244a130548b79823c9707bc0e56f373361e2cb56402f82e862c2b0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enml-lex.50.50.enml.s2t.bin.gz",
+    "gzSha256": "f8b294d0a490b8dfd60d300cc6688eef6fcb5f519f9b17ac05c137bb20bfc804",
+    "gzSize": 1275347
+   },
+   "vocab": {
+    "name": "tm/enml/vocab.enml.spm",
+    "size": 1109000,
+    "expectedSha256Hash": "8282614894087e4ffab325cbdb3aeeba35677f770ef8f253c189b392fe1f4d52",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enml-vocab.enml.spm.gz",
+    "gzSha256": "388cfec515765b48792a0be3fb383f9dc6aefbd646c1e09ec3440fc8ce18a6df",
+    "gzSize": 454768
+   },
+   "arch": "tiny"
+  },
+  "enmr": {
+   "model": {
+    "name": "tm/enmr/model.enmr.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "1520f77c2f1c703b6148e4452b376ac28aec1e63c467eedec8a986864827ce8c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enmr-model.enmr.intgemm.alphas.bin.gz",
+    "gzSha256": "abe49fc43de91f56acaa9a54ca12af46af54831536ceff05d44f1884646a0c14",
+    "gzSize": 22896929
+   },
+   "lex": {
+    "name": "tm/enmr/lex.50.50.enmr.s2t.bin",
+    "size": 2731352,
+    "expectedSha256Hash": "5f343589941c5445e9c27ee2d5329b6da65867590a4df79c09532aeef379bca9",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enmr-lex.50.50.enmr.s2t.bin.gz",
+    "gzSha256": "d82ee8a5263ea6ea6f381fe3b7dbb5c1b9824b4b913624d13d06f7ecba3b17f9",
+    "gzSize": 1401383
+   },
+   "vocab": {
+    "name": "tm/enmr/vocab.enmr.spm",
+    "size": 1009700,
+    "expectedSha256Hash": "f71f279069e19a9a9317fd4fcbdffa6b2c621ee6fcaa369a92046fb7fb572735",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enmr-vocab.enmr.spm.gz",
+    "gzSha256": "7b0177f027fb647137a9907b51584593a77679fdd6b3a8b296016e2f4b4b1615",
+    "gzSize": 443275
+   },
+   "arch": "base-memory"
+  },
+  "enms": {
+   "model": {
+    "name": "tm/enms/model.enms.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "3d6961462ffa711413d513624d7e6399b3560c2b0994daa73b0a45699e657af8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enms-model.enms.intgemm.alphas.bin.gz",
+    "gzSha256": "d067740465b320693c79d9ebe32b9de911a3340d0a0b2ff408a3e9126980af49",
+    "gzSize": 13039668
+   },
+   "lex": {
+    "name": "tm/enms/lex.50.50.enms.s2t.bin",
+    "size": 3936428,
+    "expectedSha256Hash": "be8fec4866c9ed2cf669adaea2e259c4c22f34838032eb0ee117c10fcb968c4c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enms-lex.50.50.enms.s2t.bin.gz",
+    "gzSha256": "af50b88c0072cc3762774f2d5021911cbf40e577cf2903e80824397e5abdffb1",
+    "gzSize": 2044118
+   },
+   "vocab": {
+    "name": "tm/enms/vocab.enms.spm",
+    "size": 802440,
+    "expectedSha256Hash": "c1f182330fb8c80778da36dd6e5bde59464db2390f623ea62817081cc759695a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enms-vocab.enms.spm.gz",
+    "gzSha256": "26c4054e6712e3ad44a4a28ebb4e91dcd0f9b41848997bbfaf90ba5aee3fc99c",
+    "gzSize": 404033
+   },
+   "arch": "tiny"
+  },
+  "ennb": {
+   "model": {
+    "name": "tm/ennb/model.ennb.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "78429eb7f544361061c9d9ec2f0872adf30b76e4c9ef3dbaab1210a0f2aa19b5",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ennb-model.ennb.intgemm.alphas.bin.gz",
+    "gzSha256": "c543860054818a8a5f6bf0fa782c9c538658b35bcb01bf0f56f7f880e25f6b7e",
+    "gzSize": 12713727
+   },
+   "lex": {
+    "name": "tm/ennb/lex.50.50.ennb.s2t.bin",
+    "size": 4234572,
+    "expectedSha256Hash": "0780a1659ef460864ba92da6d58ca6f9056fb8ec8be507c189aeb25ce23e429f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ennb-lex.50.50.ennb.s2t.bin.gz",
+    "gzSha256": "167cf6486244d0058495f7705ceda5635a2c58a605c4ad39357622080cf4e93d",
+    "gzSize": 2193397
+   },
+   "vocab": {
+    "name": "tm/ennb/vocab.ennb.spm",
+    "size": 802190,
+    "expectedSha256Hash": "cad75f2c3eccb9545b571ca32f235e6ffaae6d8a77bfa808cf8068948c421f10",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ennb-vocab.ennb.spm.gz",
+    "gzSha256": "76e2cc7654d8282a8dc5b139a78d047aa2e71563cf671bd15f4dfc9bfdf75dad",
+    "gzSize": 409037
+   },
+   "arch": "tiny"
+  },
+  "ennl": {
+   "model": {
+    "name": "tm/ennl/model.ennl.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "7e8402da61972dc2fdcf7147c7f1e12f7916a6d9349514ee7a731288357575a9",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ennl-model.ennl.intgemm.alphas.bin.gz",
+    "gzSha256": "a1ab24477ca1289e123e9a2817434f99b47b9b5e461ec65ad273f3dd394814a2",
+    "gzSize": 23386633
+   },
+   "lex": {
+    "name": "tm/ennl/lex.50.50.ennl.s2t.bin",
+    "size": 4030624,
+    "expectedSha256Hash": "bb4922718f8ca6d746ad090c0a88110a664dc050ee3f311bce33698b4e1679e9",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ennl-lex.50.50.ennl.s2t.bin.gz",
+    "gzSha256": "b95c612e69270142c352589b4082b936810ec02ab7842c2a573bab6441709d06",
+    "gzSize": 2155034
+   },
+   "vocab": {
+    "name": "tm/ennl/vocab.ennl.spm",
+    "size": 807708,
+    "expectedSha256Hash": "c09588ca5662b230ed65bd39a07f58d9f7dd21c3a19e4aeb1bff39bf3b297c56",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ennl-vocab.ennl.spm.gz",
+    "gzSha256": "0b12be4ccd0ee5182ad7e8ecd3254eece806ae183bece90fa625ceae7c851f80",
+    "gzSize": 410222
+   },
+   "arch": "base-memory"
+  },
+  "enno": {
+   "model": {
+    "name": "tm/enno/model.enno.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "78429eb7f544361061c9d9ec2f0872adf30b76e4c9ef3dbaab1210a0f2aa19b5",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enno-model.enno.intgemm.alphas.bin.gz",
+    "gzSha256": "c543860054818a8a5f6bf0fa782c9c538658b35bcb01bf0f56f7f880e25f6b7e",
+    "gzSize": 12713727
+   },
+   "lex": {
+    "name": "tm/enno/lex.50.50.enno.s2t.bin",
+    "size": 4234572,
+    "expectedSha256Hash": "0780a1659ef460864ba92da6d58ca6f9056fb8ec8be507c189aeb25ce23e429f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enno-lex.50.50.enno.s2t.bin.gz",
+    "gzSha256": "167cf6486244d0058495f7705ceda5635a2c58a605c4ad39357622080cf4e93d",
+    "gzSize": 2193397
+   },
+   "vocab": {
+    "name": "tm/enno/vocab.enno.spm",
+    "size": 802190,
+    "expectedSha256Hash": "cad75f2c3eccb9545b571ca32f235e6ffaae6d8a77bfa808cf8068948c421f10",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enno-vocab.enno.spm.gz",
+    "gzSha256": "76e2cc7654d8282a8dc5b139a78d047aa2e71563cf671bd15f4dfc9bfdf75dad",
+    "gzSize": 409037
+   },
+   "arch": "tiny"
+  },
+  "enpl": {
+   "model": {
+    "name": "tm/enpl/model.enpl.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "b0b59716bcc8f46b8dc6ab5c32a2732acaad42a5a6d9ae9b472526a1bb0d71d4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enpl-model.enpl.intgemm.alphas.bin.gz",
+    "gzSha256": "80b549e5f4d1d1db3f66f850c71683c9449a259e6eac2abe3b8f04f0781088ed",
+    "gzSize": 22577447
+   },
+   "lex": {
+    "name": "tm/enpl/lex.50.50.enpl.s2t.bin",
+    "size": 3540052,
+    "expectedSha256Hash": "d7d7b364673f633763c9f8f2e8ee9c7a184e92f4086e8b84abe870a2a8dbe5d5",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enpl-lex.50.50.enpl.s2t.bin.gz",
+    "gzSha256": "6e7cbf38d9298877d9631a33a7bd3608326ba169be9a0fe9c7b2ee0c6c7e6d59",
+    "gzSize": 1874327
+   },
+   "vocab": {
+    "name": "tm/enpl/vocab.enpl.spm",
+    "size": 821612,
+    "expectedSha256Hash": "2000f182efa8ce5f69bc3f9e574666b5bc2c0af684eedd32f69d15aa9021ea85",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enpl-vocab.enpl.spm.gz",
+    "gzSha256": "13b8f1dc8bf7a29d052008d78aa4429b1311f8fd0fcb63c5490fe1714b00606c",
+    "gzSize": 413194
+   },
+   "arch": "base-memory"
+  },
+  "enpt": {
+   "model": {
+    "name": "tm/enpt/model.enpt.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "07892fd2544ee79dcb643615d8f2debb9793fae16842e87c328e27a3dd26a770",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enpt-model.enpt.intgemm.alphas.bin.gz",
+    "gzSha256": "afb5ae08a2e40b622cd191584cca1df00721fea43de85cec74191fc180370f08",
+    "gzSize": 23340019
+   },
+   "lex": {
+    "name": "tm/enpt/lex.50.50.enpt.s2t.bin",
+    "size": 3970340,
+    "expectedSha256Hash": "ccb4c31c9e1899d77a200e71a86958e6ef6c8649627d0bbf3f873b57d9f236bd",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enpt-lex.50.50.enpt.s2t.bin.gz",
+    "gzSha256": "265cff4ca31d3fc95628181de98cf668868b44903d69680284dc456aa4191545",
+    "gzSize": 2117608
+   },
+   "vocab": {
+    "name": "tm/enpt/vocab.enpt.spm",
+    "size": 816726,
+    "expectedSha256Hash": "d9f46182823d5bbc84201252b2dfcac28f63e561f0ec827ed858f241864c9def",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enpt-vocab.enpt.spm.gz",
+    "gzSha256": "c2fbaf26f10563c77fa95cca465ad3666f61dd08bfaef5bb170abd582901f389",
+    "gzSize": 408686
+   },
+   "arch": "base-memory"
+  },
+  "enro": {
+   "model": {
+    "name": "tm/enro/model.enro.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "aa98c415e5beb1c5ee2f7d2508a3bbba949be223d7d9e5e1788ad0ae8598dda5",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enro-model.enro.intgemm.alphas.bin.gz",
+    "gzSha256": "3596ee3bc1461c96f28edf200f4235fdfd4e0cb8434fa86ad04762d4a10d7a66",
+    "gzSize": 12207487
+   },
+   "lex": {
+    "name": "tm/enro/lex.50.50.enro.s2t.bin",
+    "size": 3739880,
+    "expectedSha256Hash": "508bce64a8bc906a99043ad2f4855b4662e06f8827c1c6a75ab83181b4f17f81",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enro-lex.50.50.enro.s2t.bin.gz",
+    "gzSha256": "a64099f219a6e4eee89085283ace66e8f0171d43b168ba155dffc2fa4dcdc9b1",
+    "gzSize": 1846074
+   },
+   "vocab": {
+    "name": "tm/enro/vocab.enro.spm",
+    "size": 801522,
+    "expectedSha256Hash": "d89eedf6cbbcb30d7ed4b0b092189196ac2b010ec0c3ede33a6676b17ea1c95e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enro-vocab.enro.spm.gz",
+    "gzSha256": "61a75f040f035844ec5d54edf5f80831cd8ad58bfa539a7e707a7f6a5bd25c63",
+    "gzSize": 397137
+   },
+   "arch": "tiny"
+  },
+  "enru": {
+   "model": {
+    "name": "translate/enru/model.enru.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "184cb5cda528eeefc0f75f5d0035d787b71d74af135e3c5608d01ae02ecfb920"
+   },
+   "lex": {
+    "name": "translate/enru/lex.50.50.enru.s2t.bin",
+    "size": 2774540,
+    "expectedSha256Hash": "4d91839726b960e70b6d05c53d0cffd16262832b1c0e1ea99d66f412dcc6a239"
+   },
+   "vocab": {
+    "name": "translate/enru/vocab.enru.spm",
+    "size": 904455,
+    "expectedSha256Hash": "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258"
+   },
+   "arch": "base-memory"
+  },
+  "ensk": {
+   "model": {
+    "name": "tm/ensk/model.ensk.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "e33af359fd58c8958104b1b74b3ea302800ccba2f125c1629e09d7f9dd9a3804",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensk-model.ensk.intgemm.alphas.bin.gz",
+    "gzSha256": "71cec9a790bb24e673d47f41f2778491f5a84d00663fc739f94f50bcf0f49940",
+    "gzSize": 22902983
+   },
+   "lex": {
+    "name": "tm/ensk/lex.50.50.ensk.s2t.bin",
+    "size": 3356348,
+    "expectedSha256Hash": "f3d1aec4ee5246d6a6ee5dc7ed4c6b18f6071c7baca69bf1344aef675b95515d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensk-lex.50.50.ensk.s2t.bin.gz",
+    "gzSha256": "a772fa9a45d574bfedeeb6d92c7e7f8b0a8e765d5f7517cc62f8a847517a29b9",
+    "gzSize": 1708788
+   },
+   "vocab": {
+    "name": "tm/ensk/vocab.ensk.spm",
+    "size": 808888,
+    "expectedSha256Hash": "cfa6a9e601d74686b117f041eb1ad9de94c34219110b67367d570a9e27026a46",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensk-vocab.ensk.spm.gz",
+    "gzSha256": "8fe4f76b56a8fa4aa48c60433306f536d19805116e104fc8230b3681ee99a8ed",
+    "gzSize": 405652
+   },
+   "arch": "base-memory"
+  },
+  "ensl": {
+   "model": {
+    "name": "tm/ensl/model.ensl.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "a34fc5cc2f52733f64e37f8512cf1ddc4723c08a7a1a59d01fc2b6e641fc2280",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensl-model.ensl.intgemm.alphas.bin.gz",
+    "gzSha256": "851c720e75803a92dae757086345cf5a3cd25740cc9990d08c42b234533d7601",
+    "gzSize": 22669559
+   },
+   "lex": {
+    "name": "tm/ensl/lex.50.50.ensl.s2t.bin",
+    "size": 3428300,
+    "expectedSha256Hash": "2190798297bc12505f917189defcf451ab5bd2e815bc05df244dc291dc2ae63b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensl-lex.50.50.ensl.s2t.bin.gz",
+    "gzSha256": "c7b803feb615b1442e1caf4c3a4d34fd7660dc31ac1088146ad410e338a5391a",
+    "gzSize": 1741316
+   },
+   "vocab": {
+    "name": "tm/ensl/vocab.ensl.spm",
+    "size": 803212,
+    "expectedSha256Hash": "7cd295383c46824c05a05db76b543d3595f2516537dd22b77190a45c8919224d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensl-vocab.ensl.spm.gz",
+    "gzSha256": "07d9137c7e54457325d6b5220382b5f184d34903fa99cabc10f7b98869220124",
+    "gzSize": 398763
+   },
+   "arch": "base-memory"
+  },
+  "ensq": {
+   "model": {
+    "name": "tm/ensq/model.ensq.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "8a90d17ab2798509e639e544caa1d577f7cf87c31b9ab7e53890c8d1d59b6eee",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensq-model.ensq.intgemm.alphas.bin.gz",
+    "gzSha256": "d4e05ecf916e215e0d94e411217100ddfe61a1ea8057d47b5aa6e0296fa32f19",
+    "gzSize": 13366206
+   },
+   "lex": {
+    "name": "tm/ensq/lex.50.50.ensq.s2t.bin",
+    "size": 3303648,
+    "expectedSha256Hash": "c901d1f5910315e0791720fa6f1275d79565e59d85013cf66b2f98cd9ba58ce1",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensq-lex.50.50.ensq.s2t.bin.gz",
+    "gzSha256": "5574cfe5535581928b3bd7a84a064ae99e454662a28c8b25552de2aed2c8b685",
+    "gzSize": 1599959
+   },
+   "vocab": {
+    "name": "tm/ensq/vocab.ensq.spm",
+    "size": 820048,
+    "expectedSha256Hash": "f27814dffca6102255ed7a338f2a83c16905a07e09444016187c768aaf9ac7b6",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensq-vocab.ensq.spm.gz",
+    "gzSha256": "ad4bf4db75d99c491f6ab972deec4e9af3777b1721666c55f71bb01c7d92025d",
+    "gzSize": 410650
+   },
+   "arch": "tiny"
+  },
+  "ensr": {
+   "model": {
+    "name": "tm/ensr/model.ensr.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "d26e1c5a01f917c38ccda17d1bf116024ac4d988105e1bbf70bc5e8f9191c57a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensr-model.ensr.intgemm.alphas.bin.gz",
+    "gzSha256": "ba59dc385a47f64260a19509e3710d32170abab0f2b89cfa5b74f5a6243ffc4c",
+    "gzSize": 23014587
+   },
+   "lex": {
+    "name": "tm/ensr/lex.50.50.ensr.s2t.bin",
+    "size": 2542096,
+    "expectedSha256Hash": "b2ae22b4d7bc4295d25b8a55559ebbdbd8f728bc8de5c3d6f110bd44ce7d8962",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensr-lex.50.50.ensr.s2t.bin.gz",
+    "gzSha256": "70f341b44df4810a74610acc8da8e2ccfb952ae429ce30bcc3eb1cfc88c6f44a",
+    "gzSize": 1289317
+   },
+   "vocab": {
+    "name": "tm/ensr/vocab.ensr.spm",
+    "size": 922599,
+    "expectedSha256Hash": "7f54ba1554b7b1a89299a0ec5950535432f062b50a5f8c9bcd664a2444fa882a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensr-vocab.ensr.spm.gz",
+    "gzSha256": "b4b18fbaea393097804f1bd2ea068a43700a5500569ec3499a27a98cd2aac328",
+    "gzSize": 433623
+   },
+   "arch": "base-memory"
+  },
+  "ensv": {
+   "model": {
+    "name": "tm/ensv/model.ensv.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "65ea0db8e658435846f297384face62dbf1804cfc92de8388b0e368e6ecc25a7",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensv-model.ensv.intgemm.alphas.bin.gz",
+    "gzSha256": "f2fee438e0770428c06a4fa1e938175bf7c37f3a288313c317853b646437eb81",
+    "gzSize": 12775086
+   },
+   "lex": {
+    "name": "tm/ensv/lex.50.50.ensv.s2t.bin",
+    "size": 3948180,
+    "expectedSha256Hash": "5761c39887a0e0cd3dd38d22cadc31cecd2a43b0514c4bba96b426736e7fd72d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensv-lex.50.50.ensv.s2t.bin.gz",
+    "gzSha256": "0480c83e15f1d2dcee68873eee5fb66c2912884ab2757ff201e6b6ab9be38ed7",
+    "gzSize": 1921270
+   },
+   "vocab": {
+    "name": "tm/ensv/vocab.ensv.spm",
+    "size": 793868,
+    "expectedSha256Hash": "ff7e366ff4228107e58d76ca348e7dea2eb325452363d68e0047e97fb483e40e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ensv-vocab.ensv.spm.gz",
+    "gzSha256": "534e7f952f6bb97903301332836bab5d76cbc965592a9f1af77ace05e84e2edf",
+    "gzSize": 398384
+   },
+   "arch": "tiny"
+  },
+  "enta": {
+   "model": {
+    "name": "tm/enta/model.enta.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "83266ea604611756d1c3c358d7bed1fdf79a646c1f701b42c1db501c237c0f3b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enta-model.enta.intgemm.alphas.bin.gz",
+    "gzSha256": "ea49da91490cd9b9a8fa11e9a15997d0f8fafefd4b35d9fa5123028becbc6bbb",
+    "gzSize": 23206004
+   },
+   "lex": {
+    "name": "tm/enta/lex.50.50.enta.s2t.bin",
+    "size": 2746824,
+    "expectedSha256Hash": "3a40b2175a114f3ca0ee5501c12e9636ef46f282304b041001f282baf4a5bc6f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enta-lex.50.50.enta.s2t.bin.gz",
+    "gzSha256": "49cef4534549e65f20eb34685f619d235d1e081856eb98f7e4e7f72ad04dae7c",
+    "gzSize": 1434399
+   },
+   "vocab": {
+    "name": "tm/enta/vocab.enta.spm",
+    "size": 1097357,
+    "expectedSha256Hash": "c4fd3cbcec4e7c8a80b7c0656092fb482b9f266b1e8c6cb171f81af394f0f899",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enta-vocab.enta.spm.gz",
+    "gzSha256": "f298bd508aea203450897907cafe1238c5e917721864f361ae7038adafff57af",
+    "gzSize": 449763
+   },
+   "arch": "base-memory"
+  },
+  "ente": {
+   "model": {
+    "name": "tm/ente/model.ente.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "a3fee2fcd39df975da28666c536adff60147dce59062fca6097bb42fb2a52500",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ente-model.ente.intgemm.alphas.bin.gz",
+    "gzSha256": "975698af4c7810bdac720590fa6c1fc9dee57c6b68c7bca535314e8bb5d96754",
+    "gzSize": 12590862
+   },
+   "lex": {
+    "name": "tm/ente/lex.50.50.ente.s2t.bin",
+    "size": 2832156,
+    "expectedSha256Hash": "ea44d146f6b4614586654d91d7b677ee617e2367be2eccd72e81aa0fa359b92c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ente-lex.50.50.ente.s2t.bin.gz",
+    "gzSha256": "63eea185036a52cd43b70537ac3526a93dd8d04c7904daeffcf4a00d60f2ed6e",
+    "gzSize": 1434105
+   },
+   "vocab": {
+    "name": "tm/ente/vocab.ente.spm",
+    "size": 1056424,
+    "expectedSha256Hash": "41d0828d103a07e0608c604102ba4418fcb06e82b3742c1abc6d3ec343673e93",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ente-vocab.ente.spm.gz",
+    "gzSha256": "1048434654e9a22eb960ad738650ecd2b989a5699bb7621f2a275698642c480d",
+    "gzSize": 448838
+   },
+   "arch": "tiny"
+  },
+  "enth": {
+   "model": {
+    "name": "tm/enth/model.enth.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "80e326097655fca75f841130da3338a849aa245374e1616448bcf37b9523a05a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enth-model.enth.intgemm.alphas.bin.gz",
+    "gzSha256": "8e736bcca5844f977ee1ee653167e17bbc73d94e50bad18108335dba0b8b9837",
+    "gzSize": 22976729
+   },
+   "lex": {
+    "name": "tm/enth/lex.50.50.enth.s2t.bin",
+    "size": 3016612,
+    "expectedSha256Hash": "6961ce07f38e6c113a70855706aa7cad4cc828f986d1751c33f14699f885a2e8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enth-lex.50.50.enth.s2t.bin.gz",
+    "gzSha256": "ae7b432685ed724d9f663e0b5b8fe834982597c679fb6f5afb2045d60cbd1d19",
+    "gzSize": 1601933
+   },
+   "vocab": {
+    "name": "tm/enth/vocab.enth.spm",
+    "size": 993517,
+    "expectedSha256Hash": "5deff7093d558768f8c22406449202e27595f023cc383a2b66beed240ed46443",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enth-vocab.enth.spm.gz",
+    "gzSha256": "afa8d8be186df4c9b4acb684d9473e2dfd9f33e4f12b862fcef8cec34d323ecd",
+    "gzSize": 450379
+   },
+   "arch": "base-memory"
+  },
+  "entl": {
+   "model": {
+    "name": "tm/entl/model.entl.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "33b71965ab9c9c533c63444551c9483e811dd540e75e4cfe21d062a83a60b72f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/entl-model.entl.intgemm.alphas.bin.gz",
+    "gzSha256": "b04d64df4bcc1eef3c8a697052a0e4542cbce1c56192e6a6d044b4766b787786",
+    "gzSize": 23500661
+   },
+   "lex": {
+    "name": "tm/entl/lex.50.50.entl.s2t.bin",
+    "size": 2782328,
+    "expectedSha256Hash": "6e129305669e4b79ac6fed8f9f4bea3b7f1372440bc26670d94b40a4f3398164",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/entl-lex.50.50.entl.s2t.bin.gz",
+    "gzSha256": "51e74c9c75fc915dafad998f4fe41a5607c1c37237f58178056b90a46d178748",
+    "gzSize": 1412886
+   },
+   "vocab": {
+    "name": "tm/entl/vocab.entl.spm",
+    "size": 812108,
+    "expectedSha256Hash": "bc9fe1743f2ef0b91c71506c47b0344ef9d3ce6047becfbced81c6c6dbb6109b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/entl-vocab.entl.spm.gz",
+    "gzSha256": "8744f8a824935e4d5703ced3582180737ee52088da8be8d94ce321f0fea02627",
+    "gzSize": 408817
+   },
+   "arch": "base-memory"
+  },
+  "entr": {
+   "model": {
+    "name": "tm/entr/model.entr.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "ea3cd4ee09de190df265c78d84260e277a9a8a3ddff05eb55d72afe7fc0fdbf4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/entr-model.entr.intgemm.alphas.bin.gz",
+    "gzSha256": "52d10136b1a4804879989aa9ee146e83ced75aa0ce2d371b4e582473ed6b9020",
+    "gzSize": 13159314
+   },
+   "lex": {
+    "name": "tm/entr/lex.50.50.entr.s2t.bin",
+    "size": 3261300,
+    "expectedSha256Hash": "3aba0be842bd4c192659c781e6fdce8eb9b2b1fff29a40d22f75da369d59f46f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/entr-lex.50.50.entr.s2t.bin.gz",
+    "gzSha256": "cf74d4edec0b51affd30a43e6bd2c2274bf4ce7fd54c24fd293db2c5c4bf043d",
+    "gzSize": 1546258
+   },
+   "vocab": {
+    "name": "tm/entr/vocab.entr.spm",
+    "size": 798793,
+    "expectedSha256Hash": "a220363d60391f7ce3df8ec9785424dbc00c24d5786d1a4308cf8ca3ed3385c2",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/entr-vocab.entr.spm.gz",
+    "gzSha256": "01e55973e65a34c5efbdce3968857d4e53998b4bef131c5125a19f8e44d8f87c",
+    "gzSize": 395473
+   },
+   "arch": "tiny"
+  },
+  "enug": {
+   "model": {
+    "name": "tm/enug/model.enug.intgemm.alphas.bin",
+    "size": 31561635,
+    "expectedSha256Hash": "0fe41f8efab57c8f763d82af523f0219f5e4b90d559abccb4bf0c51d6af16660",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enug-model.enug.intgemm.alphas.bin.gz",
+    "gzSha256": "383d92e0d75e809d34b7f660fbfe0244274a50170c173750acba28c3ac50087e",
+    "gzSize": 24223157
+   },
+   "lex": {
+    "name": "tm/enug/lex.50.50.enug.s2t.bin",
+    "size": 2044456,
+    "expectedSha256Hash": "adae8854b9d17cb4c2b72ec8a6a67e44a3d800497b5bb360376d07c74f88688f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enug-lex.50.50.enug.s2t.bin.gz",
+    "gzSha256": "565a6a52a99efc2567fe5f59bacf6c89fc60522a0ed47965eab22c73ec4fb9c9",
+    "gzSize": 990376
+   },
+   "vocab": {
+    "name": "tm/enug/vocab.enug.spm",
+    "size": 869060,
+    "expectedSha256Hash": "730c6534e78e36115aae8df060359b9c85db5c7c6c43279f3eb76c3fbdd7f80c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enug-vocab.enug.spm.gz",
+    "gzSha256": "a4b7e3d1b265393cc9b2cbe12681853c47f8336876417d225031a8be832e64ff",
+    "gzSize": 406290
+   },
+   "arch": "base-memory"
+  },
+  "enuk": {
+   "model": {
+    "name": "tm/enuk/model.enuk.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "ed8bb4a811e1c45a259e91052080d25e5c8b4e2df0e59cb1521c04a57855ef97",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enuk-model.enuk.intgemm.alphas.bin.gz",
+    "gzSha256": "a832a434ce97764c285dd9f7c193d0c283b80a61bf93fbafdcb8a6bd02273e12",
+    "gzSize": 22864374
+   },
+   "lex": {
+    "name": "tm/enuk/lex.50.50.enuk.s2t.bin",
+    "size": 3054364,
+    "expectedSha256Hash": "dbfd4f8dc95da9c575164f7fc95ef00a2fb5f7d9f51b656559f99eeebdb57c87",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enuk-lex.50.50.enuk.s2t.bin.gz",
+    "gzSha256": "0c368488f43c5165c341b5112a02e42a1fabcc7bd0103d56262da025a9b3196f",
+    "gzSize": 1564122
+   },
+   "vocab": {
+    "name": "tm/enuk/vocab.enuk.spm",
+    "size": 922077,
+    "expectedSha256Hash": "4dd6a91feff71e745395dcc0d52f885848ca0d843d5f70628ca51b3be1b70b45",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enuk-vocab.enuk.spm.gz",
+    "gzSha256": "3e8e291d2c09f9ef98bace26e8092269807bbdad69f367d9a11b5c7c2cc009bb",
+    "gzSize": 436850
+   },
+   "arch": "base-memory"
+  },
+  "enur": {
+   "model": {
+    "name": "tm/enur/model.enur.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "0c29a5776a42ccb68f7969f41e64c0cd7a16ff00a5bfed0ed2809039febc202e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enur-model.enur.intgemm.alphas.bin.gz",
+    "gzSha256": "6cfe125daa21fcb9b3b602152fd4961ef47e609a9272ef14b788c1be2bd4435d",
+    "gzSize": 22684591
+   },
+   "lex": {
+    "name": "tm/enur/lex.50.50.enur.s2t.bin",
+    "size": 3067772,
+    "expectedSha256Hash": "64fb95c1f2c782cc76227b5d3a09e08cb30fea7b14a27aad69b929ad25f24401",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enur-lex.50.50.enur.s2t.bin.gz",
+    "gzSha256": "5b41a291b3e8bf5ea216a99c2e47d583427b16f6a3d173fdc1a4ff4b6f46efc8",
+    "gzSize": 1498625
+   },
+   "vocab": {
+    "name": "tm/enur/vocab.enur.spm",
+    "size": 842549,
+    "expectedSha256Hash": "24be4dacbcb080e4dba5cd025fbb90113de346dcb49930520f49fed484ac2d1f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/enur-vocab.enur.spm.gz",
+    "gzSha256": "7d3a5e2f33c1e6959beadb7e31427046d13f588a7becbcb51f54bc1ea31862a1",
+    "gzSize": 417745
+   },
+   "arch": "base-memory"
+  },
+  "envi": {
+   "model": {
+    "name": "tm/envi/model.envi.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "04fa6044593a404c2aa02b3096f203880852df6f8f41e5eb966ed9f2b4366737",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/envi-model.envi.intgemm.alphas.bin.gz",
+    "gzSha256": "0c0c339e218ca55ee577e4f0f800ba5bd0ad57f76ac940978e95663cf36bbe4a",
+    "gzSize": 24244705
+   },
+   "lex": {
+    "name": "tm/envi/lex.50.50.envi.s2t.bin",
+    "size": 4597684,
+    "expectedSha256Hash": "18116817fcd3d24dcdfd97cb57e9e60472800dae3b8a007f6f36d61d645f699c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/envi-lex.50.50.envi.s2t.bin.gz",
+    "gzSha256": "12e8809c89d33dd1052c1619733d84fb7be9f49e5e72102e71fcf9f13c47737a",
+    "gzSize": 2246027
+   },
+   "vocab": {
+    "name": "tm/envi/vocab.envi.spm",
+    "size": 785200,
+    "expectedSha256Hash": "76daa9a49e393e50c865c889290e4dc36e9453e5e1ec9df7b9f3bc39ea782537",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/envi-vocab.envi.spm.gz",
+    "gzSha256": "497f3de63d59fd9f89bafc5e215e5cc8a308981f49a94de813c8fd0490885e25",
+    "gzSize": 400183
+   },
+   "arch": "base-memory"
+  },
+  "esen": {
+   "model": {
+    "name": "translate/esen/model.esen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "4aed7734152ae0045d1a69ae49c86cfda18f53c61f90e95e1d1de1c7c7c3b033"
+   },
+   "lex": {
+    "name": "translate/esen/lex.50.50.esen.s2t.bin",
+    "size": 4636248,
+    "expectedSha256Hash": "e2610211d3b9577d012638fe7e7e74ed7b4b708ce96b9e792e67c282a6492daa"
+   },
+   "vocab": {
+    "name": "translate/esen/vocab.esen.spm",
+    "size": 816054,
+    "expectedSha256Hash": "5ae254fa9b15aa182e70fd2a6186b1333c63a29a48043a9224c6aa4fcac058ad"
+   },
+   "arch": "base-memory"
+  },
+  "eten": {
+   "model": {
+    "name": "tm/eten/model.eten.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "df844b3a6df906b2e0682fb7765694f35b351854db00f964896d9c8c365fbff3",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/eten-model.eten.intgemm.alphas.bin.gz",
+    "gzSha256": "66d74dbc32b4ed8fe867fb466a7c4b8aaf7b13f66e4a8b7180b27b931fcb69b4",
+    "gzSize": 22785077
+   },
+   "lex": {
+    "name": "tm/eten/lex.50.50.eten.s2t.bin",
+    "size": 4625968,
+    "expectedSha256Hash": "ad9750f3b41cb5686e561608271a0dc935fc827bf43226e579a6f48a3f6b5f11",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/eten-lex.50.50.eten.s2t.bin.gz",
+    "gzSha256": "7e4df142ad4f27d18e3e7f38efb9f39ec1f8c110e6ef7633f6b284f00ecb1337",
+    "gzSize": 2321326
+   },
+   "vocab": {
+    "name": "tm/eten/vocab.eten.spm",
+    "size": 817574,
+    "expectedSha256Hash": "89a3deea4ae7d674fb46a4dae39135dd4dfaac9786f2868d0b5bc5c0aca2ef83",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/eten-vocab.eten.spm.gz",
+    "gzSha256": "ae1edb16d6c7c7b9591f128038a98c4555ea3dfb9c0abfd80ee3bb4caebf8cae",
+    "gzSize": 414262
+   },
+   "arch": "base-memory"
+  },
+  "euen": {
+   "model": {
+    "name": "tm/euen/model.euen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "f0a31e26b381d6340b069da4d505e11d18ac91e42f0189d37ed5fe6aa3685ed4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/euen-model.euen.intgemm.alphas.bin.gz",
+    "gzSha256": "8786171cbe14aa01689d1bf3c276ec1f4ad4072ef42aad9a4b40f5b22366c147",
+    "gzSize": 23241057
+   },
+   "lex": {
+    "name": "tm/euen/lex.50.50.euen.s2t.bin",
+    "size": 3738856,
+    "expectedSha256Hash": "4be647536631440bdf68c59d3de5720d8e87a482e0493ff41767488b4df1731d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/euen-lex.50.50.euen.s2t.bin.gz",
+    "gzSha256": "7db2a5118755783785d5d8c7abbd17fbb355dadd4133139ddf74a7c50dac6f4e",
+    "gzSize": 1896953
+   },
+   "vocab": {
+    "name": "tm/euen/vocab.euen.spm",
+    "size": 826064,
+    "expectedSha256Hash": "8f0cdff0c5bca8ed24d91c415f428d8b208f4991087723f38c1c28b59896de89",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/euen-vocab.euen.spm.gz",
+    "gzSha256": "374721d13320d60ba9087d75030d8aa18f94dcaf102ac94251ba9e520600277a",
+    "gzSize": 412669
+   },
+   "arch": "base-memory"
+  },
+  "faen": {
+   "model": {
+    "name": "tm/faen/model.faen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "aa326306c177e11129de5bfeba518abc499c0b6005492766748a9c9ea6f4c712",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/faen-model.faen.intgemm.alphas.bin.gz",
+    "gzSha256": "b72e5c310d36cc5f92f143f44bd3d5ce645c1ba71668ec016f4a947e39880a2b",
+    "gzSize": 13071390
+   },
+   "lex": {
+    "name": "tm/faen/lex.50.50.faen.s2t.bin",
+    "size": 3896420,
+    "expectedSha256Hash": "4828cb060bd4375f8aabb85fed39c18aca52b738838394546f2ddbf707a6f28e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/faen-lex.50.50.faen.s2t.bin.gz",
+    "gzSha256": "3ff28e45fbe6ef1742d65f525fda0c0be2255cb04cffdcfb0f9e1c21635dde90",
+    "gzSize": 1939291
+   },
+   "vocab": {
+    "name": "tm/faen/vocab.faen.spm",
+    "size": 843153,
+    "expectedSha256Hash": "bf36943053883d6c0fc98c2985f676a0a37042e796bad0e3df0a813d9d5393f4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/faen-vocab.faen.spm.gz",
+    "gzSha256": "23252b82bf5299f6e26925b0e40f0f3bf35d51c954e5d4402cc4072c62db6c24",
+    "gzSize": 416123
+   },
+   "arch": "tiny"
+  },
+  "fien": {
+   "model": {
+    "name": "tm/fien/model.fien.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "e3887341f18bcc7787d9b59eb1229b56eefce18d49b7ebf1e62c55d65a377321",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/fien-model.fien.intgemm.alphas.bin.gz",
+    "gzSha256": "76a66ef31861fa6d3abf55f960165cb6b3dbffad8fc6371e1965dd4ec33a7bf5",
+    "gzSize": 22935246
+   },
+   "lex": {
+    "name": "tm/fien/lex.50.50.fien.s2t.bin",
+    "size": 5195132,
+    "expectedSha256Hash": "8bad431e07b062ba47f363b76e4656cc743fd608316d8a4830a4315e44ac9abb",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/fien-lex.50.50.fien.s2t.bin.gz",
+    "gzSha256": "cfc9a2b2feeb41593e23291962bf274ba4d5400f395cbcfa1ed1c5b6eaa098a7",
+    "gzSize": 2580517
+   },
+   "vocab": {
+    "name": "tm/fien/vocab.fien.spm",
+    "size": 818770,
+    "expectedSha256Hash": "6a866911427f2916609ae89c7f2f04a78de3fdd8aa183039ecba986635d4f246",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/fien-vocab.fien.spm.gz",
+    "gzSha256": "520424fc428c6465d64a9d48c0d14cc7bc6565a172bf9edf9220f6c62219e479",
+    "gzSize": 414280
+   },
+   "arch": "base-memory"
+  },
+  "fren": {
+   "model": {
+    "name": "tm/fren/model.fren.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "15f997bc0d13808b0b0fbd0786e684a3c8a52adcd8071844b76123fdacbf2b90",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/fren-model.fren.intgemm.alphas.bin.gz",
+    "gzSha256": "06b1eeedd3944260d00a393d12ec7192490c5b7c930b97212faf4d5f5c90a2ee",
+    "gzSize": 23175075
+   },
+   "lex": {
+    "name": "tm/fren/lex.50.50.fren.s2t.bin",
+    "size": 4824120,
+    "expectedSha256Hash": "87c6752ea908f5f0347c10ac0cf7d80d9c2f4f20c81c90168f3e8230b56d4440",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/fren-lex.50.50.fren.s2t.bin.gz",
+    "gzSha256": "395aa7767220e1bcfc085f2b2787ff98005d0075e55451f1e0832885e3d9642a",
+    "gzSize": 2649934
+   },
+   "vocab": {
+    "name": "tm/fren/vocab.fren.spm",
+    "size": 814404,
+    "expectedSha256Hash": "783abf3abe075afdf8d85d233994bef2c3a064e935ab1bed946820aff6ac002a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/fren-vocab.fren.spm.gz",
+    "gzSha256": "8d15b219ffd32327b4cabf0d94a05a4fecb8923a4f386badbcbe5e86ede453a7",
+    "gzSize": 409706
+   },
+   "arch": "base-memory"
+  },
+  "glen": {
+   "model": {
+    "name": "tm/glen/model.glen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "7e8ea0279166c72b0b430327533c643a88f26e80e4a9f9f294244a84213f3e6d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/glen-model.glen.intgemm.alphas.bin.gz",
+    "gzSha256": "bb1816755766dbb88c6eb8668cdd4aab49f2734acc58645e898696e42bc93d87",
+    "gzSize": 23054964
+   },
+   "lex": {
+    "name": "tm/glen/lex.50.50.glen.s2t.bin",
+    "size": 4367596,
+    "expectedSha256Hash": "fea6d0e1ea5d5e8e5f7207e4572867fb8f8d8b3f5f983a33067a06b218ab287f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/glen-lex.50.50.glen.s2t.bin.gz",
+    "gzSha256": "ad9d0fd9d086347d4203c30a48b8d70454e5f47b208aeba71885b43b582f1546",
+    "gzSize": 2191952
+   },
+   "vocab": {
+    "name": "tm/glen/vocab.glen.spm",
+    "size": 827023,
+    "expectedSha256Hash": "5157bf2e08eeac7b98703bf50a14653eab84607bb707a00db81585f61c814a6c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/glen-vocab.glen.spm.gz",
+    "gzSha256": "62378ca0109bb10f85c0b2c4999dc947452bd500539bfc63f9d61a43b0a7dc8f",
+    "gzSize": 410400
+   },
+   "arch": "base-memory"
+  },
+  "guen": {
+   "model": {
+    "name": "tm/guen/model.guen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "7b16e4e64f2776c73d87db01922c091738566b6a6092a42488cbaee1385cb4ab",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/guen-model.guen.intgemm.alphas.bin.gz",
+    "gzSha256": "f78d8f7120b7e3092f83639f4b2600459ea016dabaed037f20e651d015ca070a",
+    "gzSize": 12917932
+   },
+   "lex": {
+    "name": "tm/guen/lex.50.50.guen.s2t.bin",
+    "size": 4197836,
+    "expectedSha256Hash": "af01dbec5a1555ddad7c4b19878ecda00e6f9d179ca76a40ab2413de6b081cb0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/guen-lex.50.50.guen.s2t.bin.gz",
+    "gzSha256": "30b6417f113a993a73fb9f6b58db94df23e2a2192fe0f70b3a422019ccf33d31",
+    "gzSize": 2028621
+   },
+   "vocab": {
+    "name": "tm/guen/vocab.guen.spm",
+    "size": 965143,
+    "expectedSha256Hash": "6ad2aa442cc04398bd06b4f03a1027939bbfbaac5f87b3d21f667406f4f62704",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/guen-vocab.guen.spm.gz",
+    "gzSha256": "3113b3e5e6d507555858fda228517d407ebabc39d5d7e6e1522f9aa8f083a598",
+    "gzSize": 435011
+   },
+   "arch": "tiny"
+  },
+  "heen": {
+   "model": {
+    "name": "tm/heen/model.heen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "7291cab3ec483b8cf524da96201fe947dca8c550132be21a06badeb946b5c079",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/heen-model.heen.intgemm.alphas.bin.gz",
+    "gzSha256": "42b8846343a6bda677c20846622bdb9087a84ab37b0b50d90f3e6135b622505f",
+    "gzSize": 12999905
+   },
+   "lex": {
+    "name": "tm/heen/lex.50.50.heen.s2t.bin",
+    "size": 4636028,
+    "expectedSha256Hash": "427c88732cb93b28d2a947cace79f62aabceb7d6f4438516e85994b14a73b68e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/heen-lex.50.50.heen.s2t.bin.gz",
+    "gzSha256": "49691f4355a870ad49137100d1559b2e3505b7c4419d47e5261b6e772264c2fc",
+    "gzSize": 2232949
+   },
+   "vocab": {
+    "name": "tm/heen/vocab.heen.spm",
+    "size": 845177,
+    "expectedSha256Hash": "45f5d413b9208c5f24340ab0e20a63604a572784d289baa2d788deea946f79a2",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/heen-vocab.heen.spm.gz",
+    "gzSha256": "780458822f46ab6471bd531223fa87ebd408140f16f3d6d6e3136c0b410bd316",
+    "gzSize": 411769
+   },
+   "arch": "tiny"
+  },
+  "hien": {
+   "model": {
+    "name": "tm/hien/model.hien.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "c82fd6ed3794b79fb9dde0718a22324502a408a9eca73497b5d0a4b8024ec6de",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/hien-model.hien.intgemm.alphas.bin.gz",
+    "gzSha256": "d30d257188bec64fceeb37483a6be8c54f1246583ad4e4f99dda174b630afeb3",
+    "gzSize": 12752013
+   },
+   "lex": {
+    "name": "tm/hien/lex.50.50.hien.s2t.bin",
+    "size": 4605984,
+    "expectedSha256Hash": "e789be33dfdb639e98f5cf9eb01aa945ec3c882f68f3c8860389cf846f0112d8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/hien-lex.50.50.hien.s2t.bin.gz",
+    "gzSha256": "9647fd7a38db4bafa549f73bf34cabd5a415cd34f3acd7212fced93f163dbd49",
+    "gzSize": 2319675
+   },
+   "vocab": {
+    "name": "tm/hien/vocab.hien.spm",
+    "size": 925436,
+    "expectedSha256Hash": "9cbc02094ac2ebd75211b3bb6789a9d6fa112ce3c08e897f1645f18b21fbab00",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/hien-vocab.hien.spm.gz",
+    "gzSha256": "7554161ff543abf09200b4feec83328259b0acb0e58003d834ad43bac47f6124",
+    "gzSize": 430096
+   },
+   "arch": "tiny"
+  },
+  "hren": {
+   "model": {
+    "name": "tm/hren/model.hren.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "fa6c8220d3f1c41eb75b720859971dbe3acb6bf63691656c58faa4cdc28d918d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/hren-model.hren.intgemm.alphas.bin.gz",
+    "gzSha256": "b0c1857d701bca4c42d8daa8debf4fa93bbc1ab0fc5618330c351cb46c3636d5",
+    "gzSize": 13050395
+   },
+   "lex": {
+    "name": "tm/hren/lex.50.50.hren.s2t.bin",
+    "size": 3860080,
+    "expectedSha256Hash": "c9ef83603e41f78d41fa601ba9c7196be58518bd964bfe364f325665bc8bc7d0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/hren-lex.50.50.hren.s2t.bin.gz",
+    "gzSha256": "2537de8fd6f27e31eda0b25d2fd426d1c69e04097ab9020f58b644af635c28a7",
+    "gzSize": 1888089
+   },
+   "vocab": {
+    "name": "tm/hren/vocab.hren.spm",
+    "size": 796159,
+    "expectedSha256Hash": "4e9cc10e8ff4a4ed64fc90b45835385690e55f49b40e8efe471597d2e3a9cd24",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/hren-vocab.hren.spm.gz",
+    "gzSha256": "a8bd79201f937ac6a9d186d851a377b436781e5ac8b7b380de548a2683164e38",
+    "gzSize": 394548
+   },
+   "arch": "tiny"
+  },
+  "huen": {
+   "model": {
+    "name": "tm/huen/model.huen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "477d9ff69eaaf692e9c87b5bad681748f56da2f81b0dd393665c90f5d6f7d55e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/huen-model.huen.intgemm.alphas.bin.gz",
+    "gzSha256": "d864f7fbac38f7c0e3d9472d5a66776130440f7505126dcbe2238b9ffe897e8f",
+    "gzSize": 22582446
+   },
+   "lex": {
+    "name": "tm/huen/lex.50.50.huen.s2t.bin",
+    "size": 4847184,
+    "expectedSha256Hash": "9d701f7b9c7472ff0a02154983d67136ef50052b5955fbf32ced0eb8377d235c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/huen-lex.50.50.huen.s2t.bin.gz",
+    "gzSha256": "1c3183ac06603c24bc591eb68f96bc8d7398a3e962ae406799b7fee064e2d35d",
+    "gzSize": 2433968
+   },
+   "vocab": {
+    "name": "tm/huen/vocab.huen.spm",
+    "size": 832895,
+    "expectedSha256Hash": "77f61965a24b93eef9805d32049791b05fdc351ec4b3dfb938995f947390149c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/huen-vocab.huen.spm.gz",
+    "gzSha256": "60fee5e35a452369e2920f6e2377d0da59df673945137af90040bfd46b3d5f6a",
+    "gzSize": 421716
+   },
+   "arch": "base-memory"
+  },
+  "iden": {
+   "model": {
+    "name": "tm/iden/model.iden.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "eeed3d8c2c78ec7011b31b2419e1d2dfdf2a7cc0ee0dbb1fcd164c934cb5d328",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/iden-model.iden.intgemm.alphas.bin.gz",
+    "gzSha256": "625c237e7d1cdc12b0d9e2e666c0d3b674e13d50461268467aaa0b78c2cc5d93",
+    "gzSize": 13010657
+   },
+   "lex": {
+    "name": "tm/iden/lex.50.50.iden.s2t.bin",
+    "size": 4050348,
+    "expectedSha256Hash": "7a543087d4e9c1fe2f6b6f735b5e31aeadab80235e734c0388278722042ee3a2",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/iden-lex.50.50.iden.s2t.bin.gz",
+    "gzSha256": "029091e65df311e17c7e5a199505372dc3892937046b918ac18695aede08e344",
+    "gzSize": 1818222
+   },
+   "vocab": {
+    "name": "tm/iden/vocab.iden.spm",
+    "size": 772941,
+    "expectedSha256Hash": "a2dd1462abd17cccbbf3fefc562131f06b293f8ff6a5efad73ebb0176810d835",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/iden-vocab.iden.spm.gz",
+    "gzSha256": "74daf618f0c78d508fda867f30983e9e5679a4e21c4cd42f5dcd5e501448f48e",
+    "gzSize": 379859
+   },
+   "arch": "tiny"
+  },
+  "isen": {
+   "model": {
+    "name": "tm/isen/model.isen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "d2c285755d37f710458f1a49db5391a123e4e41ca7bd9829dd87cc61e4907ee6",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/isen-model.isen.intgemm.alphas.bin.gz",
+    "gzSha256": "b718b397b3c5cd1227bdfff61f5103a63991f73ecd47d462cccafbdbda4647b2",
+    "gzSize": 23229378
+   },
+   "lex": {
+    "name": "tm/isen/lex.50.50.isen.s2t.bin",
+    "size": 3951884,
+    "expectedSha256Hash": "0655d05ccaf3cd2a01f910ef542455b7b14e66d96f6c95889079b9ca1ee168cf",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/isen-lex.50.50.isen.s2t.bin.gz",
+    "gzSha256": "a6a84f722b707da7684a47088ee569ebf8703ac210fa7655a871fa8fc4d0be95",
+    "gzSize": 2012853
+   },
+   "vocab": {
+    "name": "tm/isen/vocab.isen.spm",
+    "size": 808315,
+    "expectedSha256Hash": "5c69f0c81f6198f5615ac5aad9d89eb81a46ae8ea396a9e8e274a76409d35e13",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/isen-vocab.isen.spm.gz",
+    "gzSha256": "410332d7d2821eda3697d7b69748fe11510eedcd8a62a4aa5b014fc5be16b728",
+    "gzSize": 412304
+   },
+   "arch": "base-memory"
+  },
+  "iten": {
+   "model": {
+    "name": "tm/iten/model.iten.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "21b70978ce2f3b4da7a06b5de86a09abe3acd30b9eee1b2ebb3582b9bad790bf",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/iten-model.iten.intgemm.alphas.bin.gz",
+    "gzSha256": "0bc7221c2730723ac4477e8aa1d1d5bd0b9c3450cb8d006a6f86fe5da9129c27",
+    "gzSize": 23301774
+   },
+   "lex": {
+    "name": "tm/iten/lex.50.50.iten.s2t.bin",
+    "size": 4713616,
+    "expectedSha256Hash": "0700d6d70b30490e68ff9deca0b45b80310745b491855bde3a13e1692d0cbce1",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/iten-lex.50.50.iten.s2t.bin.gz",
+    "gzSha256": "504877085b31edfa3d31a1918a9a42c20fcbf85ff018caf46c54641db5538e62",
+    "gzSize": 2532929
+   },
+   "vocab": {
+    "name": "tm/iten/vocab.iten.spm",
+    "size": 812724,
+    "expectedSha256Hash": "3ef0211d4ae6db21440892f180f2019fe2bfc110a330ffa9d2eca9665e4f2bc5",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/iten-vocab.iten.spm.gz",
+    "gzSha256": "df05fae498f519a828eb388cd08ec1b7205a8bcaf2405a5feb9f5e30c49a0977",
+    "gzSize": 407598
+   },
+   "arch": "base-memory"
+  },
+  "jaen": {
+   "model": {
+    "name": "tm/jaen/model.jaen.intgemm.alphas.bin",
+    "size": 43977787,
+    "expectedSha256Hash": "3a603e20bfe1be86071913f9e23ab5129075bc0a8490151020ac4821e4f17302",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/jaen-model.jaen.intgemm.alphas.bin.gz",
+    "gzSha256": "ae56ffbb5556d8e4240b2f208a7c7a2449a4b627ac9d673981ed29eaadaab79d",
+    "gzSize": 32577435
+   },
+   "lex": {
+    "name": "tm/jaen/lex.50.50.jaen.s2t.bin",
+    "size": 9348172,
+    "expectedSha256Hash": "525f412f0d210536c2933c78ae395fa0bf2b5ee6cc5dda61ebc2e79410ebaee4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/jaen-lex.50.50.jaen.s2t.bin.gz",
+    "gzSha256": "438152f5ccd982edb43e88ef51305e3ae7c7b66ee5c20a8fa425e9f1822f9b9b",
+    "gzSize": 4819610
+   },
+   "vocab": {
+    "name": "tm/jaen/vocab.jaen.spm",
+    "size": 1443222,
+    "expectedSha256Hash": "5cb217758bae05877bb3f0c2f612e4e7c1e4cb03c10db11f4a47098d7ae62919",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/jaen-vocab.jaen.spm.gz",
+    "gzSha256": "12d693f5055525d5cc1e133c8c1b8ed787c77b9bb797400d9a14382ac69c1236",
+    "gzSize": 746616
+   },
+   "arch": "base-memory"
+  },
+  "knen": {
+   "model": {
+    "name": "tm/knen/model.knen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "49e8d3bd794b098047f7b177d9d0e6d3e49ac798c2b75bc132149cb46c5bfbfd",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/knen-model.knen.intgemm.alphas.bin.gz",
+    "gzSha256": "1c5aaf6fd69400dd13e519f321aad0577bd0bcdbee0e87097582dc037dc51f05",
+    "gzSize": 13077357
+   },
+   "lex": {
+    "name": "tm/knen/lex.50.50.knen.s2t.bin",
+    "size": 4655776,
+    "expectedSha256Hash": "aa50a74f15e9ef8cf27a5b905c17037bd9d67883afde71b34c4138f9507fedfc",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/knen-lex.50.50.knen.s2t.bin.gz",
+    "gzSha256": "307468def521e5d4ede3b8699e10b5328958a57642293df22f5bc357688b474b",
+    "gzSize": 2128860
+   },
+   "vocab": {
+    "name": "tm/knen/vocab.knen.spm",
+    "size": 1065636,
+    "expectedSha256Hash": "d729397a42dba5801f330927a9956527161d6e0711b59fcea7cd2e862e6f36cc",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/knen-vocab.knen.spm.gz",
+    "gzSha256": "739e6f45a056331f869328a2999d20952a33c5204516a5b3dc36d34020603e36",
+    "gzSize": 450324
+   },
+   "arch": "tiny"
+  },
+  "koen": {
+   "model": {
+    "name": "tm/koen/model.koen.intgemm.alphas.bin",
+    "size": 43977787,
+    "expectedSha256Hash": "7cb30cbc0a86e242084756445268a2346136771c92b884d9b4ebb077f67d5507",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/koen-model.koen.intgemm.alphas.bin.gz",
+    "gzSha256": "1fa9af76c6a954fce14243d698c02edea38b74b1f3d149ca6a4d7f8f88ba1b92",
+    "gzSize": 32152814
+   },
+   "lex": {
+    "name": "tm/koen/lex.50.50.koen.s2t.bin",
+    "size": 8617516,
+    "expectedSha256Hash": "b26291f063ce216a74239275f0485534a38111203e59d42a2a56ba62d6eeb196",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/koen-lex.50.50.koen.s2t.bin.gz",
+    "gzSha256": "92d595d9e7cab334cf4560c4f66d0439bc4b9aeb644852f4eb280ccaf9aed587",
+    "gzSize": 4381854
+   },
+   "vocab": {
+    "name": "tm/koen/vocab.koen.spm",
+    "size": 1410063,
+    "expectedSha256Hash": "1c72b740ab793cdc3a8f16913dd6b4e806c77421077dd2d85edeb7be38418598",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/koen-vocab.koen.spm.gz",
+    "gzSha256": "3b17fba7f58bde82f4ebd7ea0f51fa96fc22c8c5c20a4e905e0498f6da0ca46c",
+    "gzSize": 706864
+   },
+   "arch": "base-memory"
+  },
+  "lten": {
+   "model": {
+    "name": "tm/lten/model.lten.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "0aa4571ede6f68db2f14d2662875b4d2e6323aeccd75e3b4377ab9072a22db70",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/lten-model.lten.intgemm.alphas.bin.gz",
+    "gzSha256": "88fa4bb09798d0f52d67f4f45a8540fdd4727bc1481cedc153dec4dc70ab892b",
+    "gzSize": 12571257
+   },
+   "lex": {
+    "name": "tm/lten/lex.50.50.lten.s2t.bin",
+    "size": 4724124,
+    "expectedSha256Hash": "f687821f4074063031b7857bd61232b4ef520f3cbac5a80d59993b27bf10a032",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/lten-lex.50.50.lten.s2t.bin.gz",
+    "gzSha256": "1851b00216bd8f6bac64223757fd547bb79e0b99b3a032078dab12f5f27a195e",
+    "gzSize": 2308876
+   },
+   "vocab": {
+    "name": "tm/lten/vocab.lten.spm",
+    "size": 807623,
+    "expectedSha256Hash": "df3c6b7e9aa74ab4cce9f4ec73a44aac80be05fcd41ae55198a92c07c5ee3109",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/lten-vocab.lten.spm.gz",
+    "gzSha256": "3be489b994ec61caa9ab9a0bd5cd6d5253daacf45f0cf7dcbc2bb56a8c25391c",
+    "gzSize": 403960
+   },
+   "arch": "tiny"
+  },
+  "lven": {
+   "model": {
+    "name": "tm/lven/model.lven.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "7a96dd363ae9b4485aa254ddbff042223a565a20bfe5ba0ba29b94d8ded0406a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/lven-model.lven.intgemm.alphas.bin.gz",
+    "gzSha256": "81d5f3b41f22c1759ce1398769e7732d8eb59b6056d6c46ad915e6ace05c6e01",
+    "gzSize": 12689153
+   },
+   "lex": {
+    "name": "tm/lven/lex.50.50.lven.s2t.bin",
+    "size": 4214476,
+    "expectedSha256Hash": "dff852d317f80169899e2e1132277cf922fa7a117b060e09a14dd19c0e1a02b8",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/lven-lex.50.50.lven.s2t.bin.gz",
+    "gzSha256": "720f6d513f64275daf17b7a9bf78835a442819fbf2d24ba199a3a1088349cfc0",
+    "gzSize": 2131786
+   },
+   "vocab": {
+    "name": "tm/lven/vocab.lven.spm",
+    "size": 815278,
+    "expectedSha256Hash": "585a265757c071f5694d1bb7e65b73f38b1d065a62cda61510fa6c54fb87d2c9",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/lven-vocab.lven.spm.gz",
+    "gzSha256": "8d4e565e5f39f6e0d5033c4b2fdfc5c1e85a5857f28859765f98ced0366a4a8d",
+    "gzSize": 407237
+   },
+   "arch": "tiny"
+  },
+  "mlen": {
+   "model": {
+    "name": "tm/mlen/model.mlen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "5480719a5a8ac43acdf28db1c89a4d60837a475e1120ea0c4e021c4d5b7e6fd6",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/mlen-model.mlen.intgemm.alphas.bin.gz",
+    "gzSha256": "bb63f0267cb901f23c4fc664f1d50a2b4890900980486bedc9080cc5d19914a7",
+    "gzSize": 12792306
+   },
+   "lex": {
+    "name": "tm/mlen/lex.50.50.mlen.s2t.bin",
+    "size": 5017972,
+    "expectedSha256Hash": "afb882ad10c9540c12fa105e1e5418a54ec8117f11c4f17d998adf1d445e308c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/mlen-lex.50.50.mlen.s2t.bin.gz",
+    "gzSha256": "27e7301494d48bed602e409d891a6501557d03c534610eb2c5eba0a9507a829b",
+    "gzSize": 2296381
+   },
+   "vocab": {
+    "name": "tm/mlen/vocab.mlen.spm",
+    "size": 1109047,
+    "expectedSha256Hash": "c6b2150c85a18cae437d4e7245ef29d4b3629b2c611fce812d115a59c3b80efe",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/mlen-vocab.mlen.spm.gz",
+    "gzSha256": "f5f0084c423c71fdca2a4c54a862b65de35f748f1b189c0a950fc57bf03a37e7",
+    "gzSize": 454911
+   },
+   "arch": "tiny"
+  },
+  "mren": {
+   "model": {
+    "name": "tm/mren/model.mren.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "7e4ce4102d159b1d0154193859ee36e26232ad6b1bc656fd9de23ebf530d67b0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/mren-model.mren.intgemm.alphas.bin.gz",
+    "gzSha256": "2567f631a3dea1e36c6e8cfd561220ddc35752589de7869b01a7b58deb26f545",
+    "gzSize": 22289099
+   },
+   "lex": {
+    "name": "tm/mren/lex.50.50.mren.s2t.bin",
+    "size": 4534544,
+    "expectedSha256Hash": "27e8cb59d07bc1043a4b61ad7e15c2ce7b4c6aedc54cfe02514b4ad606f7c649",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/mren-lex.50.50.mren.s2t.bin.gz",
+    "gzSha256": "7ef1c10621b5dad2475582477d4b19a325d9b1742d07467c11732962bee0d73b",
+    "gzSize": 2327949
+   },
+   "vocab": {
+    "name": "tm/mren/vocab.mren.spm",
+    "size": 1009482,
+    "expectedSha256Hash": "1dbe32811a6f1324bfdd9a0e0fd919730044ee79b59f24b3f36f3e07c69a06ed",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/mren-vocab.mren.spm.gz",
+    "gzSha256": "4cc85cb2bdd625afc12009d69a060e370b9045abe7e411e6afb36bd703b924ca",
+    "gzSize": 443184
+   },
+   "arch": "base-memory"
+  },
+  "msen": {
+   "model": {
+    "name": "tm/msen/model.msen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "db5c9415591f8a35c5c72046227b9c9398acade5df8afb5e6ac9f11f7d6650d5",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/msen-model.msen.intgemm.alphas.bin.gz",
+    "gzSha256": "de212e0d42428858ee96027329ab1d55a6e77754ecaaa17ab58ad03e71c16fb1",
+    "gzSize": 12538542
+   },
+   "lex": {
+    "name": "tm/msen/lex.50.50.msen.s2t.bin",
+    "size": 4371896,
+    "expectedSha256Hash": "1ef575be54a310eeace84c52e609f2a8c292f3c4b170376ee6ee3524c0c30316",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/msen-lex.50.50.msen.s2t.bin.gz",
+    "gzSha256": "456ad116209370d6ba4b5f90c4143ee008d02610dea582922b1b2d6cff0b0200",
+    "gzSize": 2141259
+   },
+   "vocab": {
+    "name": "tm/msen/vocab.msen.spm",
+    "size": 802191,
+    "expectedSha256Hash": "6db8c20803d5f9c9fff2b6c3950f5bda4a9fa14aaef1d92818f8a3d53fd850f9",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/msen-vocab.msen.spm.gz",
+    "gzSha256": "1755f6619ae37dc8d694ebbec7b095b014ce6dc27ed8aac37bd7c749192e6997",
+    "gzSize": 403877
+   },
+   "arch": "tiny"
+  },
+  "nben": {
+   "model": {
+    "name": "tm/nben/model.nben.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "00ab7b969156f6c948be59dad4755e47a24eeb31aa39f02f1de7bce43081cc2a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nben-model.nben.intgemm.alphas.bin.gz",
+    "gzSha256": "61d94f5f3a514f6b54fa488f0de97ca8edea40509eab8bbfd3f25ba565353874",
+    "gzSize": 13193689
+   },
+   "lex": {
+    "name": "tm/nben/lex.50.50.nben.s2t.bin",
+    "size": 4517876,
+    "expectedSha256Hash": "cc07976874c905e859918be71d3fe993c9ec8696d986db2418bb1a16ff4ea500",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nben-lex.50.50.nben.s2t.bin.gz",
+    "gzSha256": "0b80d2283d85c453f02e5ec63488359247f3e47669ff2a5d01c9bebf54df20eb",
+    "gzSize": 2308582
+   },
+   "vocab": {
+    "name": "tm/nben/vocab.nben.spm",
+    "size": 802367,
+    "expectedSha256Hash": "23eb1743070efac5a447f4f72aafda69b1985af272cece85a2f0bb08e6fcdeef",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nben-vocab.nben.spm.gz",
+    "gzSha256": "0801a124577a9f303084ac70c25513bbecf9e478d81493b97c0a8186a769e196",
+    "gzSize": 409135
+   },
+   "arch": "tiny"
+  },
+  "nlen": {
+   "model": {
+    "name": "tm/nlen/model.nlen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "ff987741ff15a5d94fff16cbef28f2b0a85a6e9547d982fad60ac09d16d11270",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nlen-model.nlen.intgemm.alphas.bin.gz",
+    "gzSha256": "ed02d0f965fa78335a7ef326337267c04c5c444a7261ab4cdeb82fcfbb67d617",
+    "gzSize": 22647743
+   },
+   "lex": {
+    "name": "tm/nlen/lex.50.50.nlen.s2t.bin",
+    "size": 4862412,
+    "expectedSha256Hash": "811ac8f9dcbd12706e2d73a7057a7bbe6b9f0607d15170ffe9439977e8229b41",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nlen-lex.50.50.nlen.s2t.bin.gz",
+    "gzSha256": "ddc7811550e820a081353556f5b5bfdc907251a20850e945bfc887bcd28f8c56",
+    "gzSize": 2616098
+   },
+   "vocab": {
+    "name": "tm/nlen/vocab.nlen.spm",
+    "size": 807708,
+    "expectedSha256Hash": "c09588ca5662b230ed65bd39a07f58d9f7dd21c3a19e4aeb1bff39bf3b297c56",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nlen-vocab.nlen.spm.gz",
+    "gzSha256": "12c2bb8bf4d7b39cba7dc1b3eb16232ea29f1325e963eb9a29d7cc886c306599",
+    "gzSize": 410222
+   },
+   "arch": "base-memory"
+  },
+  "nnen": {
+   "model": {
+    "name": "tm/nnen/model.nnen.intgemm.alphas.bin",
+    "size": 12980780,
+    "expectedSha256Hash": "17550943381bdfae30b1d8ee29b33b2da2c9ae4d4b9749e2e66b2946e27dce7d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nnen-model.nnen.intgemm.alphas.bin.gz",
+    "gzSha256": "54ede4b47a2505768667938d2f41f480a30bd99ef5bf7fbcf5298bb8172065a2",
+    "gzSize": 10465158
+   },
+   "lex": {
+    "name": "tm/nnen/lex.50.50.nnen.s2t.bin",
+    "size": 1506236,
+    "expectedSha256Hash": "b19abe7154430c1ee321e29391b14b2752c3350c3fbfcd1caf1ef7a0f9a30a97",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nnen-lex.50.50.nnen.s2t.bin.gz",
+    "gzSha256": "da94ec4e1b149c79cfa02f52b3041461a4d5334fbe69ab6adcaa6b56c04f8679",
+    "gzSize": 731899
+   },
+   "vocab": {
+    "name": "tm/nnen/vocab.nnen.spm",
+    "size": 510942,
+    "expectedSha256Hash": "14625622062046b7c44eb79652efb113518bf4b52fa1b98a949934b7a94b0273",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/nnen-vocab.nnen.spm.gz",
+    "gzSha256": "d7f93e11e24510aae532480e46b7f88839f401207dc6b22e3814c5d719997c47",
+    "gzSize": 269397
+   },
+   "arch": "tiny"
+  },
+  "noen": {
+   "model": {
+    "name": "tm/noen/model.noen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "00ab7b969156f6c948be59dad4755e47a24eeb31aa39f02f1de7bce43081cc2a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/noen-model.noen.intgemm.alphas.bin.gz",
+    "gzSha256": "61d94f5f3a514f6b54fa488f0de97ca8edea40509eab8bbfd3f25ba565353874",
+    "gzSize": 13193689
+   },
+   "lex": {
+    "name": "tm/noen/lex.50.50.noen.s2t.bin",
+    "size": 4517876,
+    "expectedSha256Hash": "cc07976874c905e859918be71d3fe993c9ec8696d986db2418bb1a16ff4ea500",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/noen-lex.50.50.noen.s2t.bin.gz",
+    "gzSha256": "0b80d2283d85c453f02e5ec63488359247f3e47669ff2a5d01c9bebf54df20eb",
+    "gzSize": 2308582
+   },
+   "vocab": {
+    "name": "tm/noen/vocab.noen.spm",
+    "size": 802367,
+    "expectedSha256Hash": "23eb1743070efac5a447f4f72aafda69b1985af272cece85a2f0bb08e6fcdeef",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/noen-vocab.noen.spm.gz",
+    "gzSha256": "0801a124577a9f303084ac70c25513bbecf9e478d81493b97c0a8186a769e196",
+    "gzSize": 409135
+   },
+   "arch": "tiny"
+  },
+  "plen": {
+   "model": {
+    "name": "tm/plen/model.plen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "06dbab3baa3bbceab746bc6a3bba807878f38536382c03acddf59d3edf3b5d94",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/plen-model.plen.intgemm.alphas.bin.gz",
+    "gzSha256": "7f37aa5e065581c02fbd5fd4f3862a714944e223055edafe23095a68f3a49a76",
+    "gzSize": 22630393
+   },
+   "lex": {
+    "name": "tm/plen/lex.50.50.plen.s2t.bin",
+    "size": 4964208,
+    "expectedSha256Hash": "b295dfefa7022a62e105276e8c39fdfd67bffe588f4fd78583edd4e04ee0cb3b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/plen-lex.50.50.plen.s2t.bin.gz",
+    "gzSha256": "7ad8ce0f56b7537a82e7e522a48ea440395a909c547621934cf70daa1c543c36",
+    "gzSize": 2489764
+   },
+   "vocab": {
+    "name": "tm/plen/vocab.plen.spm",
+    "size": 821612,
+    "expectedSha256Hash": "2000f182efa8ce5f69bc3f9e574666b5bc2c0af684eedd32f69d15aa9021ea85",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/plen-vocab.plen.spm.gz",
+    "gzSha256": "90f3d5a707eb8b221ab4139de6146e4741ab3196fbadf4562b03d727a0f8b822",
+    "gzSize": 413194
+   },
+   "arch": "base-memory"
+  },
+  "pten": {
+   "model": {
+    "name": "tm/pten/model.pten.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "7b854f1ec5a485dd33efd7c1bc01dd7d5a57f566957c5e47722af333f0ce9157",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/pten-model.pten.intgemm.alphas.bin.gz",
+    "gzSha256": "f2d2bb46d452cef561d35504bd198fa6c6ffc47187ee987406a2ac05d9c3935f",
+    "gzSize": 22700409
+   },
+   "lex": {
+    "name": "tm/pten/lex.50.50.pten.s2t.bin",
+    "size": 4634492,
+    "expectedSha256Hash": "2685d8b6530be92a4db4cc61f15a097eb114552be15cb6c1699e9d2d99d24470",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/pten-lex.50.50.pten.s2t.bin.gz",
+    "gzSha256": "b31185389533a97177cbf68ea756b78bfbaa24d31a865d72c6ed203fa414b2f6",
+    "gzSize": 2487847
+   },
+   "vocab": {
+    "name": "tm/pten/vocab.pten.spm",
+    "size": 816726,
+    "expectedSha256Hash": "d9f46182823d5bbc84201252b2dfcac28f63e561f0ec827ed858f241864c9def",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/pten-vocab.pten.spm.gz",
+    "gzSha256": "28c9eb4fb13f8eb661f6bb098560a1bf368d25ff890275028ea9d4f3f97b0416",
+    "gzSize": 408686
+   },
+   "arch": "base-memory"
+  },
+  "roen": {
+   "model": {
+    "name": "tm/roen/model.roen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "e7542557fc6dbafacddae7b48e67fcdb07bd67b3fb55a76139edf366eca5dbdb",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/roen-model.roen.intgemm.alphas.bin.gz",
+    "gzSha256": "217b5a3bf0aed1a2c9c47259159a4ec09fa673bf10049d23fe15902147e66785",
+    "gzSize": 12722200
+   },
+   "lex": {
+    "name": "tm/roen/lex.50.50.roen.s2t.bin",
+    "size": 4691708,
+    "expectedSha256Hash": "d242745eadff6f345784fccf1d58046061501b28c8190ba5912a9da5f056cd2f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/roen-lex.50.50.roen.s2t.bin.gz",
+    "gzSha256": "3b3fdee9bb65fe9053c4a1a5ae2bdfe6a4c251a329bd49b45ea9af8864baf7ea",
+    "gzSize": 2159556
+   },
+   "vocab": {
+    "name": "tm/roen/vocab.roen.spm",
+    "size": 800832,
+    "expectedSha256Hash": "2a690fbcd1b79bc9b99c43d582252720e0900245c82ecc813c8eb05cf063fd0c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/roen-vocab.roen.spm.gz",
+    "gzSha256": "0f7ce73533f0c8549d8498c67e2db7502654a462ed81de687ba666dc4cf64706",
+    "gzSize": 396717
+   },
+   "arch": "tiny"
+  },
+  "ruen": {
+   "model": {
+    "name": "translate/ruen/model.ruen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "aa0efa194b3dbd2da129ba0b8db8ef139126cb0914e57072f62061294746f1e2"
+   },
+   "lex": {
+    "name": "translate/ruen/lex.50.50.ruen.s2t.bin",
+    "size": 4397908,
+    "expectedSha256Hash": "c944e753f298bbdf6506388de7257fb48cbd12c83e2807e2c284fc323771895b"
+   },
+   "vocab": {
+    "name": "translate/ruen/vocab.ruen.spm",
+    "size": 952371,
+    "expectedSha256Hash": "de8af5f87e231ee4016cec4bb482e6b584cb1ca34dcb624fc7b8398f25bb35df"
+   },
+   "arch": "base-memory"
+  },
+  "sken": {
+   "model": {
+    "name": "tm/sken/model.sken.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "1686f94838ace314719e945606a09a66dafd40847dd3fd352ad3f7a969aac62f",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sken-model.sken.intgemm.alphas.bin.gz",
+    "gzSha256": "5825c97bfc80435071da744ef05444119cac81f6bf80eeecd80098c741a04a4b",
+    "gzSize": 12821519
+   },
+   "lex": {
+    "name": "tm/sken/lex.50.50.sken.s2t.bin",
+    "size": 4913324,
+    "expectedSha256Hash": "18577a7ded6b9957c948f2a384683f7ce09def42336c8141eee7ba86b79e2c8e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sken-lex.50.50.sken.s2t.bin.gz",
+    "gzSha256": "08fceba612fbf6f833ab188e1f7125c091656cdca2c886c84fca29e3960ddb16",
+    "gzSize": 2348184
+   },
+   "vocab": {
+    "name": "tm/sken/vocab.sken.spm",
+    "size": 808082,
+    "expectedSha256Hash": "7d25655bd15f34d77db5d2cb96a51c7943c5528f37f83b677a09bb0ea4e4f59b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sken-vocab.sken.spm.gz",
+    "gzSha256": "3954450491e4470532267c6af9ae05fc9dfc1a739c7fbea0dc0ea83cc3e1eba4",
+    "gzSize": 405122
+   },
+   "arch": "tiny"
+  },
+  "slen": {
+   "model": {
+    "name": "tm/slen/model.slen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "9d15df58b60048366de4f7b6e727157ffdaea3a0fd1c1759ce232b057e2f991c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/slen-model.slen.intgemm.alphas.bin.gz",
+    "gzSha256": "ea4929781045086ea37e689fda03dfb75e77e5abaa10a43ae0f8ea252c248040",
+    "gzSize": 23730414
+   },
+   "lex": {
+    "name": "tm/slen/lex.50.50.slen.s2t.bin",
+    "size": 4320484,
+    "expectedSha256Hash": "f456a49e437ccb4a547e4b51480e29c8b83f11e26a3713af35b078cd4dd255cc",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/slen-lex.50.50.slen.s2t.bin.gz",
+    "gzSha256": "09724499bd2a9abf5e2869642438adfc4a6e300069d0e0ec8ef18320441b58e6",
+    "gzSize": 2138548
+   },
+   "vocab": {
+    "name": "tm/slen/vocab.slen.spm",
+    "size": 803078,
+    "expectedSha256Hash": "54ed331d3435e2bdc5b02462180197b77631f466fc0e61897b5469449857dd2b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/slen-vocab.slen.spm.gz",
+    "gzSha256": "2887bddbbd49efc3a26b1e787cb3fe2d343db05ec9f209413bd735e505144105",
+    "gzSize": 398535
+   },
+   "arch": "base-memory"
+  },
+  "sqen": {
+   "model": {
+    "name": "tm/sqen/model.sqen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "4b0ce319e7c8f7e1836ce18cb6522c83268e8cff54f2a7f5dcef270250a44475",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sqen-model.sqen.intgemm.alphas.bin.gz",
+    "gzSha256": "5cf0ca779d09e2c8af5a4b11c496db6cfcc86b059e762d8925a5d6cc33e2826a",
+    "gzSize": 12593638
+   },
+   "lex": {
+    "name": "tm/sqen/lex.50.50.sqen.s2t.bin",
+    "size": 4256516,
+    "expectedSha256Hash": "b2f51df0bc14b9f89a29d39652a80167ef413eb1579957ecea825cb0a7575c60",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sqen-lex.50.50.sqen.s2t.bin.gz",
+    "gzSha256": "db1ffea7c7373f4e54074d08e4748f5d539c1e978cb26c3fc8dcdebeb1b5a4bd",
+    "gzSize": 2165940
+   },
+   "vocab": {
+    "name": "tm/sqen/vocab.sqen.spm",
+    "size": 820200,
+    "expectedSha256Hash": "6b7ce057b54ed983eb47087254ea8673e20a857739fc5b57874c80c3301bb91d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sqen-vocab.sqen.spm.gz",
+    "gzSha256": "b1d9e45bac3271e919939ca18688ccbf52d0e5d2bf901e4c55a2f17ecf9b00bd",
+    "gzSize": 410423
+   },
+   "arch": "tiny"
+  },
+  "sren": {
+   "model": {
+    "name": "tm/sren/model.sren.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "99c44e9690a7ed2c1f13468765c3b1db2b8a8ae739980e4056d45dca613a1966",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sren-model.sren.intgemm.alphas.bin.gz",
+    "gzSha256": "ba4534d2f4ad45bacbdb5f626636471f9861b1c0eaa58b5bff4a4932e2ca8c93",
+    "gzSize": 12729754
+   },
+   "lex": {
+    "name": "tm/sren/lex.50.50.sren.s2t.bin",
+    "size": 4628048,
+    "expectedSha256Hash": "476d9731a1fd44811466abf2292523f11eaad57f0fb7a5cd30391e7720c7071a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sren-lex.50.50.sren.s2t.bin.gz",
+    "gzSha256": "5bb28dd580aafc4eb6e74f05affbc15406d82a820fccaf41dfe4b0b47136480c",
+    "gzSize": 2117763
+   },
+   "vocab": {
+    "name": "tm/sren/vocab.sren.spm",
+    "size": 822509,
+    "expectedSha256Hash": "5cdbad076c8f5b11e3342f5011e9f56f22558523ca82aec9bab621ddc7614bdc",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sren-vocab.sren.spm.gz",
+    "gzSha256": "5c6355d1a70c2074a36a5c48424d04d2362b8ce54f34ff5ac33c30405d0e2489",
+    "gzSize": 403515
+   },
+   "arch": "tiny"
+  },
+  "sven": {
+   "model": {
+    "name": "tm/sven/model.sven.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "92d79e2725718b84aed486473bdfcbe6bba3e7094922d4bead8a121cfa346372",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sven-model.sven.intgemm.alphas.bin.gz",
+    "gzSha256": "5a5351596bc22c517908628924ac63bec5f81e7225c62bf6e42bb7c66cb41987",
+    "gzSize": 12847259
+   },
+   "lex": {
+    "name": "tm/sven/lex.50.50.sven.s2t.bin",
+    "size": 4645680,
+    "expectedSha256Hash": "1c4640765e806d905cdc4f51158f6f869c78709b9e8a43070877965fa13c160e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sven-lex.50.50.sven.s2t.bin.gz",
+    "gzSha256": "aedabe4633446cf85b3e2ecc4139b88efed4c5a39b41d2f0d0bb99494c6b950c",
+    "gzSize": 2165215
+   },
+   "vocab": {
+    "name": "tm/sven/vocab.sven.spm",
+    "size": 793049,
+    "expectedSha256Hash": "93427195fac4125722ed778707478ef78cb77b3fdf1ed5b93bee9fd36e30a8ec",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/sven-vocab.sven.spm.gz",
+    "gzSha256": "75c1784afa8d4b94d2f6ce064fb2facc2044c3cedfc0fbe25acd85f32b06589e",
+    "gzSize": 397625
+   },
+   "arch": "tiny"
+  },
+  "taen": {
+   "model": {
+    "name": "tm/taen/model.taen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "5413fca6c35cd9c50157df1ebd425d6ca02713bfedc1ba7e5fb3050a437b13b6",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/taen-model.taen.intgemm.alphas.bin.gz",
+    "gzSha256": "f3cafdc392a0d2f8354d8eb6913aa8654b1e1f91a50554922fe82f05aa33d178",
+    "gzSize": 23526938
+   },
+   "lex": {
+    "name": "tm/taen/lex.50.50.taen.s2t.bin",
+    "size": 4940884,
+    "expectedSha256Hash": "2eb77117d9997984fe700c386126865a6ca951fcfb78b3c29b2921a6a770d63a",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/taen-lex.50.50.taen.s2t.bin.gz",
+    "gzSha256": "8842f8c6cdb15abc7523c706a3d99dd6d4f4eefb03625752fb5dda3a3195296f",
+    "gzSize": 2410364
+   },
+   "vocab": {
+    "name": "tm/taen/vocab.taen.spm",
+    "size": 1104678,
+    "expectedSha256Hash": "5ce5f840335d9cbbbd76ef160ee2566ebe239d820d66a827996f40dd01467a92",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/taen-vocab.taen.spm.gz",
+    "gzSha256": "0e34d4d07742c809b26f756aa7d3eaa05b00d9d2d472d1646002b8f574e87e00",
+    "gzSize": 451486
+   },
+   "arch": "base-memory"
+  },
+  "teen": {
+   "model": {
+    "name": "tm/teen/model.teen.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "e2ec7b13ba6148eba309244ee17dc935f1b71e95bbf57154216f6247877abb7e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/teen-model.teen.intgemm.alphas.bin.gz",
+    "gzSha256": "78bbbf7d48277a0c8d05f04828a2c1c0b863f24cd743032c9ecd0a663d62f53c",
+    "gzSize": 13202063
+   },
+   "lex": {
+    "name": "tm/teen/lex.50.50.teen.s2t.bin",
+    "size": 4815756,
+    "expectedSha256Hash": "5df84ca17e4cc76a73ef7d93f94f53a89f37a11a456f2b6373ff19c4ce4ef964",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/teen-lex.50.50.teen.s2t.bin.gz",
+    "gzSha256": "4b2e7a95965f9a666a99cf1e913fb752452e5626b51f0dc46392cdd57491c210",
+    "gzSize": 2209444
+   },
+   "vocab": {
+    "name": "tm/teen/vocab.teen.spm",
+    "size": 1056197,
+    "expectedSha256Hash": "dd57e1d68316ae32f9ba3f77223f317ce39cd1ef72e69e6b06b7c1d1ba954052",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/teen-vocab.teen.spm.gz",
+    "gzSha256": "ec8090b2c966058b1e1efc7dc951dd7c0ccfb66b1efc0dcfb1f4063b7a89e9d0",
+    "gzSize": 448555
+   },
+   "arch": "tiny"
+  },
+  "then": {
+   "model": {
+    "name": "tm/then/model.then.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "f70a501324743668b031bee19cd001a66839e8e5dfc0b4a1c44d5ea99d4e8d66",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/then-model.then.intgemm.alphas.bin.gz",
+    "gzSha256": "16b0406382e6f0f2602fea63c517519173b647ea93fb130dcfe221f94cbc3126",
+    "gzSize": 22974117
+   },
+   "lex": {
+    "name": "tm/then/lex.50.50.then.s2t.bin",
+    "size": 4487056,
+    "expectedSha256Hash": "3a7661a7f5c811c83f05f53008083b042fea0334fc6044ca1fda4982a8d48453",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/then-lex.50.50.then.s2t.bin.gz",
+    "gzSha256": "5208d8211cedf98618b096e53367034e6a58862713afc6037e47405a0b3dcb4a",
+    "gzSize": 2239323
+   },
+   "vocab": {
+    "name": "tm/then/vocab.then.spm",
+    "size": 995429,
+    "expectedSha256Hash": "b625d3dcdfa2b4bbec496c9a0a30d169c917464ac5ea75506c0699972fea95f0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/then-vocab.then.spm.gz",
+    "gzSha256": "75744883f180dbe53b5298e1b7bc3b24083ce1a3dfa54911306347f96bb897c6",
+    "gzSize": 451231
+   },
+   "arch": "base-memory"
+  },
+  "tlen": {
+   "model": {
+    "name": "tm/tlen/model.tlen.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "be2e4b60b2be35d8f32e3f68f0a3a567e6a4a27c521d5a9fd6017d1e47599e37",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/tlen-model.tlen.intgemm.alphas.bin.gz",
+    "gzSha256": "15036df3f096c21291c9559e71da6ba315d0363c93de30debb9219b87080084c",
+    "gzSize": 23110247
+   },
+   "lex": {
+    "name": "tm/tlen/lex.50.50.tlen.s2t.bin",
+    "size": 4952652,
+    "expectedSha256Hash": "1b008e03e1de8894a33e534ac6fdf6222ec8fc8c13fb8b5c8485fdcb1a2e77ee",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/tlen-lex.50.50.tlen.s2t.bin.gz",
+    "gzSha256": "adba11d0558900238dad1e88bdaf0047f36cb8e99c68f64586f7a232608c266f",
+    "gzSize": 2546344
+   },
+   "vocab": {
+    "name": "tm/tlen/vocab.tlen.spm",
+    "size": 814564,
+    "expectedSha256Hash": "87fc7d825b65eaf53d53efbd7f95125b8b4b92768b763a73ecf569ebfb789992",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/tlen-vocab.tlen.spm.gz",
+    "gzSha256": "546a5117cc9767ce42d031d74cedac01c6c8e05864b7fd465aaa56b8e868c8eb",
+    "gzSize": 408906
+   },
+   "arch": "base-memory"
+  },
+  "tren": {
+   "model": {
+    "name": "tm/tren/model.tren.intgemm.alphas.bin",
+    "size": 17140836,
+    "expectedSha256Hash": "bd18594ac5a7f1d9997e7ea5bd80272082219cf8b1ce604766e4f207eb86abbf",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/tren-model.tren.intgemm.alphas.bin.gz",
+    "gzSha256": "0939c2d12325a2f80a92d3c3ddaf718510837d03ee59303aa963b179368ec68a",
+    "gzSize": 12362908
+   },
+   "lex": {
+    "name": "tm/tren/lex.50.50.tren.s2t.bin",
+    "size": 4662492,
+    "expectedSha256Hash": "d3374ab5267a73ee1aa1d926a298bd349426835f40856991ee959bc5cd4f9fce",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/tren-lex.50.50.tren.s2t.bin.gz",
+    "gzSha256": "e06304247fc4dfd55fcab21bfc9656a28f81fcf8efb2ccb0a5796b296bfeac1b",
+    "gzSize": 2470683
+   },
+   "vocab": {
+    "name": "tm/tren/vocab.tren.spm",
+    "size": 811353,
+    "expectedSha256Hash": "ed328e589a3ccd70fd3ce7773fc3c01d8b7b18c687464cacf17fd40a8c0daadd",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/tren-vocab.tren.spm.gz",
+    "gzSha256": "dfa22c3d15a6bdfb7765edc9e42c77daff8597a9ebe088fe886094ff0baeaef1",
+    "gzSize": 409060
+   },
+   "arch": "tiny"
+  },
+  "ugen": {
+   "model": {
+    "name": "tm/ugen/model.ugen.intgemm.alphas.bin",
+    "size": 31561635,
+    "expectedSha256Hash": "ffc0db5c5de708fb4dd6440b1d6b1e4645ad48a8963d98d9240aec8bb044d0f9",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ugen-model.ugen.intgemm.alphas.bin.gz",
+    "gzSha256": "1b8e3a46d74a52a6fd3bc9e46b22c60c725a7f6d4ed8dca1f61768578f68300c",
+    "gzSize": 23536190
+   },
+   "lex": {
+    "name": "tm/ugen/lex.50.50.ugen.s2t.bin",
+    "size": 3452416,
+    "expectedSha256Hash": "19e5bfef380a0fd796c335f69776c6d86eba28aed13d5ca8ff5fee2b78e32d2d",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ugen-lex.50.50.ugen.s2t.bin.gz",
+    "gzSha256": "1424888ac2d83695241fd80c34485d6fbfe744f762ac174db175b98d5ee0b96d",
+    "gzSize": 1702175
+   },
+   "vocab": {
+    "name": "tm/ugen/vocab.ugen.spm",
+    "size": 869060,
+    "expectedSha256Hash": "730c6534e78e36115aae8df060359b9c85db5c7c6c43279f3eb76c3fbdd7f80c",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/ugen-vocab.ugen.spm.gz",
+    "gzSha256": "ff3dcf8aa92393744ab1c3fd843e6cebd0feca5042d0cc654dfe8d9f07e20122",
+    "gzSize": 406295
+   },
+   "arch": "base-memory"
+  },
+  "uken": {
+   "model": {
+    "name": "tm/uken/model.uken.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "2e7b8bc9d2569d8b4ae244e964cdc343a0aa3735cc83ecb664be84a37cb45f48",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/uken-model.uken.intgemm.alphas.bin.gz",
+    "gzSha256": "7cbdd1d664b22e757320ba47f79c7f658d3a581383e1f73868fce83b3fcad3d1",
+    "gzSize": 12677432
+   },
+   "lex": {
+    "name": "tm/uken/lex.50.50.uken.s2t.bin",
+    "size": 3914120,
+    "expectedSha256Hash": "32b5e0df493671a223cb5cb32430181cbb7fe6b5562c91dbc3d35410d37e5ff6",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/uken-lex.50.50.uken.s2t.bin.gz",
+    "gzSha256": "86af22d2c43268f87fc5b5ba32485d25defceba5ed38195b27e6c25c44c07ab9",
+    "gzSize": 1790588
+   },
+   "vocab": {
+    "name": "tm/uken/vocab.uken.spm",
+    "size": 886410,
+    "expectedSha256Hash": "8b51480dfc4ca2d7a08d2bfdaa9e57353ca97e6cf3d5f9aba4c0179d3665bfc0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/uken-vocab.uken.spm.gz",
+    "gzSha256": "7dbbba94effd24a118ade251686c0cea991217c29123362b36f56ea5f2de6362",
+    "gzSize": 415266
+   },
+   "arch": "tiny"
+  },
+  "uren": {
+   "model": {
+    "name": "tm/uren/model.uren.intgemm.alphas.bin",
+    "size": 31561787,
+    "expectedSha256Hash": "4915518d1699fb72c390603605d3ead9fb87a8c2f70092089a27df22a7c540d0",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/uren-model.uren.intgemm.alphas.bin.gz",
+    "gzSha256": "dfde841519ac46727898d96db8653d1815144febb89e6ba507d421090939e026",
+    "gzSize": 22876447
+   },
+   "lex": {
+    "name": "tm/uren/lex.50.50.uren.s2t.bin",
+    "size": 3518528,
+    "expectedSha256Hash": "afe891a57dc54974e322fc30feda41f32b5d7d2697a03bfc649dac5e079ae81e",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/uren-lex.50.50.uren.s2t.bin.gz",
+    "gzSha256": "77c4db97cbeb355e17048e9bb2fa58fc9da51d426b63c764d28eee28a2aae10c",
+    "gzSize": 1833159
+   },
+   "vocab": {
+    "name": "tm/uren/vocab.uren.spm",
+    "size": 843115,
+    "expectedSha256Hash": "48304e0f0e30cd69a0d50f0fc61ba6ac2d75f86bab70d7ee59f7af14099e2e28",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/uren-vocab.uren.spm.gz",
+    "gzSha256": "a032fc0676566befe0cd7b1f4d56a52c13a716fd5ebad5f41b49c5e4c3796bc4",
+    "gzSize": 418061
+   },
+   "arch": "base-memory"
+  },
+  "vien": {
+   "model": {
+    "name": "tm/vien/model.vien.intgemm.alphas.bin",
+    "size": 17141051,
+    "expectedSha256Hash": "de4bf2b9ffb4d910e32720ec3a43655fb6f4062ce5219332f824fc1bdca7a5f4",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/vien-model.vien.intgemm.alphas.bin.gz",
+    "gzSha256": "30239a051e58cbc0f8e256b46b9234a2a59b714bb09c091897f92786942e9861",
+    "gzSize": 12914609
+   },
+   "lex": {
+    "name": "tm/vien/lex.50.50.vien.s2t.bin",
+    "size": 3910184,
+    "expectedSha256Hash": "3a071ed3d982f6eb6ee116b84067bf70041e4229e43ea65ecb6d7c2796e8851b",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/vien-lex.50.50.vien.s2t.bin.gz",
+    "gzSha256": "46a1a63af1fc0828e34ee23a2b2bc3daecf8ea30681a1b21dcb2461c61d1076f",
+    "gzSize": 1887658
+   },
+   "vocab": {
+    "name": "tm/vien/vocab.vien.spm",
+    "size": 757250,
+    "expectedSha256Hash": "cb152765d1e71ea3cf96fdb339c764b7201be7b9ab32e20cfebcf16a20fc0939",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/vien-vocab.vien.spm.gz",
+    "gzSha256": "cb532c07aeeb22e22f1319b0cff91659e7e8a8bbfd67b18f1eb513d277368474",
+    "gzSize": 375643
+   },
+   "arch": "tiny"
+  },
+  "zhen": {
+   "model": {
+    "name": "tm/zhen/model.zhen.intgemm.alphas.bin",
+    "size": 43977787,
+    "expectedSha256Hash": "5cd149601802fc8a18124a1c1306144dbbedc058630c4ddb2d53aa76fa9c7c06",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/zhen-model.zhen.intgemm.alphas.bin.gz",
+    "gzSha256": "c430e24baad44b8e4f725458e2454aec8a760faefbd0a4592c80f114b051f692",
+    "gzSize": 32726806
+   },
+   "lex": {
+    "name": "tm/zhen/lex.50.50.zhen.s2t.bin",
+    "size": 9219192,
+    "expectedSha256Hash": "8524dd4c93ffd7f0ae7be32f77a7c14fea7cdbbebe34ea6ad0ec368d5ddd8b13",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/zhen-lex.50.50.zhen.s2t.bin.gz",
+    "gzSha256": "216b4f87e61c89741114fa36b3cf01fb1e3a32cf0eb97bf1cb2f992951e8691b",
+    "gzSize": 4822158
+   },
+   "vocab": {
+    "name": "tm/zhen/vocab.zhen.spm",
+    "size": 1359697,
+    "expectedSha256Hash": "dff594318ab7d8b7b60b844ab98ebe6b932ae8045fab15235404c787715965b3",
+    "url": "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/translate-models/zhen-vocab.zhen.spm.gz",
+    "gzSha256": "244ac04cd4e2126852fc6f697b2aa1e04acad4492c5ec8b37453974f33f88183",
+    "gzSize": 738862
+   },
+   "arch": "base-memory"
+  }
+ }
+}

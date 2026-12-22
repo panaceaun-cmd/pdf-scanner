@@ -505,6 +505,13 @@ function closeGray(d,W,H,r){const n=W*H,g=new Uint8Array(n),t=new Uint8Array(n);
   const pass=(src,dst,horiz,mx)=>{for(let a=0;a<(horiz?H:W);a++)for(let b=0;b<(horiz?W:H);b++){let v=mx?0:255;for(let k=-r;k<=r;k++){const c=b+k;if(c<0||c>=(horiz?W:H))continue;const x=src[horiz?a*W+c:c*W+a];if(mx?x>v:x<v)v=x}dst[horiz?a*W+b:b*W+a]=v}};
   pass(g,t,true,true);pass(t,g,false,true);pass(g,t,true,false);pass(t,g,false,false);
   const o=new Uint8ClampedArray(n*4);for(let i=0;i<n;i++){o[i*4]=o[i*4+1]=o[i*4+2]=g[i];o[i*4+3]=255}return o}
+/* форма листа: в режимах A4/Авто рамка с пропорциями листа (с учётом перспективы) предпочтительнее —
+   тень или сгиб на листе дают кривую трапецию, а не лист */
+function shapeF(P,W,H){if(typeof ratioMode==='undefined'||ratioMode==='free')return 1;let r;try{r=trueAspect(P,W,H)}catch(e){return 1}if(!isFinite(r)||r<=0)return .5;const L=Math.max(r,1/r);
+  const T=ratioMode==='a4'?[1.4142]:[1.4142,1.2941,1.6471],dv=Math.min(...T.map(t=>Math.abs(L-t)/t));
+  /* углы: у листа (даже в перспективе) они не слишком острые */
+  let mn=180;for(let i=0;i<4;i++){const a=P[(i+3)%4],b=P[i],c=P[(i+1)%4],v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]],an=Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)||1))))*180/Math.PI;mn=Math.min(mn,an)}
+  return Math.max(.25,Math.exp(-((dv/.1)**2)))*(mn<60?.5:mn<70?.8:1)}
 function evalQuad(P,d,W,H){
   /* край листа: внутри светлее, чем сразу снаружи (бумага против фона), и снаружи нет букв.
      У таблицы на листе снаружи та же бумага и строчки текста — такая рамка проигрывает */
@@ -554,7 +561,7 @@ function houghQuad(d,W,H,strict,closed){
       /* опора сторон кешируется: одна и та же сторона встречается во многих четырёхугольниках */
       const sk=[[i1,i3,i4],[i4,i1,i2],[i2,i4,i3],[i3,i2,i1]].map(([l,p1,p2])=>[a,b,c,e][l]+','+Math.min([a,b,c,e][p1],[a,b,c,e][p2])+','+Math.max([a,b,c,e][p1],[a,b,c,e][p2]));
       const s=[0,1,2,3].map(i=>{let v=supC.get(sk[i]);if(v===undefined){v=sup(P[i],P[(i+1)%4]);supC.set(sk[i],v)}return v}),m=Math.min(...s),av=(s[0]+s[1]+s[2]+s[3])/4;if(!(av>=.55&&m>=.3))continue;
-      const base=(av*.6+m*.4)*(.5+ar);if(best&&base*1.25<=best.sc)continue;
+      const base=(av*.6+m*.4)*(.5+ar)*shapeF(P,W,H);if(best&&base*1.25<=best.sc)continue;
       const ev=edgeEval(P),sc=base*Math.max(.15,Math.min(1.25,ev.step/10))*(1-Math.min(.9,ev.ink*3));
       if(!best||sc>best.sc)best={sc,P}}}
   if(!best)return null;
@@ -579,7 +586,7 @@ function sheetScore(q,m,W,H){const at=(u,v)=>{const x=Math.round(u*(W-1)),y=Math
    или за линию на столе — выбираем рамку, у которой внутри бумага, а сразу снаружи стол */
 /* три кандидата: линии по снимку, линии после «закрытия» (без таблиц и текста) и по яркости бумаги.
    Побеждает рамка, у которой внутри бумага, снаружи фон, край светлее внутри и за краем нет букв */
-const quadQ=(q,d,W,H,m)=>{const e=evalQuad(q.map(p=>[p[0]*W,p[1]*H]),d,W,H);return sheetScore(q,m,W,H)+Math.max(-.3,Math.min(1.2,e.step/25))-2*e.ink};
+const quadQ=(q,d,W,H,m)=>{const e=evalQuad(q.map(p=>[p[0]*W,p[1]*H]),d,W,H);return sheetScore(q,m,W,H)+Math.max(-.3,Math.min(1.2,e.step/25))-2*e.ink+.8*shapeF(q.map(p=>[p[0]*W,p[1]*H]),W,H)};
 const detect=(d,W,H,strict)=>{const C=[houghQuad(d,W,H,strict,false),houghQuad(d,W,H,strict,true),segDetect(d,W,H,strict)].filter(Boolean);if(C.length<2)return C[0]||null;
   const m=paperMask(d,W,H);let best=null,bs=-9;for(const q of C){const v=quadQ(q,d,W,H,m);if(v>bs+.02){bs=v;best=q}}return best};
 function refine(d,W,H,qf){

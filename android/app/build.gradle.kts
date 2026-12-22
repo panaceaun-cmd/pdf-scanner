@@ -19,7 +19,10 @@ android {
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = if (run != null) run + 1 else 1
         versionName = if (run != null) "1.$run" else "1.0"
+        // самообновление с GitHub — только в APK с GitHub; в сборке для Google Play его нет
+        buildConfigField("boolean", "SELF_UPDATE", "true")
     }
+    buildFeatures { buildConfig = true }
 
     signingConfigs {
         // постоянный тестовый ключ: каждый тестовый APK ставится поверх предыдущего
@@ -44,11 +47,13 @@ android {
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("release")
+            buildConfigField("boolean", "SELF_UPDATE", "false")
         }
         // "qa" = та же сборка, что для Google Play, но подписана тестовым ключом: APK для телефона
         create("qa") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "SELF_UPDATE", "true")
         }
     }
 

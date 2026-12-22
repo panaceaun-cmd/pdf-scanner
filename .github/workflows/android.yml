@@ -61,6 +61,18 @@ jobs:
           fi
           cp app/build/outputs/apk/qa/app-qa.apk ../PDF-Scanner-offline.apk
 
+      # версия для Google Play собирается всегда (проверка), даже без ключа: без самообновления и без REQUEST_INSTALL_PACKAGES
+      - name: Check Google Play variant
+        run: |
+          set -o pipefail
+          if ! gradle compileReleaseJavaWithJavac processReleaseMainManifest --stacktrace 2>&1 | tee play.log; then
+            m=$( { grep -A20 "What went wrong" play.log; grep -E "^e: |error:" play.log | head -30; } | head -80 | sed -e 's/%/%25/g' | awk '{printf "%s%%0A",$0}')
+            echo "::error title=Google Play variant::$m"; exit 1
+          fi
+          f=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | head -1); echo "$f"
+          if grep -q REQUEST_INSTALL_PACKAGES "$f"; then echo "::error title=Google Play variant::REQUEST_INSTALL_PACKAGES остался в манифесте"; exit 1; fi
+          echo "OK: в версии для Google Play нет самообновления"
+
       - name: Decode keystore
         if: env.HAS_KEYSTORE == 'true'
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > release.keystore

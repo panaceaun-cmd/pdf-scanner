@@ -56,4 +56,24 @@ const truth=JSON.parse(fs.readFileSync(L.path.join(L.DATA,'shop_truth.json'),'ut
  const t1=await page.evaluate(()=>({t:document.querySelectorAll('#olay .ol')[3].innerText,o:ed.pages[0].ocr.lines[3].t}));
  await page.click('#oeok');await page.click('#ts');
  ok('нажатая строка открывается в большом поле, правка сразу встаёт на место и сохраняется',t0.vis&&t0.v===t0.t&&t1.t==='Проверка правки 123'&&await page.evaluate(()=>ed.pages[0].ocr.lines[3].t==='Проверка правки 123'&&document.getElementById('oebar').hidden));
+ // сомнительные слова
+ const dbs=await page.evaluate(()=>{showOcr(ed.pages[0]);const n=document.querySelectorAll('#olay .ow').length,cnt=document.getElementById('odb');return{n,txt:cnt?cnt.innerText:'',all:ed.pages[0].ocr.lines.reduce((s,l)=>s+(l.lw?l.lw.filter(Boolean).length:0),0)}});
+ console.log('   сомнительных слов:',dbs.all);
+ if(dbs.all){await page.click('#onx');await page.waitForTimeout(150);
+   const f=await page.evaluate(()=>{const d=document.activeElement;return{ol:!!(d&&d.classList.contains('ol')&&d.querySelector('.ow')),bar:!document.getElementById('oebar').hidden}});
+   await page.fill('#oein',(await page.inputValue('#oein'))+'');await page.evaluate(()=>{const i=document.getElementById('oein');i.value=i.value+' ';i.dispatchEvent(new Event('input'))});
+   const n2=await page.evaluate(()=>ed.pages[0].ocr.lines.reduce((s,l)=>s+(l.lw?l.lw.filter(Boolean).length:0),0));
+   ok('сомнительные слова подчёркнуты, «Следующее ▶» открывает их в поле правки, после правки отметка снимается',dbs.n===dbs.all&&/Сомнительных слов/.test(dbs.txt)&&f.ol&&f.bar&&n2<dbs.all,'('+dbs.all+' → '+n2+')')}
+ else ok('сомнительных слов нет — счётчик скрыт',!dbs.txt);
+ // Excel
+ const xb=await page.evaluate(async()=>{const z=ocrXlsx([ed.pages[0]]),u=new Uint8Array(z instanceof Blob?await z.arrayBuffer():z);let s='';for(const b of u)s+=String.fromCharCode(b);return btoa(s)});fs.writeFileSync(L.path.join(L.DATA,'shop.xlsx'),Buffer.from(xb,'base64'));
+ const xr=JSON.parse(cp.execFileSync('python3',['-c',`
+import openpyxl,json,sys
+ws=openpyxl.load_workbook(sys.argv[1]).active
+rows=[[c.value for c in r] for r in ws.iter_rows()]
+print(json.dumps({'rows':rows,'bold':[c.coordinate for r in ws.iter_rows() for c in r if c.font and c.font.b and c.value]},default=str))`,L.path.join(L.DATA,'shop.xlsx')]).toString());
+ const rr=xr.rows.find(r=>r.some(v=>String(v).includes('25031223')))||[],tot=xr.rows.find(r=>r.some(v=>/TOTAL/.test(String(v))))||[];
+ if(process.env.DBG2)console.log(JSON.stringify(xr.rows.slice(0,8)));
+ ok('Excel открывается, строка таблицы разложена по ячейкам: товар | Ref. | кол-во | цена',rr.length>=4&&/Placa/.test(rr[0])&&String(rr[1]).includes('25031223')&&/placas/.test(rr[2]||'')&&rr[3]===151.55,'('+JSON.stringify(rr).slice(0,120)+')');
+ ok('в Excel цены — числа, артикулы — текст, итог и заголовок жирные',typeof rr[3]==='number'&&typeof rr[1]==='string'&&tot.includes(350.17)&&xr.bold.length>=3);
  await done()})();

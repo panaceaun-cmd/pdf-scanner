@@ -339,6 +339,15 @@ public class MainActivity extends Activity {
     }
 
     void checkUpdate() {
+        /* версия для Google Play обновляется только через Play: правила Play запрещают ставить APK в обход магазина */
+        if (!BuildConfig.SELF_UPDATE) {
+            ulog("Это версия из Google Play — обновления приходят через Play Маркет. Открываю страницу приложения…");
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + getPackageName()))); }
+            });
+            return;
+        }
         new Thread(() -> {
             try {
                 HttpURLConnection c = open(RELEASE_API);
@@ -455,6 +464,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String cameraState() { return MainActivity.this.cameraState(); }
         @JavascriptInterface public String version() { return versionName(); }
         @JavascriptInterface public void checkUpdate() { MainActivity.this.checkUpdate(); }
+        @JavascriptInterface public boolean selfUpdate() { return BuildConfig.SELF_UPDATE; }
         @JavascriptInterface public void translate(String id, String linesJson, String src, String tgt) { translateLines(id, linesJson, src, tgt); }
         @JavascriptInterface public void trDownload(String id, String src, String tgt) { MainActivity.this.trDownload(id, src, tgt); }
         @JavascriptInterface public void openSettings() {

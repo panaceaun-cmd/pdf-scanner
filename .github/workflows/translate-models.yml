@@ -13,13 +13,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - name: Скачать модели Mozilla
-        run: |
-          git lfs install
-          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/mozilla/firefox-translations-models /tmp/m
-          cd /tmp/m && git lfs pull --include="models/tiny/**" && git rev-parse HEAD > /tmp/m.rev && du -sh models/tiny
-      - name: Разложить модели
-        run: python3 .github/scripts/translate_models.py /tmp/m
+      - name: Скачать и разложить модели Mozilla
+        run: python3 .github/scripts/translate_models.py
       - name: Остальные языки — в Release translate-models
         env:
           GH_TOKEN: ${{ github.token }}

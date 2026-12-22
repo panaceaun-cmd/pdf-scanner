@@ -185,7 +185,14 @@ public class MainActivity extends Activity {
         if (pendingApk != null && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) { File f = pendingApk; pendingApk = null; installApk(f); }
     }
 
-    void goBack() { if (web.canGoBack()) web.goBack(); else finish(); }
+    /* «Назад» решает сама программа: закрыть окно, вернуться на главный экран, выйти — только двойным нажатием на главном.
+       (История браузера здесь ненадёжна: Android пропускает записи, созданные без нажатия, и закрывал приложение) */
+    void goBack() {
+        web.evaluateJavascript("window.appBack?appBack():'none'", r -> {
+            if (r != null && r.contains("exit")) finish();
+            else if (r == null || r.contains("none") || r.equals("null")) { if (web.canGoBack()) web.goBack(); else finish(); }
+        });
+    }
 
     @Override
     @SuppressWarnings("deprecation")

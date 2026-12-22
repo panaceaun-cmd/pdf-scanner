@@ -8,6 +8,7 @@ run(){ n="$1"; shift; out=$(timeout 200 "$@" 2>&1); p=$(echo "$out" | grep -c '^
   printf '%-14s PASS %-3s FAIL %-3s' "$n" "$p" "$f"; echo "$out" | grep -q 'SKIP' && printf '  (пропущено: %s)' "$(echo "$out"|grep SKIP|head -1)"; echo; echo "$out" | grep '^FAIL' | sed 's/^/      /'; }
 run smoke          node tests/smoke.js
 run back           node tests/back.js
+run app_back       node tests/app_back.js
 run second_pass    node tests/second_pass.js
 run frame_ratio    node tests/frame_ratio.js
 run dup            node tests/dup.js

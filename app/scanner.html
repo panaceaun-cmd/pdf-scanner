@@ -1918,6 +1918,13 @@ function backClose(){
   if(!$('qr').hidden){closeQr();return}
   if(!$('pdf').hidden){$('pdx').click();return}
   if(!$('ed').hidden){if(document.querySelector('.ov')){renderEd();return}if(selMode){selMode=false;sel.clear();renderEd();return}$('eb').click()}}
+/* кнопка «Назад» в Android-приложении: окно → закрыть; любой экран → главный экран; на главном — выход только двойным нажатием */
+window.appBack=()=>{
+  if(!$('sheet').hidden){$('sheet').hidden=true;padNext=null;return'ok'}
+  if($('home').hidden){backClose();if($('home').hidden&&$('ed').hidden&&$('cam').hidden&&$('qr').hidden&&$('pdf').hidden)goHome();return'ok'}
+  {const on=document.querySelector('nav button.on');if(on&&on.dataset.t!=='docs'){document.querySelector('nav button[data-t="docs"]').click();return'ok'}}
+  if(Date.now()-lastBack<2000)return'exit';
+  lastBack=Date.now();toast('Нажмите «Назад» ещё раз, чтобы выйти');return'ok'};
 try{history.pushState({g:1},'')}catch(e){}
 addEventListener('popstate',()=>{
   const keepGuard=()=>{try{history.pushState({g:1},'')}catch(e){}};

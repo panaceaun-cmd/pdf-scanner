@@ -14,7 +14,11 @@ const truth=JSON.parse(fs.readFileSync(L.path.join(L.DATA,'shop_truth.json'),'ut
  const src='data:image/jpeg;base64,'+fs.readFileSync(L.path.join(L.DATA,'shop_photo.jpg')).toString('base64');
  await page.evaluate(async s=>{const d=newDoc([s]);d.pages[0].view=s;d.pages[0].src=s;docs.unshift(d);openEd(d)},src);await page.waitForTimeout(600);
  await page.evaluate(()=>ocr(true));await page.waitForTimeout(500);
- const R=await page.evaluate(()=>{const o=ed.pages[0].ocr;return o.lines.map(l=>({b:!!l.b,t:l.t,x:l.x,y:l.y,w:l.w,h:l.h,fs:l.fs,sx:l.sx,base:l.base}))});
+ const G=await page.evaluate(()=>{const o=ed.pages[0].ocr;return{ang:o.ang||0,W:o.W,H:o.H,rules:o.rules}});
+ /* выпрямленный лист: координаты оригинала поворачиваем так же */
+ {const a=G.ang*Math.PI/180,cx=G.W/2,cy=G.H/2;for(const t of truth){const X=t.x+t.w/2-cx,Y=t.y+t.h/2-cy,nx=cx+X*Math.cos(a)+Y*Math.sin(a),ny=cy-X*Math.sin(a)+Y*Math.cos(a);t.x=nx-t.w/2;t.y=ny-t.h/2}}
+ console.log('   наклон листа:',G.ang+'°');if(process.env.DBG2)console.log(JSON.stringify(G.rules.map(r=>[r.x0,r.y0,r.x1,r.y1].map(v=>Math.round(v)))));
+ const R=await page.evaluate(()=>{const o=ed.pages[0].ocr;return o.lines.map(l=>({b:!!l.b,t:l.t,base:l.base,x:l.x,y:l.y,w:l.w,h:l.h,fs:l.fs,sx:l.sx,base:l.base}))});
  await page.evaluate(()=>{const s=document.querySelector('#olay');s.scrollIntoView()});await page.waitForTimeout(300);
  await page.locator('#olay').screenshot({path:L.path.join(L.DATA,'shop_render.png')});
  // ожидаемый размер в шрифте приложения: при котором надпись занимает ту же ширину, что в оригинале
@@ -31,6 +35,15 @@ const truth=JSON.parse(fs.readFileSync(L.path.join(L.DATA,'shop_truth.json'),'ut
    if(process.env.DBG)console.log('   ',t.t.slice(0,28),'exp',t.e.toFixed(1),'fs',c.l.fs.toFixed(1),'sx',c.l.sx.toFixed(2),'h',t.h.toFixed(1),c.l.h.toFixed(1));errs.push(Math.min(Math.abs(c.l.fs/t.e-1),Math.abs(c.l.fs/t.s-1)));pos.push(Math.abs(c.l.x-t.x))}
  const mean=a=>a.reduce((s,v)=>s+v,0)/a.length,big=errs.filter(e=>e>.2).length,sq=R.filter(l=>l.sx<.71||l.sx>1.4).length;
  console.log('   строк:',R.length,'наложений:',ovl,'нет:',miss,'ошибка размера ср.',(mean(errs)*100).toFixed(1)+'%','>20%:',big,'сжато/растянуто:',sq,'сдвиг x ср.',mean(pos).toFixed(1));
+ const hz=G.rules.filter(r=>r.y0===r.y1),vt=G.rules.filter(r=>r.x0===r.x1),near=(a,b)=>Math.abs(a-b)<.6;
+ const joined=hz.filter(h=>h.x1-h.x0>G.W*.3&&vt.some(v=>h.y0>=v.y0-1&&h.y0<=v.y1+1)).every(h=>vt.some(v=>near(v.x0,h.x0))&&vt.some(v=>near(v.x0,h.x1)));
+ ok('линии таблицы строго горизонтальные и вертикальные, концы состыкованы',G.rules.length>=10&&hz.length+vt.length===G.rules.length&&joined,'('+hz.length+' гор., '+vt.length+' верт.)');
+ if(process.env.SHOP_HARD)ok('наклонённый лист выпрямлен (наклон найден 0,8–1,2°)',Math.abs(G.ang)>.8&&Math.abs(G.ang)<1.2,'('+G.ang+'°)');
+ if(process.env.DBG2)for(const ref of ['25031223','25101896','25078684']){const r=R.find(l=>l.t.includes(ref));if(r)console.log('   ряд',ref,R.filter(l=>Math.abs(l.base-r.base)<r.fs*.8).map(l=>l.t.slice(0,12)+'@'+l.base.toFixed(1)).join(' | '))}
+ const rowOk=['25031223','25101896','25078684','10927126'].map(ref=>{const r=R.find(l=>l.t.includes(ref));if(!r)return true;const same=R.filter(l=>l!==r&&Math.abs(l.base-r.base)<r.fs*.3);return same.length>0&&same.every(l=>Math.abs(l.base-r.base)<.01)});
+ ok('надписи одного ряда таблицы стоят ровно на одной линии',rowOk.filter(Boolean).length>=3,'('+rowOk.join(',')+')');
+ const col=R.filter(l=>/^\d{8}$/.test(l.t.trim())).map(l=>l.x);
+ ok('числа одной колонки начинаются ровно с одного отступа',col.length>=5&&Math.max(...col)-Math.min(...col)<.01,'('+col.length+', разброс '+(col.length?(Math.max(...col)-Math.min(...col)).toFixed(2):'-')+')');
  ok('строки не наезжают друг на друга',ovl===0,'('+ovl+')');
  ok('найдено ≥ 90% строк оригинала',miss<=truth.length*.1,'('+(truth.length-miss)+'/'+truth.length+')');
  ok('размер шрифта как в оригинале: средняя ошибка < 10%, ошибка > 20% не больше 3 строк',mean(errs)<.1&&big<=3,'('+(mean(errs)*100).toFixed(1)+'%, '+big+')');

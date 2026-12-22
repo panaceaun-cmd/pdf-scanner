@@ -417,5 +417,7 @@
 "✅ Текст распознан:": "✅ Texto reconocido:",
 "строк,": "líneas,",
 "слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.": "palabras. Las líneas reconocidas están resaltadas en azul: pulse una línea para corregirla.",
-"Текст распознаётся в фоне…": "El texto se está reconociendo en segundo plano…"
+"Текст распознаётся в фоне…": "El texto se está reconociendo en segundo plano…",
+"📋 Скопировать журнал обновления": "📋 Copiar el registro de actualización",
+"Журнал скопирован — вставьте его в сообщение": "Registro copiado: péguelo en un mensaje"
 }

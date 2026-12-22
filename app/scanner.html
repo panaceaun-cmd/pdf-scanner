@@ -194,6 +194,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div style="flex:1"></div>
     <div id="ulog" aria-live="polite"></div>
     <button class="big" id="upd" style="margin:0">⟳ Обновить программу</button>
+    <button class="done g" id="ulc" type="button" style="margin-top:6px">📋 Скопировать журнал обновления</button>
   </main>
   <button id="fab" aria-label="Сканировать">📷</button>
 </div>
@@ -1709,10 +1710,15 @@ $('sol').onclick=()=>{const k=Object.keys(OL);ocrLang=k[(k.indexOf(ocrLang)+1)%k
 $('srt').onclick=()=>{const k=Object.keys(RT);ratioMode=k[(k.indexOf(ratioMode)+1)%k.length];try{localStorage.setItem('pdfs.ratio',ratioMode)}catch(e){}syncRatio();toast('Пропорции: '+RT[ratioMode][1]+'. Для новых снимков, «Края» и «Перспектива»')};
 let ulog=null;
 if(OFFLINE&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(ulog&&e.data&&e.data.t==='dl')ulog('Скачано '+e.data.i+' из '+e.data.n+': '+e.data.u)});
+{const L=$('ulog');try{const a=JSON.parse(localStorage.getItem('pdfs.ulog')||'[]');if(L&&a.length&&!L.textContent.trim())L.innerHTML=a.map(t=>'<div>'+escH(t)+'</div>').join('')}catch(e){}}
+$('ulc').onclick=async()=>{let t='';try{t=JSON.parse(localStorage.getItem('pdfs.ulog')||'[]').join('\n')}catch(e){}t=(window.PanaceaApp?'Приложение '+PanaceaApp.version()+'\n':'')+(t||'журнал пуст');
+  try{await navigator.clipboard.writeText(t);toast('Журнал скопирован — вставьте его в сообщение')}catch(e){prompt('Скопируйте журнал:',t)}};
 async function updateApp(){
   const L=$('ulog'),b=$('upd');
-  const log=t=>{const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('ru-RU')+'  '+t;L.append(d);L.scrollTop=L.scrollHeight};
-  b.disabled=true;b.textContent='Обновляю…';L.innerHTML='';ulog=log;
+  const log=t=>{const d=document.createElement('div'),line=new Date().toLocaleTimeString('ru-RU')+'  '+t;d.textContent=line;L.append(d);L.scrollTop=L.scrollHeight;
+    /* журнал сохраняется: его видно и после перезапуска, его можно скопировать и прислать */
+    try{const a=JSON.parse(localStorage.getItem('pdfs.ulog')||'[]');a.push(line);localStorage.setItem('pdfs.ulog',JSON.stringify(a.slice(-60)))}catch(e){}};
+  b.disabled=true;b.textContent='Обновляю…';L.innerHTML='';ulog=log;try{localStorage.setItem('pdfs.ulog','[]')}catch(e){}
   try{
     log('Запуск обновления. Установленная сборка: '+APP_BUILD+'.');
     if(window.PanaceaApp){log('Установлено приложение '+PanaceaApp.version()+(PanaceaApp.selfUpdate&&!PanaceaApp.selfUpdate()?'.':'. Проверяю новую сборку на GitHub…'));window.nativeLog=t=>log(t);PanaceaApp.checkUpdate();return}

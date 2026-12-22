@@ -417,5 +417,7 @@
 "✅ Текст распознан:": "✅ Text recognized:",
 "строк,": "lines,",
 "слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.": "words. Recognized lines are highlighted in blue — tap a line to correct it.",
-"Текст распознаётся в фоне…": "The text is being recognized in the background…"
+"Текст распознаётся в фоне…": "The text is being recognized in the background…",
+"📋 Скопировать журнал обновления": "📋 Copy update log",
+"Журнал скопирован — вставьте его в сообщение": "Log copied — paste it into a message"
 }

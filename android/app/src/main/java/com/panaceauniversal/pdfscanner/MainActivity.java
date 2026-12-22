@@ -74,6 +74,8 @@ public class MainActivity extends Activity {
     final ArrayList<String> shareTypes = new ArrayList<>();
     WebViewAssetLoader assets;
     File pendingApk;
+    boolean pendingUpdate;
+    static final String ACTION_INSTALLED = "com.panaceauniversal.pdfscanner.INSTALL_STATUS";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -183,6 +185,7 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) web.evaluateJavascript("window.nativeResume&&nativeResume()", null);
         if (pendingApk != null && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) { File f = pendingApk; pendingApk = null; installApk(f); }
+        if (pendingUpdate && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) { pendingUpdate = false; ulog("Разрешение получено. Продолжаю обновление…"); checkUpdate(); }
     }
 
     /* «Назад» решает сама программа: закрыть окно, вернуться на главный экран, выйти — только двойным нажатием на главном.
@@ -204,6 +207,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        if (i != null && ACTION_INSTALLED.equals(i.getAction())) { installStatus(i); return; }
         setIntent(i);
         handleIntent(i);
         if (!pending.isEmpty()) web.evaluateJavascript("window.nativeCheck&&nativeCheck()", null);
@@ -367,50 +371,54 @@ public class MainActivity extends Activity {
                 ulog("На GitHub сборка " + latest + ", у вас сборка " + mine + ".");
                 if (latest <= 0) { ulog("Не удалось узнать номер новой сборки. Попробуйте позже."); return; }
                 if (latest <= mine) { ulog("Установлена последняя версия. Обновление не требуется."); return; }
-                File dir = new File(getCacheDir(), "update"); dir.mkdirs();
-                File f = new File(dir, "SuperPdfScanner.apk"), part = new File(dir, "SuperPdfScanner.apk.part");
-                long free = dir.getUsableSpace();
-                if (size > 0 && free < size * 2 + 50_000_000L) { ulog("Мало свободного места: нужно около " + (size * 2 / 1_000_000) + " МБ, свободно " + (free / 1_000_000) + " МБ. Освободите место и нажмите ещё раз."); return; }
-                ulog("Скачиваю новую сборку" + (size > 0 ? " (" + (size / 1_000_000) + " МБ)" : "") + "…");
-                /* скачивание с докачкой: до 5 попыток, обрыв связи не начинает загрузку заново */
-                for (int attempt = 1; ; attempt++) {
-                    long have = part.exists() ? part.length() : 0;
-                    try {
-                        HttpURLConnection d = open(url); d.setRequestProperty("Accept", "application/octet-stream");
-                        if (have > 0) d.setRequestProperty("Range", "bytes=" + have + "-");
-                        int code = d.getResponseCode();
-                        if (code == 200) have = 0; else if (code != 206) throw new Exception("сервер ответил " + code);
-                        long total = size > 0 ? size : have + d.getContentLengthLong();
-                        try (InputStream in = d.getInputStream(); FileOutputStream o = new FileOutputStream(part, have > 0)) {
-                            byte[] b = new byte[65536]; int n; long got = have; int last = (int) (total > 0 ? got * 10 / total : 0);
-                            while ((n = in.read(b)) > 0) { o.write(b, 0, n); got += n;
-                                if (total > 0) { int t = (int) (got * 10 / total); if (t != last) { last = t; ulog("Скачано " + (t * 10) + "% (" + (got / 1_000_000) + " из " + (total / 1_000_000) + " МБ)"); } } }
+                if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                    pendingUpdate = true;
+                    ulog("Нужно один раз разрешить установку обновлений: включите «Разрешить из этого источника» и вернитесь назад — обновление продолжится само.");
+                    runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { ulog("Откройте: Настройки телефона → Приложения → Super PDF Scanner → Установка неизвестных приложений → Разрешить."); } });
+                    return;
+                }
+                long free = getCacheDir().getUsableSpace();
+                if (size > 0 && free < size + 40_000_000L) { ulog("Мало свободного места: нужно около " + ((size + 40_000_000L) / 1_000_000) + " МБ, свободно " + (free / 1_000_000) + " МБ. Освободите место и нажмите ещё раз."); return; }
+                /* файл пишется сразу в системный установщик Android (без копии в памяти), с докачкой при обрыве и проверкой SHA-256 */
+                android.content.pm.PackageInstaller pi = getPackageManager().getPackageInstaller();
+                android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                if (size > 0) sp.setSize(size);
+                sp.setAppPackageName(getPackageName());
+                int sid = pi.createSession(sp);
+                android.content.pm.PackageInstaller.Session ses = pi.openSession(sid);
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                long got = 0;
+                try {
+                    ulog("Скачиваю новую сборку" + (size > 0 ? " (" + (size / 1_000_000) + " МБ)" : "") + "…");
+                    for (int attempt = 1; ; attempt++) {
+                        try {
+                            HttpURLConnection d = open(url); d.setRequestProperty("Accept", "application/octet-stream");
+                            if (got > 0) d.setRequestProperty("Range", "bytes=" + got + "-");
+                            int code = d.getResponseCode();
+                            if (got > 0 && code != 206) throw new Exception("сервер не продолжил загрузку (код " + code + ")");
+                            if (got == 0 && code != 200) throw new Exception("сервер ответил " + code);
+                            long total = size > 0 ? size : got + d.getContentLengthLong();
+                            try (InputStream in = d.getInputStream(); OutputStream o = ses.openWrite("base.apk", got, total > 0 ? total - got : -1)) {
+                                byte[] b = new byte[65536]; int n; int last = (int) (total > 0 ? got * 10 / total : 0);
+                                while ((n = in.read(b)) > 0) { o.write(b, 0, n); md.update(b, 0, n); got += n;
+                                    if (total > 0) { int t = (int) (got * 10 / total); if (t != last) { last = t; ulog("Скачано " + (t * 10) + "% (" + (got / 1_000_000) + " из " + (total / 1_000_000) + " МБ)"); } } }
+                                ses.fsync(o);
+                            }
+                            if (size > 0 && got != size) throw new Exception("файл скачан не полностью: " + got + " из " + size + " байт");
+                            break;
+                        } catch (Exception e2) {
+                            if (attempt >= 6) throw e2;
+                            ulog("Связь прервалась (" + why(e2) + "). Продолжаю с " + (got / 1_000_000) + " МБ, попытка " + (attempt + 1) + " из 6…");
+                            Thread.sleep(2500L * attempt);
                         }
-                        if (size > 0 && part.length() != size) throw new Exception("файл скачан не полностью: " + part.length() + " из " + size + " байт");
-                        break;
-                    } catch (Exception e2) {
-                        if (attempt >= 5) throw e2;
-                        ulog("Связь прервалась (" + why(e2) + "). Продолжаю загрузку, попытка " + (attempt + 1) + " из 5…");
-                        Thread.sleep(2000L * attempt);
                     }
-                }
-                if (!sha.isEmpty()) {
-                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                    try (InputStream in = new java.io.FileInputStream(part)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) md.update(b, 0, n); }
-                    if (!hex(md.digest()).equals(sha)) { part.delete(); ulog("Файл повреждён при загрузке (не совпала контрольная сумма). Нажмите «Обновить программу» ещё раз."); return; }
-                }
-                f.delete(); if (!part.renameTo(f)) throw new Exception("не удалось сохранить файл");
-                android.content.pm.PackageInfo pi = getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
-                if (pi == null) { f.delete(); ulog("Скачанный файл не открывается как приложение. Нажмите «Обновить программу» ещё раз."); return; }
-                ulog("Скачано и проверено. Открываю установку: нажмите «Обновить» / «Установить». Документы сохранятся.");
-                runOnUiThread(() -> {
-                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                        pendingApk = f;
-                        ulog("Разрешите установку обновлений: включите «Разрешить из этого источника» и вернитесь назад.");
-                        try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); }
-                        catch (Exception e) { installApk(f); }
-                    } else installApk(f);
-                });
+                    if (!sha.isEmpty() && !hex(md.digest()).equals(sha)) throw new Exception("файл повреждён при загрузке (не совпала контрольная сумма)");
+                    ulog("Скачано и проверено. Запускаю установку…");
+                    Intent cb = new Intent(this, MainActivity.class).setAction(ACTION_INSTALLED).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0);
+                    ses.commit(android.app.PendingIntent.getActivity(this, 7, cb, fl).getIntentSender());
+                    ses.close();
+                } catch (Exception e3) { try { ses.abandon(); } catch (Exception ignore) {} throw e3; }
             } catch (Exception e) { ulog("Не удалось обновить: " + why(e) + ". Проверьте интернет и нажмите ещё раз."); }
         }).start();
     }
@@ -421,6 +429,27 @@ public class MainActivity extends Activity {
         try (InputStream in = c.getInputStream(); ByteArrayOutputStream o = new ByteArrayOutputStream()) {
             byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); return o.toString("UTF-8");
         }
+    }
+
+    /* ответ системного установщика: подтверждение пользователя или понятная причина ошибки */
+    @SuppressWarnings("deprecation")
+    void installStatus(Intent i) {
+        int st = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -999);
+        String msg = i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);
+        if (st == android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            ulog("Нажмите «Обновить» / «Установить» в окне Android. Документы сохранятся.");
+            Intent c = (Intent) i.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (c != null) try { startActivity(c.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { ulog("Не удалось открыть окно установки: " + why(e)); }
+            return;
+        }
+        if (st == android.content.pm.PackageInstaller.STATUS_SUCCESS) { ulog("Обновление установлено."); return; }
+        String why = st == android.content.pm.PackageInstaller.STATUS_FAILURE_STORAGE ? "мало места в памяти телефона"
+            : st == android.content.pm.PackageInstaller.STATUS_FAILURE_CONFLICT ? "конфликт с установленной версией (другая подпись: удалите старое приложение и поставьте новое вручную)"
+            : st == android.content.pm.PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ? "сборка несовместима с этим телефоном"
+            : st == android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED ? "установка отменена"
+            : st == android.content.pm.PackageInstaller.STATUS_FAILURE_BLOCKED ? "установку заблокировал телефон"
+            : st == android.content.pm.PackageInstaller.STATUS_FAILURE_INVALID ? "файл установки повреждён" : "код " + st;
+        ulog("Обновление не установлено: " + why + (msg != null ? " (" + msg + ")" : "") + ". Нажмите «Обновить программу» ещё раз.");
     }
 
     void installApk(File f) {

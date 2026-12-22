@@ -18,6 +18,7 @@ run scan_quality   node tests/scan_quality.js
 run native_bridge  node tests/native_bridge.js
 run capture_res    node tests/capture_res.js
 run sheet_find     node tests/sheet_find.js
+run fabric_find    node tests/fabric_find.js
 run ocr_full       node tests/ocr_full.js
 run small_text     node tests/small_text.js
 run table_rules    node tests/table_rules.js

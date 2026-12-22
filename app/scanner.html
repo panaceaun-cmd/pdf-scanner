@@ -499,23 +499,47 @@ function gradMap(d0,W,H,pre){const d=pre?blur3(d0,W,H):d0;const G=new Float32Arr
     for(let c=0;c<3;c++){const o=i+c,gx=d[o-s+4]+2*d[o+4]+d[o+s+4]-d[o-s-4]-2*d[o-4]-d[o+s-4],gy=d[o+s-4]+2*d[o+s]+d[o+s+4]-d[o-s-4]-2*d[o-s]-d[o-s+4],m=gx*gx+gy*gy;if(m>best)best=m}
     G[y*W+x]=Math.sqrt(best)/4}
   return G}
-function houghQuad(d,W,H,strict){
-  const live=Math.max(W,H)<=200,G=gradMap(d,W,H,!live),n=W*H,hs=new Uint32Array(256);
+/* «закрытие» яркости: тонкие тёмные линии и буквы на бумаге (таблица, текст) исчезают, а граница листа и фона остаётся на месте.
+   Так линии таблицы не принимаются за край листа */
+function closeGray(d,W,H,r){const n=W*H,g=new Uint8Array(n),t=new Uint8Array(n);for(let i=0;i<n;i++)g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+  const pass=(src,dst,horiz,mx)=>{for(let a=0;a<(horiz?H:W);a++)for(let b=0;b<(horiz?W:H);b++){let v=mx?0:255;for(let k=-r;k<=r;k++){const c=b+k;if(c<0||c>=(horiz?W:H))continue;const x=src[horiz?a*W+c:c*W+a];if(mx?x>v:x<v)v=x}dst[horiz?a*W+b:b*W+a]=v}};
+  pass(g,t,true,true);pass(t,g,false,true);pass(g,t,true,false);pass(t,g,false,false);
+  const o=new Uint8ClampedArray(n*4);for(let i=0;i<n;i++){o[i*4]=o[i*4+1]=o[i*4+2]=g[i];o[i*4+3]=255}return o}
+function evalQuad(P,d,W,H){
+  /* край листа: внутри светлее, чем сразу снаружи (бумага против фона), и снаружи нет букв.
+     У таблицы на листе снаружи та же бумага и строчки текста — такая рамка проигрывает */
+  const n=W*H,gy=new Uint8Array(n);for(let i=0;i<n;i++)gy[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+  const gAt=(x,y)=>{x=Math.round(x);y=Math.round(y);return x<0||y<0||x>=W||y>=H?-1:gy[y*W+x]};
+  return(P=>{const cx=(P[0][0]+P[1][0]+P[2][0]+P[3][0])/4,cy=(P[0][1]+P[1][1]+P[2][1]+P[3][1])/4,o=Math.max(2,Math.max(W,H)*.018);let st=0,sn2=0,ink=0,inN=0;const ins=[];
+    for(let e=0;e<4;e++){const a=P[e],b=P[(e+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(nx*(cx-mx)+ny*(cy-my)<0){nx=-nx;ny=-ny}
+      for(let k=0;k<12;k++){const t=.08+.84*k/11,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,i1=gAt(x+nx*o,y+ny*o),i2=gAt(x+nx*2*o,y+ny*2*o),o1=gAt(x-nx*o,y-ny*o),o2=gAt(x-nx*2*o,y-ny*2*o),o3=gAt(x-nx*3*o,y-ny*3*o);
+        if(i1<0||i2<0)continue;ins.push(i1,i2);if(o1<0||o2<0)continue;st+=Math.max(i1,i2)-Math.max(o1,o2);sn2++}}
+    /* буквы за краем: тёмные штрихи заметно темнее соседнего фона снаружи */
+    const ov=[];for(let e=0;e<4;e++){const a=P[e],b=P[(e+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let nx=(b[1]-a[1])/L,ny=-(b[0]-a[0])/L;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;if(nx*(cx-mx)+ny*(cy-my)<0){nx=-nx;ny=-ny}
+      for(let k=0;k<40;k++){const t=.05+.9*k/39,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;for(const f of[1.2,2,2.8,3.6]){const v=gAt(x-nx*o*f,y-ny*o*f);if(v>=0)ov.push(v)}}}
+    const so=ov.slice().sort((p,q)=>p-q),med=so[so.length>>1]||0;let dark=0;for(const v of ov)if(v<med-28)dark++;const cnt=ov.length;
+    return{step:sn2?st/sn2:0,ink:cnt?dark/cnt:0}})(P)}
+function houghQuad(d,W,H,strict,closed){
+  /* края светлого листа на светлом фоне слабые: порог — по самому кадру (верхние 12% перепадов), не меньше 6 */
+  const live=Math.max(W,H)<=200,G=gradMap(closed?closeGray(d,W,H,1):d,W,H,true),n=W*H,hs=new Uint32Array(256);
   for(let i=0;i<n;i++)hs[Math.min(255,G[i]|0)]++;
-  let acc=0,thr=live?20:6;for(let v=255;v>=0;v--){acc+=hs[v];if(acc>n*.12){thr=Math.max(live?20:6,v);break}}
+  let acc=0,thr=6;for(let v=255;v>=0;v--){acc+=hs[v];if(acc>n*.12){thr=Math.max(6,v);break}}
   const dg=Math.ceil(Math.hypot(W,H)),RW=2*dg+1,A=new Float32Array(180*RW),cs=[],sn=[];
   for(let t=0;t<180;t++){cs.push(Math.cos(t*Math.PI/180));sn.push(Math.sin(t*Math.PI/180))}
   for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const g=G[y*W+x];if(g<thr)continue;for(let t=0;t<180;t++)A[t*RW+Math.round(x*cs[t]+y*sn[t])+dg]+=1}
   const idx=[];for(let i=0;i<A.length;i++)if(A[i]>0)idx.push(i);idx.sort((a,b)=>A[b]-A[a]);
-  const ld=(a,b)=>{let dt=Math.abs(a.t-b.t),dr=Math.abs(a.r-b.r);if(dt>90){dt=180-dt;dr=Math.abs(a.r+b.r)}return dt<=8&&dr<=10};
-  const Ls=[];for(const i of idx){const l={t:(i/RW)|0,r:i%RW-dg};if(Ls.some(k=>ld(k,l)))continue;Ls.push(l);if(Ls.length>=14)break}
+  /* похожие линии сливаем, но край листа рядом с линией таблицы (в нескольких пикселях) — отдельная линия */
+  const rTol=Math.max(2,Math.round(Math.max(W,H)*.012)),ld=(a,b)=>{let dt=Math.abs(a.t-b.t),dr=Math.abs(a.r-b.r);if(dt>90){dt=180-dt;dr=Math.abs(a.r+b.r)}return dt<=5&&dr<=rTol};
+  /* линий берём больше: на листе с таблицей её линии сильнее краёв самого листа */
+  const Ls=[];for(const i of idx){const l={t:(i/RW)|0,r:i%RW-dg};if(Ls.some(k=>ld(k,l)))continue;Ls.push(l);if(Ls.length>=(live?14:20))break}
   const tm=(a,b)=>{const dt=Math.abs(a.t-b.t);return Math.min(dt,180-dt)};
+  const edgeEval=P=>evalQuad(P,d,W,H);
   const X=(a,b)=>{const den=cs[a.t]*sn[b.t]-sn[a.t]*cs[b.t];if(Math.abs(den)<.05)return null;return[(a.r*sn[b.t]-sn[a.t]*b.r)/den,(cs[a.t]*b.r-a.r*cs[b.t])/den]};
   const sup=(p,q)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1]);if(L<8)return 0;const ux=(q[0]-p[0])/L,uy=(q[1]-p[1])/L;let h=0;
     for(let k=0;k<24;k++){const t=.05+.9*k/23,x=p[0]+(q[0]-p[0])*t,y=p[1]+(q[1]-p[1])*t;let ok=false;
       for(let o=-2;o<=2&&!ok;o++){const xx=Math.round(x-uy*o),yy=Math.round(y+ux*o);if(xx>0&&yy>0&&xx<W-1&&yy<H-1&&G[yy*W+xx]>=thr*.6)ok=true}if(ok)h++}
     return h/24};
-  let best=null;const N=Ls.length;
+  let best=null;const N=Ls.length,supC=new Map();
   for(let a=0;a<N;a++)for(let b=a+1;b<N;b++)for(let c=b+1;c<N;c++)for(let e=c+1;e<N;e++){
     const L4=[Ls[a],Ls[b],Ls[c],Ls[e]];
     for(const[i1,i2,i3,i4]of[[0,1,2,3],[0,2,1,3],[0,3,1,2]]){
@@ -527,8 +551,12 @@ function houghQuad(d,W,H,strict){
       let sg=0,cx=true;for(let i=0;i<4;i++){const a1=P[i],b1=P[(i+1)%4],c1=P[(i+2)%4],z=(b1[0]-a1[0])*(c1[1]-b1[1])-(b1[1]-a1[1])*(c1[0]-b1[0]);if(i===0)sg=Math.sign(z);else if(Math.sign(z)!==sg)cx=false}
       if(!cx)continue;
       if(strict&&P.some(p=>p[0]<.01*W||p[0]>.99*W||p[1]<.01*H||p[1]>.99*H))continue;
-      const s=[0,1,2,3].map(i=>sup(P[i],P[(i+1)%4])),m=Math.min(...s),av=(s[0]+s[1]+s[2]+s[3])/4,sc=(av*.6+m*.4)*(.5+ar);
-      if(av>=.55&&m>=.3&&(!best||sc>best.sc))best={sc,P}}}
+      /* опора сторон кешируется: одна и та же сторона встречается во многих четырёхугольниках */
+      const sk=[[i1,i3,i4],[i4,i1,i2],[i2,i4,i3],[i3,i2,i1]].map(([l,p1,p2])=>[a,b,c,e][l]+','+Math.min([a,b,c,e][p1],[a,b,c,e][p2])+','+Math.max([a,b,c,e][p1],[a,b,c,e][p2]));
+      const s=[0,1,2,3].map(i=>{let v=supC.get(sk[i]);if(v===undefined){v=sup(P[i],P[(i+1)%4]);supC.set(sk[i],v)}return v}),m=Math.min(...s),av=(s[0]+s[1]+s[2]+s[3])/4;if(!(av>=.55&&m>=.3))continue;
+      const base=(av*.6+m*.4)*(.5+ar);if(best&&base*1.25<=best.sc)continue;
+      const ev=edgeEval(P),sc=base*Math.max(.15,Math.min(1.25,ev.step/10))*(1-Math.min(.9,ev.ink*3));
+      if(!best||sc>best.sc)best={sc,P}}}
   if(!best)return null;
   return ordQ(best.P).map(p=>[Math.min(1,Math.max(0,p[0]/W)),Math.min(1,Math.max(0,p[1]/H))])}
 /* маска «бумага»: светлое и почти бесцветное (дерево и бежевые столы — жёлто-коричневые) */
@@ -549,8 +577,11 @@ function sheetScore(q,m,W,H){const at=(u,v)=>{const x=Math.round(u*(W-1)),y=Math
   return(iN?iP/iN:0)-(oN?oP/oN:0)}
 /* два метода: по линиям (Хаф) и по яркости/цвету листа. Хаф иногда цепляется за таблицу/рамку внутри листа
    или за линию на столе — выбираем рамку, у которой внутри бумага, а сразу снаружи стол */
-const detect=(d,W,H,strict)=>{const hq2=houghQuad(d,W,H,strict),sg=segDetect(d,W,H,strict);if(!hq2)return sg;if(!sg)return hq2;
-  const m=paperMask(d,W,H),sH=sheetScore(hq2,m,W,H),sS=sheetScore(sg,m,W,H);return sS>sH+.12?sg:hq2};
+/* три кандидата: линии по снимку, линии после «закрытия» (без таблиц и текста) и по яркости бумаги.
+   Побеждает рамка, у которой внутри бумага, снаружи фон, край светлее внутри и за краем нет букв */
+const quadQ=(q,d,W,H,m)=>{const e=evalQuad(q.map(p=>[p[0]*W,p[1]*H]),d,W,H);return sheetScore(q,m,W,H)+Math.max(-.3,Math.min(1.2,e.step/25))-2*e.ink};
+const detect=(d,W,H,strict)=>{const C=[houghQuad(d,W,H,strict,false),houghQuad(d,W,H,strict,true),segDetect(d,W,H,strict)].filter(Boolean);if(C.length<2)return C[0]||null;
+  const m=paperMask(d,W,H);let best=null,bs=-9;for(const q of C){const v=quadQ(q,d,W,H,m);if(v>bs+.02){bs=v;best=q}}return best};
 function refine(d,W,H,qf){
   const g=new Uint8Array(W*H);for(let i=0;i<W*H;i++)g[i]=Math.min(d[i*4],d[i*4+1],d[i*4+2]);
   const P=qf.map(p=>[p[0]*W,p[1]*H]),cx=P.reduce((s,p)=>s+p[0],0)/4,cy=P.reduce((s,p)=>s+p[1],0)/4,S=Math.max(6,Math.round(Math.max(W,H)*.012));

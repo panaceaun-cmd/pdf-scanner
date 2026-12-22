@@ -413,5 +413,9 @@
 "📷 Снять камерой телефона": "📷 Take a photo with the phone camera",
 "🔁 Включить автосъёмку": "🔁 Turn on auto-capture",
 "🔍 Авто (определить язык)": "🔍 Auto (detect language)",
-"🔒 Конфиденциальность": "🔒 Privacy"
+"🔒 Конфиденциальность": "🔒 Privacy",
+"✅ Текст распознан:": "✅ Text recognized:",
+"строк,": "lines,",
+"слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.": "words. Recognized lines are highlighted in blue — tap a line to correct it.",
+"Текст распознаётся в фоне…": "The text is being recognized in the background…"
 }

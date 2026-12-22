@@ -59,4 +59,6 @@ const FD='/usr/share/fonts/truetype/dejavu/';
  const sh=await page.evaluate(()=>window.__sh);ok('«Сохранить / Поделиться» → Word отправляется в меню «Поделиться»',sh&&sh[0][0].endsWith('.docx')&&sh[0][1]>1000,JSON.stringify(sh));
  await page.locator('#tx2').click().catch(()=>{});await page.evaluate(()=>{if(document.getElementById('sheet').hidden)ocrExport()});await page.locator('#xfmt [data-f=txt]').click();await page.locator('#sc [data-a=share]').click();await page.waitForTimeout(800);
  ok('TXT (блокнот) тоже отправляется',await page.evaluate(()=>window.__sh&&window.__sh[0][0].endsWith('.txt')));
+ const bg=await page.evaluate(async()=>{const p0=ed.pages[0],p={orig:p0.orig,view:p0.view,src:p0.src,q:p0.q,f:p0.f,txt:''};ed.pages.push(p);bgOcr(ed);const busy=!!p.ocrP;await bgQ;return{busy,n:p.ocr?p.ocr.lines.length:0}});
+ ok('после съёмки текст распознаётся сам в фоне',bg.busy&&bg.n>=10,'('+bg.n+' строк)');
  await done()})();

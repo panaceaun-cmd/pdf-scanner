@@ -186,7 +186,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div class="sec">Перевод</div>
     <div class="srow" style="flex-wrap:wrap"><span>Язык оригинала</span><select id="trs" class="fld" style="width:100%;margin-top:6px"></select></div>
     <div class="srow" style="flex-wrap:wrap"><span>Язык перевода</span><select id="trt" class="fld" style="width:100%;margin-top:6px"></select></div>
-    <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Языки, выбранные вручную, переводятся быстрее: не тратится время на определение языка. Пакет языка, выбранного вручную, скачивается автоматически сразу после выбора (~30 МБ, один раз), дальше перевод работает без интернета. При «Авто» пакеты не скачиваются заранее.</p>
+    <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Перевод работает прямо на телефоне, без интернета и без сторонних служб. Русский, испанский и английский уже внутри приложения (✓). Языки, выбранные вручную, переводятся быстрее и точнее: не тратится время на определение языка. Другой язык, выбранный вручную, один раз скачивается из хранилища приложения (около 20–40 МБ), дальше работает без интернета. При «Авто» ничего не скачивается.</p>
     <p id="trst" style="margin:0 4px;font-size:13px;color:var(--mu)"></p>
     <div class="srow"><span>Версия</span><span id="sver" style="color:var(--mu);text-align:right"></span></div>
     <div class="rrow"><button class="done g" id="slic" type="button">📜 Лицензии и авторы</button><button class="done g" id="spriv" type="button">🔒 Конфиденциальность</button></div>
@@ -1346,7 +1346,7 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
     ['word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document '+NS+'><w:body>'+body+'</w:body></w:document>'],
     ...media.map(m=>[m[0],m[1]])];
   return zipStore(files)}
-/* ===== перевод распознанного текста: Google ML Kit в Android-приложении, офлайн после скачивания модели ===== */
+/* ===== перевод распознанного текста: на телефоне, без интернета (движок и модели Mozilla) ===== */
 /* ===== лицензии и авторы: всё, что входит в приложение, с полными текстами лицензий (лежат внутри приложения) ===== */
 const LIC=[['app','Super PDF Scanner Panacea','собственный код приложения, товарные знаки, формат .docx/.xlsx','© Panacea Universal'],
  ['tesseract.js','Tesseract.js 5.1.1','распознавание текста','Apache 2.0 · Jerome Wu, Guillermo Webster и др.','https://github.com/naptha/tesseract.js'],
@@ -1360,7 +1360,8 @@ const LIC=[['app','Super PDF Scanner Panacea','собственный код п�
  ['sheetjs','SheetJS 0.18.5','открытие таблиц','Apache 2.0 · SheetJS LLC','https://github.com/SheetJS/sheetjs'],
  ['jsqr','jsQR 1.4.0','чтение QR-кодов','Apache 2.0 · Cosmo Wolfe','https://github.com/cozmo/jsQR'],
  ['dejavu-fonts','Шрифты DejaVu 2.37','шрифт в PDF','свободная лицензия Bitstream Vera / DejaVu','https://dejavu-fonts.github.io'],
- ['google-mlkit','Google ML Kit: перевод и определение языка','перевод на телефоне','бесплатно · Google LLC','https://developers.google.com/ml-kit/terms'],
+ ['bergamot','Bergamot Translator 0.4.9','перевод на телефоне без интернета','MPL 2.0 · проект Bergamot, Mozilla','https://github.com/browsermt/bergamot-translator'],
+ ['mozilla-translation-models','Модели перевода Mozilla','русский, испанский, английский — внутри приложения','MPL 2.0 · Mozilla','https://github.com/mozilla/translations'],
  ['android-libraries','AndroidX, Kotlin','основа Android-приложения','Apache 2.0 · Google LLC, JetBrains','https://developer.android.com/jetpack/androidx']];
 $('slic').onclick=()=>{sheet('<h3 style="margin:0 0 6px">Лицензии и авторы</h3><p style="margin:0 0 10px;font-size:13px;color:var(--mu)">Всё бесплатно, в том числе для коммерческого использования. Все библиотеки, шрифты и модели распознавания находятся внутри приложения и работают без интернета. Нажмите, чтобы прочитать полный текст лицензии.</p><div class="fmts">'
   +LIC.map((l,i)=>'<button class="act" data-l="'+i+'"><span>'+escH(l[1])+'<br><small>'+escH(l[2])+' · '+escH(l[3])+'</small></span></button>').join('')+'</div>');
@@ -1373,19 +1374,54 @@ $('spriv').onclick=async()=>{let t='';try{const r=await fetch('privacy.html');if
   sheet(t?'<div style="font-size:14px;line-height:1.45">'+t+'</div>':'<p>Политика конфиденциальности: <a href="https://panaceaun-cmd.github.io/pdf-scanner/privacy.html" target="_blank" rel="noopener">открыть</a></p>')};
 const TRL={af:'Африкаанс',sq:'Албанский',ar:'Арабский',be:'Белорусский',bn:'Бенгальский',bg:'Болгарский',ca:'Каталанский',zh:'Китайский',hr:'Хорватский',cs:'Чешский',da:'Датский',nl:'Нидерландский',en:'Английский',eo:'Эсперанто',et:'Эстонский',fi:'Финский',fr:'Французский',gl:'Галисийский',ka:'Грузинский',de:'Немецкий',el:'Греческий',gu:'Гуджарати',ht:'Гаитянский креольский',he:'Иврит',hi:'Хинди',hu:'Венгерский',is:'Исландский',id:'Индонезийский',ga:'Ирландский',it:'Итальянский',ja:'Японский',kn:'Каннада',ko:'Корейский',lv:'Латышский',lt:'Литовский',mk:'Македонский',ms:'Малайский',mt:'Мальтийский',mr:'Маратхи',no:'Норвежский',fa:'Персидский',pl:'Польский',pt:'Португальский',ro:'Румынский',ru:'Русский',sk:'Словацкий',sl:'Словенский',es:'Испанский',sw:'Суахили',sv:'Шведский',tl:'Тагальский',ta:'Тамильский',te:'Телугу',th:'Тайский',tr:'Турецкий',uk:'Украинский',ur:'Урду',vi:'Вьетнамский',cy:'Валлийский'};
 const trName=c=>c==='auto'?'Авто':TRL[c]||c||'?';
-let trSrc='auto',trTgt='ru';try{const a=localStorage.getItem('pdfs.trs'),b=localStorage.getItem('pdfs.trt');if(a&&(a==='auto'||TRL[a]))trSrc=a;if(b&&TRL[b])trTgt=b}catch(e){}
-{const opts=Object.keys(TRL).sort((a,b)=>TRL[a].localeCompare(TRL[b],'ru')).map(c=>'<option value="'+c+'">'+TRL[c]+'</option>').join('');
-  $('trs').innerHTML='<option value="auto">🔍 Авто (определить язык)</option>'+opts;$('trt').innerHTML=opts;$('trs').value=trSrc;$('trt').value=trTgt;
+Object.assign(TRL,{az:'Азербайджанский',bs:'Боснийский',ml:'Малаялам',nb:'Норвежский (букмол)',nn:'Норвежский (нюнорск)',sr:'Сербский',kn:'Каннада',mt:'Мальтийский',vi:'Вьетнамский',fa:'Персидский'});
+/* ===== перевод без интернета и без сторонних сервисов: движок Mozilla Bergamot (MPL-2.0) прямо в приложении,
+   модели Mozilla: русский, испанский, английский — внутри приложения; другие языки — один раз из нашего хранилища ===== */
+let trSrc='auto',trTgt='ru';try{const a=localStorage.getItem('pdfs.trs'),b=localStorage.getItem('pdfs.trt');if(a)trSrc=a;if(b)trTgt=b}catch(e){}
+let trReg=null,trRegP=null,trBT=null,trBTkey='';
+const trHave=()=>{const h=new Set((trReg&&trReg.bundled)||[]);try{if(window.PanaceaApp&&PanaceaApp.tmHave)for(const k of JSON.parse(PanaceaApp.tmHave()||'[]'))h.add(k)}catch(e){}return h};
+function trLoadReg(){return trRegP||(trRegP=fetch('translate/registry.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{trReg=j;trFill();return j}).catch(()=>{trRegP=null;return null}))}
+function trFill(){const M=trReg?trReg.models:{},src=new Set(['en']),tgt=new Set(['en']);for(const k in M){src.add(k.slice(0,2));tgt.add(k.slice(2,4))}
+  const have=trHave(),ready=c=>c==='en'||(have.has(c+'en')&&have.has('en'+c))||(have.has(c+'en')||have.has('en'+c)),
+    opt=set=>[...set].filter(c=>TRL[c]).sort((a,b)=>TRL[a].localeCompare(TRL[b],'ru')).map(c=>'<option value="'+c+'">'+TRL[c]+(ready(c)?' ✓':'')+'</option>').join('');
+  $('trs').innerHTML='<option value="auto">🔍 Авто (определить язык)</option>'+opt(src);$('trt').innerHTML=opt(tgt);
+  if(trSrc!=='auto'&&!src.has(trSrc))trSrc='auto';if(!tgt.has(trTgt))trTgt='ru';$('trs').value=trSrc;$('trt').value=trTgt}
+/* модели языка: внутри приложения или уже скачаны — ничего не делаем; иначе — один раз из нашего хранилища (только в приложении) */
+let tmSeq=0;const tmCb={};window.nativeTmDone=(id,ok,err)=>{const c=tmCb[id];if(!c)return;delete tmCb[id];ok?c.res():c.rej(new Error(err||'не удалось скачать'))};
+async function trEnsure(pairs,id){await trLoadReg();if(!trReg)throw new Error('нет моделей перевода');const have=trHave(),need=pairs.filter(k=>trReg.models[k]&&!have.has(k));if(!need.length)return;
+  if(!window.PanaceaApp||!PanaceaApp.tmGet)throw new Error('этот язык скачивается в приложении для Android');
+  const files=[];for(const k of need)for(const part of['model','lex','vocab']){const f=trReg.models[k][part];files.push({pair:k,url:f.url,rel:f.name.replace(/^tm\//,''),gzSha256:f.gzSha256,sha256:f.expectedSha256Hash,size:f.gzSize,rawSize:f.size})}
+  const mb=Math.round(files.reduce((s2,f)=>s2+(f.size||0),0)/1e6);
+  await new Promise((res,rej)=>{const k='m'+(++tmSeq);tmCb[k]={res,rej};PanaceaApp.tmGet(k,id||k,JSON.stringify(files),mb)});trFill()}
+const trPairs=(s2,t)=>s2===t?[]:s2==='en'||t==='en'?[s2+t]:[s2+'en','en'+t];
+async function trEngine(){await trLoadReg();const have=trHave(),key=[...have].sort().join(',');if(trBT&&trBTkey===key)return trBT;
+  if(trBT)try{trBT.delete()}catch(e){}const reg={};for(const k of have){const m=trReg.models[k];if(m)reg[k]={model:m.model,lex:m.lex,vocab:m.vocab}}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(reg)],{type:'application/json'})),{BatchTranslator}=await import(new URL('lib/bt/translator.js',location.href).href);
+  trBT=new BatchTranslator({registryUrl:url,pivotLanguage:'en',workers:1,batchSize:16,downloadTimeout:0});trBT.onerror=e=>console.warn(e);trBTkey=key;return trBT}
+/* определение языка без интернета: по алфавиту и частым словам (только среди языков, которые есть) */
+const TRW={en:'the and of to in is for with on that this you are be by from or not your',es:'el la de que y en los las del por con para una un es se al lo su más',fr:'le la les de des et en un une du est pour que dans sur pas par au',de:'der die das und ist nicht mit ein eine zu den von für auf dem des sie',it:'il la di che e per un una non con del della sono le gli',pt:'o a de que e do da em um uma para com não os as dos é',nl:'de het een en van is dat op te in niet zijn met voor',ca:'el la de i que en els les per amb una un és del al',pl:'i w nie na się z do że jest to jak co o po',cs:'a v se na je že to s z do jsem pro jak ale',sk:'a v sa na je že to s z do som pre ako ale',sl:'in je v se da na za so z ki pa',hr:'i je u se da na za su s od što ali',ro:'și de la în a cu pe nu că un o este',hu:'a az és hogy nem egy is van meg de',fi:'ja on ei se että oli mutta kun niin',et:'ja on ei et see oli aga kui ka',lv:'un ir ar no par uz kas to ka',lt:'ir yra kad su į iš ne ką bet',sv:'och att det som en är på för av med inte',da:'og at det som en er på for af med ikke',nb:'og at det som en er på for av med ikke jeg',tr:'ve bir bu da de için ile ne çok değil',id:'dan yang di ke dari ini itu untuk dengan tidak',ms:'dan yang di ke dari ini itu untuk dengan tidak',sq:'dhe në të një për me që është nga',az:'və bir bu da üçün ilə ki çox'};
+function detectLang(t){const c=(re)=>(t.match(re)||[]).length,av=new Set(['en',...Object.keys((trReg&&trReg.models)||{}).map(k=>k.slice(0,2))]),pick=(...l)=>l.find(x=>av.has(x))||l[0];
+  const cyr=c(/[\u0400-\u04FF]/g),lat=c(/[A-Za-zÀ-ɏ]/g);
+  if(cyr>lat){if(/[іїєґ]/i.test(t))return pick('uk');if(/ў/i.test(t))return pick('be');if(/[ђћџљњј]/i.test(t))return pick('sr');if(!/[ыэё]/i.test(t)&&c(/ъ/g)>2)return pick('bg');return pick('ru')}
+  for(const[re,l]of[[/[\u0370-\u03FF]/,'el'],[/[\u0590-\u05FF]/,'he'],[/[پچژگ]/,'fa'],[/[\u0600-\u06FF]/,'ar'],[/[\u0980-\u09FF]/,'bn'],[/[\u0A80-\u0AFF]/,'gu'],[/[\u0C80-\u0CFF]/,'kn'],[/[\u0D00-\u0D7F]/,'ml'],[/[\u0B80-\u0BFF]/,'ta'],[/[\u0C00-\u0C7F]/,'te'],[/[\u0900-\u097F]/,'hi'],[/[\u3040-\u30FF]/,'ja'],[/[\uAC00-\uD7AF]/,'ko'],[/[\u4E00-\u9FFF]/,'zh']])if(re.test(t)&&c(new RegExp(re.source,'g'))>t.length*.05)return pick(l);
+  const words=t.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);let best='en',bs=-1;
+  for(const[l,ws]of Object.entries(TRW)){if(!av.has(l))continue;const S=new Set(ws.split(' '));let n=0;for(const w of words)if(S.has(w))n++;
+    if(/[ñ¿¡]/.test(t)&&l==='es')n+=3;if(/[ãõ]/.test(t)&&l==='pt')n+=3;if(/[äöüß]/.test(t)&&l==='de')n+=2;if(/[ąęłśźż]/.test(t)&&l==='pl')n+=3;if(/[ěřů]/.test(t)&&l==='cs')n+=3;if(/[ăâîșț]/.test(t)&&l==='ro')n+=3;if(/[őű]/.test(t)&&l==='hu')n+=3;if(/[ğış]/.test(t)&&l==='tr')n+=3;if(/[çèàé]/.test(t)&&(l==='fr'||l==='ca'))n+=1;
+    if(n>bs){bs=n;best=l}}return best}
+async function trLines(lines,src,tgt,id){await trLoadReg();if(!trReg)throw new Error('нет моделей перевода');
+  const all=lines.join('\n'),s2=src==='auto'?detectLang(all):src;if(s2===tgt)return{lines:lines.slice(),det:s2};
+  const pairs=trPairs(s2,tgt);if(pairs.some(k=>!trReg.models[k]))throw new Error('перевод '+trName(s2)+' → '+trName(tgt)+' пока не поддерживается');
+  await trEnsure(pairs,id);const bt=await trEngine();
+  const out=await Promise.all(lines.map(x=>x.trim()?bt.translate({from:s2,to:tgt,text:x,html:false}).then(r=>r.target.text):Promise.resolve(x)));return{lines:out,det:s2}}
+window.nativeTrMsg=(id,m)=>{if(/^d/.test(id))$('trst').textContent=m;toast(m)};
+{trLoadReg();
   /* пакет скачивается автоматически, но только после ручного выбора языка (не при запуске и не для «Авто») */
-  const trGet=c=>{if(c==='auto')return;if(!window.PanaceaApp||!PanaceaApp.trDownload){$('trst').textContent='Перевод работает в приложении для Android';return}
-    $('trst').textContent='⏳ Скачиваю пакет: '+trName(c)+'…';PanaceaApp.trDownload('d'+Date.now(),c,c)};
-  window.nativeTrMsg=(id,m)=>{if(/^d/.test(id))$('trst').textContent=(/^Готово/.test(m)?'✅ ':'⚠ ')+m;toast(m)};
+  const trGet=async c=>{if(c==='auto'||c==='en')return;await trLoadReg();if(!trReg)return;const pairs=['en'+c,c+'en'].filter(k=>trReg.models[k]),have=trHave();
+    if(pairs.every(k=>have.has(k))){$('trst').textContent='✅ '+trName(c)+' — внутри приложения, работает без интернета';return}
+    if(!window.PanaceaApp||!PanaceaApp.tmGet){$('trst').textContent='Этот язык скачивается в приложении для Android';return}
+    $('trst').textContent='⏳ Скачиваю язык: '+trName(c)+'…';try{await trEnsure(pairs,'d'+Date.now());$('trst').textContent='✅ '+trName(c)+' скачан — перевод работает без интернета'}catch(e){$('trst').textContent='⚠ '+(e.message||e)}};
   $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык оригинала: '+trName(trSrc));trGet(trSrc)};
   $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt));trGet(trTgt)}}
-let trSeq=0;const trCb={};
-window.nativeTr=(id,ok,res,det)=>{const c=trCb[id];if(!c)return;delete trCb[id];ok?c.res({lines:JSON.parse(res),det}):c.rej(new Error(res||'ошибка перевода'))};
-function trLines(lines,src,tgt){if(!window.PanaceaApp||!PanaceaApp.translate)return Promise.reject(new Error('перевод работает в приложении для Android'));
-  const id='t'+(++trSeq);return new Promise((res,rej)=>{trCb[id]={res,rej};PanaceaApp.translate(id,JSON.stringify(lines),src,tgt)})}
 /* переведённая строка встаёт на место исходной: ширина подгоняется сжатием, слишком длинная — уменьшается шрифт */
 function fitLine(l){const c=document.createElement('canvas').getContext('2d');c.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;const w=Math.max(1,c.measureText(l.t).width);let sx=l.w/w;if(sx<.62){l.fs*=sx/.62;sx=.62}l.sx=Math.min(1.12,sx);l.ink0=0;return l}
 async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return toast('Сначала распознайте текст');

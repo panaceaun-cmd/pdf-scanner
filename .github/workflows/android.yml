@@ -60,6 +60,7 @@ jobs:
             echo "::error title=Gradle assembleQa::$m"; exit 1
           fi
           cp app/build/outputs/apk/qa/app-qa.apk ../PDF-Scanner-offline.apk
+          echo "::notice title=Размер APK::$(du -h ../PDF-Scanner-offline.apk | cut -f1) (вместе с переводом ru/es/en без интернета)"
 
       # версия для Google Play собирается всегда (проверка), даже без ключа: без самообновления и без REQUEST_INSTALL_PACKAGES
       - name: Check Google Play variant

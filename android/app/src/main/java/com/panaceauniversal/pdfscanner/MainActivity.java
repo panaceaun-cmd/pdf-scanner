@@ -33,15 +33,6 @@ import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
-import com.google.android.gms.tasks.Tasks;
-import com.google.mlkit.common.model.DownloadConditions;
-import com.google.mlkit.common.model.RemoteModelManager;
-import com.google.mlkit.nl.languageid.LanguageIdentification;
-import com.google.mlkit.nl.translate.TranslateLanguage;
-import com.google.mlkit.nl.translate.TranslateRemoteModel;
-import com.google.mlkit.nl.translate.Translation;
-import com.google.mlkit.nl.translate.Translator;
-import com.google.mlkit.nl.translate.TranslatorOptions;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -115,6 +106,8 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " PanaceaApp/1");
         web.addJavascriptInterface(new Bridge(), "PanaceaApp");
         assets = new WebViewAssetLoader.Builder().setDomain(HOST)
+            // скачанные модели перевода (из памяти приложения) — по тому же адресу, что и программа
+            .addPathHandler(PREFIX + "tm/", new WebViewAssetLoader.InternalStoragePathHandler(this, tmDir()))
             .addPathHandler(PREFIX, new WebViewAssetLoader.AssetsPathHandler(this)).build();
 
         web.setWebViewClient(new WebViewClient() {
@@ -403,50 +396,49 @@ public class MainActivity extends Activity {
     void trMsg(String id, String m) { runOnUiThread(() -> web.evaluateJavascript("window.nativeTrMsg&&nativeTrMsg(" + JSONObject.quote(id) + "," + JSONObject.quote(m) + ")", null)); }
     static String why(Exception e) { Throwable t = e.getCause() != null ? e.getCause() : e; return t.getMessage() != null ? t.getMessage() : t.toString(); }
 
-    void translateLines(String id, String json, String src, String tgt) {
-        new Thread(() -> {
-            try {
-                JSONArray in = new JSONArray(json);
-                StringBuilder all = new StringBuilder();
-                for (int i = 0; i < in.length(); i++) all.append(in.getString(i)).append('\n');
-                String s = src;
-                if ("auto".equals(s)) {
-                    String code = Tasks.await(LanguageIdentification.getClient().identifyLanguage(all.toString()));
-                    s = "und".equals(code) ? null : TranslateLanguage.fromLanguageTag(code);
-                    if (s == null) throw new Exception("не удалось определить язык текста — выберите язык оригинала в настройках");
-                }
-                String t = TranslateLanguage.fromLanguageTag(tgt);
-                if (t == null) throw new Exception("язык перевода не поддерживается: " + tgt);
-                JSONArray out = new JSONArray();
-                if (s.equals(t)) out = in;
-                else {
-                    Translator tr = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(s).setTargetLanguage(t).build());
-                    try {
-                        trMsg(id, "Готовлю перевод… При первом переводе на эту пару языков скачивается модель (~30 МБ), дальше — без интернета.");
-                        Tasks.await(tr.downloadModelIfNeeded(new DownloadConditions.Builder().build()));
-                        for (int i = 0; i < in.length(); i++) { String x = in.getString(i); out.put(x.trim().isEmpty() ? x : Tasks.await(tr.translate(x))); }
-                    } finally { tr.close(); }
-                }
-                trReply(id, true, out.toString(), s);
-            } catch (Exception e) { trReply(id, false, why(e), ""); }
-        }).start();
+    /* ---------- модели перевода других языков: один раз из нашего хранилища (GitHub Release), проверка SHA-256, хранятся в приложении ---------- */
+    File tmDir() { File d = new File(getFilesDir(), "tm"); d.mkdirs(); return d; }
+    String tmHaveJson() {
+        JSONArray a = new JSONArray(); File[] ds = tmDir().listFiles();
+        if (ds != null) for (File d : ds) if (new File(d, ".ok").exists()) a.put(d.getName());
+        return a.toString();
     }
-
-    void trDownload(String id, String src, String tgt) {
+    static String hex(byte[] b) { StringBuilder sb = new StringBuilder(); for (byte x : b) sb.append(String.format("%02x", x)); return sb.toString(); }
+    void tmDone(String id, boolean ok, String err) { runOnUiThread(() -> web.evaluateJavascript("window.nativeTmDone&&nativeTmDone(" + JSONObject.quote(id) + "," + ok + "," + JSONObject.quote(err) + ")", null)); }
+    void tmGet(String id, String msgId, String json, int mb) {
         new Thread(() -> {
             try {
-                RemoteModelManager mm = RemoteModelManager.getInstance();
-                DownloadConditions dc = new DownloadConditions.Builder().build();
-                ArrayList<String> names = new ArrayList<>();
-                for (String c : new String[]{src, tgt, "en"}) {
-                    if (c == null || "auto".equals(c)) continue;
-                    String l = TranslateLanguage.fromLanguageTag(c);
-                    if (l == null || names.contains(l)) continue;
-                    Tasks.await(mm.download(new TranslateRemoteModel.Builder(l).build(), dc));
-                    names.add(l);
+                JSONArray fs = new JSONArray(json); java.util.Set<String> pairs = new java.util.LinkedHashSet<>();
+                long total = 0, done = 0; for (int i = 0; i < fs.length(); i++) total += fs.getJSONObject(i).optLong("size", 0);
+                for (int i = 0; i < fs.length(); i++) {
+                    JSONObject f = fs.getJSONObject(i); String rel = f.getString("rel"); pairs.add(f.getString("pair"));
+                    File out = new File(tmDir(), rel); out.getParentFile().mkdirs();
+                    if (!rel.matches("[a-z]{4}/[A-Za-z0-9._-]+")) throw new Exception("неверное имя файла");
+                    HttpURLConnection c = (HttpURLConnection) new URL(f.getString("url")).openConnection();
+                    c.setInstanceFollowRedirects(true); c.setConnectTimeout(20000); c.setReadTimeout(60000);
+                    if (c.getResponseCode() != 200) throw new Exception("хранилище ответило " + c.getResponseCode());
+                    java.security.MessageDigest gzH = java.security.MessageDigest.getInstance("SHA-256"), rawH = java.security.MessageDigest.getInstance("SHA-256");
+                    File part = new File(out.getPath() + ".part");
+                    try (InputStream in = new java.security.DigestInputStream(c.getInputStream(), gzH);
+                         java.util.zip.GZIPInputStream gz = new java.util.zip.GZIPInputStream(in, 65536);
+                         OutputStream os = new FileOutputStream(part)) {
+                        byte[] buf = new byte[65536]; int n; long last = 0, got = 0;
+                        while ((n = gz.read(buf)) > 0) {
+                            rawH.update(buf, 0, n); os.write(buf, 0, n); got += n;
+                            long now = System.currentTimeMillis();
+                            if (now - last > 1200 && total > 0) { last = now;
+                                trMsg(msgId, "⏳ Скачиваю язык… " + Math.min(99, (int) (100 * (done + got * f.optLong("size", 1) / Math.max(1, f.optLong("rawSize", got)) ) / total)) + "% (" + mb + " МБ, один раз)"); }
+                        }
+                        while (in.read(buf) > 0) { } // дочитываем хвост архива для контрольной суммы
+                    }
+                    if (!hex(gzH.digest()).equals(f.optString("gzSha256")) || !hex(rawH.digest()).equals(f.optString("sha256"))) { part.delete(); throw new Exception("файл повреждён (не совпала контрольная сумма)"); }
+                    if (!part.renameTo(out)) throw new Exception("не удалось сохранить файл");
+                    done += f.optLong("size", 0);
+                    trMsg(msgId, "⏳ Скачиваю язык… " + (total > 0 ? (int) (100 * done / total) : 0) + "% (" + mb + " МБ, один раз)");
                 }
-                trMsg(id, "Готово: языки скачаны (" + String.join(", ", names) + "). Перевод работает без интернета.");
-            } catch (Exception e) { trMsg(id, "Не удалось скачать языки: " + why(e) + ". Проверьте интернет."); }
+                for (String p : pairs) new FileOutputStream(new File(new File(tmDir(), p), ".ok")).close();
+                tmDone(id, true, "");
+            } catch (Exception e) { tmDone(id, false, why(e) + ". Проверьте интернет и попробуйте ещё раз."); }
         }).start();
     }
 
@@ -465,8 +457,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String version() { return versionName(); }
         @JavascriptInterface public void checkUpdate() { MainActivity.this.checkUpdate(); }
         @JavascriptInterface public boolean selfUpdate() { return BuildConfig.SELF_UPDATE; }
-        @JavascriptInterface public void translate(String id, String linesJson, String src, String tgt) { translateLines(id, linesJson, src, tgt); }
-        @JavascriptInterface public void trDownload(String id, String src, String tgt) { MainActivity.this.trDownload(id, src, tgt); }
+        @JavascriptInterface public String tmHave() { return tmHaveJson(); }
+        @JavascriptInterface public void tmGet(String id, String msgId, String filesJson, int mb) { MainActivity.this.tmGet(id, msgId, filesJson, mb); }
         @JavascriptInterface public void openSettings() {
             runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }

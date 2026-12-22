@@ -1,0 +1,34 @@
+name: "🌐 Модели перевода (Mozilla)"
+# Один раз (и при обновлении): забирает открытые модели перевода Mozilla (MPL-2.0) себе —
+# ru/es ↔ en внутрь приложения (app/vendor/translate), остальные языки — в наш Release «translate-models».
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ '.github/workflows/translate-models.yml', '.github/scripts/translate_models.py' ]
+permissions:
+  contents: write
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Скачать модели Mozilla
+        run: |
+          git lfs install
+          GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/mozilla/firefox-translations-models /tmp/m
+          cd /tmp/m && git lfs pull --include="models/tiny/**" && git rev-parse HEAD > /tmp/m.rev && du -sh models/tiny
+      - name: Разложить модели
+        run: python3 .github/scripts/translate_models.py /tmp/m
+      - name: Остальные языки — в Release translate-models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view translate-models >/dev/null 2>&1 || gh release create translate-models --title "Модели перевода (Mozilla, MPL-2.0)" --notes "Копия открытых моделей перевода Mozilla Firefox Translations (https://github.com/mozilla/firefox-translations-models, лицензия MPL-2.0). Приложение скачивает отсюда модель языка один раз, по выбору языка в Настройках. Русский, испанский и английский уже внутри приложения."
+          cd /tmp/rel && ls | head -3 && gh release upload translate-models * --clobber
+      - name: Сохранить ru/es/en в репозиторий
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/vendor/translate
+          git commit -m "Модели перевода Mozilla: ru, es ↔ en внутри приложения" && git push || echo "без изменений"

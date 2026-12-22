@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     static final String PREFIX = "/pdf-scanner-app/";
     static final String START = "https://" + "panaceaun-cmd.github.io" + PREFIX + "index.html";
     static final String RELEASE_API = "https://api.github.com/repos/panaceaun-cmd/pdf-scanner/releases/tags/android-latest";
+    static final String REL_DL = "https://github.com/panaceaun-cmd/pdf-scanner/releases/download/android-latest/";
     static final int RQ_CAM = 1, RQ_FILE = 2, RQ_CAM_FOR_CAPTURE = 3;
 
     WebView web;
@@ -325,7 +326,7 @@ public class MainActivity extends Activity {
 
     HttpURLConnection open(String u) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-        c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setInstanceFollowRedirects(true);
+        c.setConnectTimeout(20000); c.setReadTimeout(60000); c.setInstanceFollowRedirects(true);
         c.setRequestProperty("User-Agent", "SuperPdfScanner");
         c.setRequestProperty("Accept", "application/vnd.github+json");
         return c;
@@ -343,30 +344,58 @@ public class MainActivity extends Activity {
         }
         new Thread(() -> {
             try {
-                HttpURLConnection c = open(RELEASE_API);
-                if (c.getResponseCode() != 200) { ulog("GitHub ответил кодом " + c.getResponseCode() + ". Попробуйте позже."); return; }
-                String body;
-                try (InputStream in = c.getInputStream(); ByteArrayOutputStream o = new ByteArrayOutputStream()) {
-                    byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); body = o.toString("UTF-8");
+                int mine = installedRun(), latest = 0; long size = 0; String sha = "", url = REL_DL + "PDF-Scanner-offline.apk";
+                /* 1) маленький файл version.json в Release — без лимитов API GitHub; 2) запасной путь — API */
+                try {
+                    JSONObject v = new JSONObject(readText(REL_DL + "version.json"));
+                    latest = v.optInt("run"); size = v.optLong("size"); sha = v.optString("sha256");
+                } catch (Exception e1) {
+                    ulog("version.json недоступен (" + why(e1) + "), спрашиваю GitHub API…");
+                    JSONObject j = new JSONObject(readText(RELEASE_API));
+                    Matcher m = Pattern.compile("сборка (\\d+)").matcher(j.optString("name"));
+                    latest = m.find() ? Integer.parseInt(m.group(1)) : 0;
+                    JSONArray as = j.optJSONArray("assets");
+                    if (as != null) for (int i = 0; i < as.length(); i++) { JSONObject a = as.getJSONObject(i); if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); size = a.optLong("size"); } }
                 }
-                JSONObject j = new JSONObject(body);
-                Matcher m = Pattern.compile("(\\d+)").matcher(j.optString("name"));
-                int latest = m.find() ? Integer.parseInt(m.group(1)) : 0, mine = installedRun();
                 ulog("На GitHub сборка " + latest + ", у вас сборка " + mine + ".");
+                if (latest <= 0) { ulog("Не удалось узнать номер новой сборки. Попробуйте позже."); return; }
                 if (latest <= mine) { ulog("Установлена последняя версия. Обновление не требуется."); return; }
-                String url = null; JSONArray as = j.optJSONArray("assets");
-                if (as != null) for (int i = 0; i < as.length(); i++) { JSONObject a = as.getJSONObject(i); if (a.optString("name").endsWith(".apk")) url = a.optString("browser_download_url"); }
-                if (url == null) { ulog("Файл новой сборки не найден. Попробуйте позже."); return; }
-                ulog("Скачиваю новую сборку…");
-                HttpURLConnection d = open(url); d.setRequestProperty("Accept", "application/octet-stream");
-                int total = d.getContentLength(); File dir = new File(getCacheDir(), "update"); dir.mkdirs();
-                File f = new File(dir, "SuperPdfScanner.apk");
-                try (InputStream in = d.getInputStream(); FileOutputStream o = new FileOutputStream(f)) {
-                    byte[] b = new byte[65536]; int n; long got = 0; int lastPct = -1;
-                    while ((n = in.read(b)) > 0) { o.write(b, 0, n); got += n;
-                        if (total > 0) { int pct = (int) (got * 100 / total); if (pct / 20 != lastPct / 20) { lastPct = pct; ulog("Скачано " + pct + "%"); } } }
+                File dir = new File(getCacheDir(), "update"); dir.mkdirs();
+                File f = new File(dir, "SuperPdfScanner.apk"), part = new File(dir, "SuperPdfScanner.apk.part");
+                long free = dir.getUsableSpace();
+                if (size > 0 && free < size * 2 + 50_000_000L) { ulog("Мало свободного места: нужно около " + (size * 2 / 1_000_000) + " МБ, свободно " + (free / 1_000_000) + " МБ. Освободите место и нажмите ещё раз."); return; }
+                ulog("Скачиваю новую сборку" + (size > 0 ? " (" + (size / 1_000_000) + " МБ)" : "") + "…");
+                /* скачивание с докачкой: до 5 попыток, обрыв связи не начинает загрузку заново */
+                for (int attempt = 1; ; attempt++) {
+                    long have = part.exists() ? part.length() : 0;
+                    try {
+                        HttpURLConnection d = open(url); d.setRequestProperty("Accept", "application/octet-stream");
+                        if (have > 0) d.setRequestProperty("Range", "bytes=" + have + "-");
+                        int code = d.getResponseCode();
+                        if (code == 200) have = 0; else if (code != 206) throw new Exception("сервер ответил " + code);
+                        long total = size > 0 ? size : have + d.getContentLengthLong();
+                        try (InputStream in = d.getInputStream(); FileOutputStream o = new FileOutputStream(part, have > 0)) {
+                            byte[] b = new byte[65536]; int n; long got = have; int last = (int) (total > 0 ? got * 10 / total : 0);
+                            while ((n = in.read(b)) > 0) { o.write(b, 0, n); got += n;
+                                if (total > 0) { int t = (int) (got * 10 / total); if (t != last) { last = t; ulog("Скачано " + (t * 10) + "% (" + (got / 1_000_000) + " из " + (total / 1_000_000) + " МБ)"); } } }
+                        }
+                        if (size > 0 && part.length() != size) throw new Exception("файл скачан не полностью: " + part.length() + " из " + size + " байт");
+                        break;
+                    } catch (Exception e2) {
+                        if (attempt >= 5) throw e2;
+                        ulog("Связь прервалась (" + why(e2) + "). Продолжаю загрузку, попытка " + (attempt + 1) + " из 5…");
+                        Thread.sleep(2000L * attempt);
+                    }
                 }
-                ulog("Скачано. Открываю установку: нажмите «Обновить» / «Установить». Документы сохранятся.");
+                if (!sha.isEmpty()) {
+                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                    try (InputStream in = new java.io.FileInputStream(part)) { byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0) md.update(b, 0, n); }
+                    if (!hex(md.digest()).equals(sha)) { part.delete(); ulog("Файл повреждён при загрузке (не совпала контрольная сумма). Нажмите «Обновить программу» ещё раз."); return; }
+                }
+                f.delete(); if (!part.renameTo(f)) throw new Exception("не удалось сохранить файл");
+                android.content.pm.PackageInfo pi = getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+                if (pi == null) { f.delete(); ulog("Скачанный файл не открывается как приложение. Нажмите «Обновить программу» ещё раз."); return; }
+                ulog("Скачано и проверено. Открываю установку: нажмите «Обновить» / «Установить». Документы сохранятся.");
                 runOnUiThread(() -> {
                     if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
                         pendingApk = f;
@@ -375,8 +404,16 @@ public class MainActivity extends Activity {
                         catch (Exception e) { installApk(f); }
                     } else installApk(f);
                 });
-            } catch (Exception e) { ulog("Не удалось обновить: " + e.getMessage() + ". Проверьте интернет и нажмите ещё раз."); }
+            } catch (Exception e) { ulog("Не удалось обновить: " + why(e) + ". Проверьте интернет и нажмите ещё раз."); }
         }).start();
+    }
+
+    String readText(String u) throws Exception {
+        HttpURLConnection c = open(u);
+        int code = c.getResponseCode(); if (code != 200) throw new Exception("код " + code);
+        try (InputStream in = c.getInputStream(); ByteArrayOutputStream o = new ByteArrayOutputStream()) {
+            byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0) o.write(b, 0, n); return o.toString("UTF-8");
+        }
     }
 
     void installApk(File f) {

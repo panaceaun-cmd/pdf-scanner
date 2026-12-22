@@ -99,7 +99,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # version.json — номер сборки, размер и SHA-256 APK: приложение проверяет обновление по нему (без лимитов API GitHub) и сверяет скачанный файл
+          echo "{\"run\":${{ github.run_number }},\"size\":$(stat -c%s PDF-Scanner-offline.apk),\"sha256\":\"$(sha256sum PDF-Scanner-offline.apk | cut -d' ' -f1)\"}" > version.json; cat version.json
           gh release delete android-latest --cleanup-tag --yes || true
-          gh release create android-latest PDF-Scanner-offline.apk $( [ -f PDF-Scanner-offline-GooglePlay.aab ] && echo PDF-Scanner-offline-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
+          gh release create android-latest PDF-Scanner-offline.apk version.json $( [ -f PDF-Scanner-offline-GooglePlay.aab ] && echo PDF-Scanner-offline-GooglePlay.aab ) --target "${{ github.sha }}" --prerelease \
             --title "Android (сборка ${{ github.run_number }})" \
             --notes "Автоматическая сборка №${{ github.run_number }}. Тестовый APK: скачать на телефон и установить. Заменяется следующей сборкой."

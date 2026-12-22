@@ -40,6 +40,8 @@ else{/* сборка из копии с проверкой целостност�
   for(const[pair,e]of Object.entries(reg.models))for(const part of['model','lex','vocab']){const f=e[part];if(!f||!f.name.startsWith('translate/'))continue;const src=path.join(T,f.name.slice(10));
     if(!fs.existsSync(src)||sha(src)!==f.expectedSha256Hash)throw new Error('Модель перевода повреждена или отсутствует: '+f.name);const dst=path.join(D,f.name);fs.mkdirSync(path.dirname(dst),{recursive:true});fs.copyFileSync(src,dst);n++}
   fs.copyFileSync(rg,path.join(D,'translate','registry.json'));console.log('Модели перевода внутри приложения: '+n+' файлов')}else console.warn('Нет app/vendor/translate — перевод без интернета не собран')}
+/* словари меню на всех языках */
+{const I=path.join(__dirname,'i18n');fs.mkdirSync(path.join(L,'i18n'),{recursive:true});let n=0;for(const f of fs.readdirSync(I))if(/^[a-z]{2}\.json$/.test(f)){fs.copyFileSync(path.join(I,f),path.join(L,'i18n',f));n++}console.log('Языков меню: '+(n+1))}
 /* лицензии и авторы — внутри приложения, доступны без интернета */
 fs.mkdirSync(path.join(L,'licenses'),{recursive:true});for(const f of fs.readdirSync(path.join(V,'licenses')))fs.copyFileSync(path.join(V,'licenses',f),path.join(L,'licenses',f));
 const BUILD=Date.now().toString(36);

@@ -6,7 +6,7 @@ cp.execFileSync('node',['setup.js'],{cwd:path.join(L.ROOT,'app'),stdio:'ignore'}
 const T={html:'text/html',js:'text/javascript',wasm:'application/wasm',json:'application/json'};
 const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]).replace(/^\/pdf-scanner-app/,'');const f=path.join(D,u==='/'?'index.html':u);
   fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':T[f.split('.').pop()]||'application/octet-stream'});r.end(d)})}).listen(0,'127.0.0.1');
-const init=()=>{window.__tm=[];window.__have=[];
+const init=()=>{try{localStorage.setItem('pdfs.ui','ru')}catch(e){}window.__tm=[];window.__have=[];
   window.PanaceaApp={saveFile:()=>{},clearShare:()=>{},addShare:()=>{},share:()=>{},pendingCount:()=>0,cameraState:()=>'granted',version:()=>'1.20',checkUpdate:()=>{},openSettings:()=>{},selfUpdate:()=>true,
     tmHave:()=>JSON.stringify(__have),tmGet:(id,msg,js,mb)=>{const f=JSON.parse(js);__tm.push({f,mb});setTimeout(()=>{for(const x of f)if(!__have.includes(x.pair))__have.push(x.pair);nativeTmDone(id,true,'')},60)}}};
 (async()=>{await new Promise(r=>srv.once('listening',r));const url='http://127.0.0.1:'+srv.address().port+'/pdf-scanner-app/index.html';

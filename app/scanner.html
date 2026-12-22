@@ -174,6 +174,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
   <main id="list" class="grid"></main>
   <main id="tools" class="tools" hidden></main>
   <main id="settings" class="set" hidden>
+    <div class="srow" style="flex-wrap:wrap" data-noi18n><span>🌐 Язык меню · Language</span><select id="uil" class="fld" style="width:100%;margin-top:6px"></select></div>
     <div class="sec">Оформление</div>
     <div class="srow" style="flex-wrap:wrap"><span>Стиль цвета</span><div id="stl" class="stl"></div></div>
     <div class="srow"><span>Тёмный режим</span><button class="done" id="sth">Как в системе</button></div>
@@ -283,6 +284,26 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 <script>
 const $=i=>document.getElementById(i);
+/* ===== меню на всех языках: словари лежат внутри приложения (lib/i18n), перевод интерфейса без интернета ===== */
+const UI_LANGS=['ru','en','es','af','ar','az','be','bg','bn','bs','ca','cs','da','de','el','et','eu','fa','fi','fr','gl','gu','he','hi','hr','hu','id','is','it','kn','lt','lv','ml','mr','ms','nb','nl','pl','pt','ro','sk','sl','sq','sr','sv','ta','te','th','tl','tr','ug','uk','ur','vi'];
+let UIL='ru',I18=null,I18re=null;
+{let v=null;try{v=localStorage.getItem('pdfs.ui');if(!v){/* у тех, кто уже пользовался приложением, меню остаётся русским */const old=Object.keys(localStorage).some(k=>k.startsWith('pdfs.'));v=old?'ru':'auto';localStorage.setItem('pdfs.ui',v)}}catch(e){v='auto'}
+  if(v==='auto'){const n=(navigator.languages&&navigator.languages[0]||navigator.language||'en').toLowerCase().split('-')[0],m={no:'nb',nn:'nb'};v=UI_LANGS.includes(m[n]||n)?(m[n]||n):'en'}
+  UIL=UI_LANGS.includes(v)?v:'en';document.documentElement.lang=UIL}
+const tr=s=>{if(!I18||s==null)return s;const t=String(s),k=t.trim();if(I18[k])return t.replace(k,I18[k]);if(!/[\u0400-\u04FF]/.test(t))return t;return t.replace(I18re,m=>I18[m]||m)};
+const I18_SKIP='#olay,.ol,textarea,input,[contenteditable="true"],[data-noi18n],script,style,pre,#oebar';
+const i18Set=new WeakMap();
+function i18Node(n){if(n.nodeType===3){const v=n.nodeValue;if(!v||!/[\u0400-\u04FF]/.test(v)||i18Set.get(n)===v)return;const p=n.parentElement;if(p&&p.closest(I18_SKIP))return;const t=tr(v);if(t!==v){i18Set.set(n,t);n.nodeValue=t}return}
+  if(n.nodeType!==1||n.closest(I18_SKIP))return;
+  for(const a of['placeholder','title','aria-label']){const v=n.getAttribute&&n.getAttribute(a);if(v&&/[\u0400-\u04FF]/.test(v)){const t=tr(v);if(t!==v)n.setAttribute(a,t)}}
+  const w=document.createTreeWalker(n,5,null);let x;while(x=w.nextNode())if(x!==n)i18Node(x)}
+function i18Start(dict){I18=dict;const ks=Object.keys(dict).filter(k=>!k.startsWith('_')&&k.length>=2).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  I18re=new RegExp('(?<![\\p{L}])(?:'+ks.join('|')+')(?![\\p{L}])','gu');
+  i18Node(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')i18Node(m.target);else{for(const n of m.addedNodes)i18Node(n);if(m.type==='attributes')i18Node(m.target)}}})
+    .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
+  for(const f of['alert','confirm','prompt']){const o=window[f].bind(window);window[f]=(m,...r)=>o(tr(m),...r)}}
+if(UIL!=='ru')fetch('lib/i18n/'+UIL+'.json').then(r=>r.ok?r.json():null).then(d=>{if(d)i18Start(d)}).catch(()=>{});
+const langName=(c,inL)=>{try{const n=new Intl.DisplayNames([inL||UIL],{type:'language'}).of(c);if(n&&n!==c)return n[0].toLocaleUpperCase(inL||UIL)+n.slice(1)}catch(e){}return null};
 let docs=[],ed=null,pi=0,stream=null,sig=null,folders=[],curFolder='*',ratioMode='a4';
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2800)};
 const show=s=>['home','cam','ed','qr','pdf'].forEach(x=>$(x).hidden=x!==s);
@@ -1347,6 +1368,9 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
     ...media.map(m=>[m[0],m[1]])];
   return zipStore(files)}
 /* ===== перевод распознанного текста: на телефоне, без интернета (движок и модели Mozilla) ===== */
+{const u=$('uil'),cur=(()=>{try{return localStorage.getItem('pdfs.ui')||'auto'}catch(e){return'auto'}})();
+  u.innerHTML='<option value="auto">🔍 Auto ('+(langName(UIL,UIL)||UIL)+')</option>'+UI_LANGS.map(c=>[c,langName(c,c)||TRL[c]||c]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>'<option value="'+c+'">'+n+(c==='en'||c==='es'||c==='ru'?'':' ·')+'</option>').join('');
+  u.value=cur;u.onchange=()=>{try{localStorage.setItem('pdfs.ui',u.value)}catch(e){}location.reload()}}
 /* ===== лицензии и авторы: всё, что входит в приложение, с полными текстами лицензий (лежат внутри приложения) ===== */
 const LIC=[['app','Super PDF Scanner Panacea','собственный код приложения, товарные знаки, формат .docx/.xlsx','© Panacea Universal'],
  ['tesseract.js','Tesseract.js 5.1.1','распознавание текста','Apache 2.0 · Jerome Wu, Guillermo Webster и др.','https://github.com/naptha/tesseract.js'],
@@ -1373,7 +1397,7 @@ $('slic').onclick=()=>{sheet('<h3 style="margin:0 0 6px">Лицензии и а�
 $('spriv').onclick=async()=>{let t='';try{const r=await fetch('privacy.html');if(r.ok){const d=new DOMParser().parseFromString(await r.text(),'text/html');t=d.body.innerHTML}}catch(e){}
   sheet(t?'<div style="font-size:14px;line-height:1.45">'+t+'</div>':'<p>Политика конфиденциальности: <a href="https://panaceaun-cmd.github.io/pdf-scanner/privacy.html" target="_blank" rel="noopener">открыть</a></p>')};
 const TRL={af:'Африкаанс',sq:'Албанский',ar:'Арабский',be:'Белорусский',bn:'Бенгальский',bg:'Болгарский',ca:'Каталанский',zh:'Китайский',hr:'Хорватский',cs:'Чешский',da:'Датский',nl:'Нидерландский',en:'Английский',eo:'Эсперанто',et:'Эстонский',fi:'Финский',fr:'Французский',gl:'Галисийский',ka:'Грузинский',de:'Немецкий',el:'Греческий',gu:'Гуджарати',ht:'Гаитянский креольский',he:'Иврит',hi:'Хинди',hu:'Венгерский',is:'Исландский',id:'Индонезийский',ga:'Ирландский',it:'Итальянский',ja:'Японский',kn:'Каннада',ko:'Корейский',lv:'Латышский',lt:'Литовский',mk:'Македонский',ms:'Малайский',mt:'Мальтийский',mr:'Маратхи',no:'Норвежский',fa:'Персидский',pl:'Польский',pt:'Португальский',ro:'Румынский',ru:'Русский',sk:'Словацкий',sl:'Словенский',es:'Испанский',sw:'Суахили',sv:'Шведский',tl:'Тагальский',ta:'Тамильский',te:'Телугу',th:'Тайский',tr:'Турецкий',uk:'Украинский',ur:'Урду',vi:'Вьетнамский',cy:'Валлийский'};
-const trName=c=>c==='auto'?'Авто':TRL[c]||c||'?';
+const trName=c=>c==='auto'?tr('Авто'):(UIL!=='ru'&&langName(c))||TRL[c]||c||'?';
 Object.assign(TRL,{az:'Азербайджанский',bs:'Боснийский',ml:'Малаялам',nb:'Норвежский (букмол)',nn:'Норвежский (нюнорск)',sr:'Сербский',kn:'Каннада',mt:'Мальтийский',vi:'Вьетнамский',fa:'Персидский'});
 /* ===== перевод без интернета и без сторонних сервисов: движок Mozilla Bergamot (MPL-2.0) прямо в приложении,
    модели Mozilla: русский, испанский, английский — внутри приложения; другие языки — один раз из нашего хранилища ===== */
@@ -1383,7 +1407,7 @@ const trHave=()=>{const h=new Set((trReg&&trReg.bundled)||[]);try{if(window.Pana
 function trLoadReg(){return trRegP||(trRegP=fetch('translate/registry.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{trReg=j;trFill();return j}).catch(()=>{trRegP=null;return null}))}
 function trFill(){const M=trReg?trReg.models:{},src=new Set(['en']),tgt=new Set(['en']);for(const k in M){src.add(k.slice(0,2));tgt.add(k.slice(2,4))}
   const have=trHave(),ready=c=>c==='en'||(have.has(c+'en')&&have.has('en'+c))||(have.has(c+'en')||have.has('en'+c)),
-    opt=set=>[...set].filter(c=>TRL[c]).sort((a,b)=>TRL[a].localeCompare(TRL[b],'ru')).map(c=>'<option value="'+c+'">'+TRL[c]+(ready(c)?' ✓':'')+'</option>').join('');
+    opt=set=>[...set].filter(c=>TRL[c]).sort((a,b)=>trName(a).localeCompare(trName(b),UIL)).map(c=>'<option value="'+c+'">'+trName(c)+(ready(c)?' ✓':'')+'</option>').join('');
   $('trs').innerHTML='<option value="auto">🔍 Авто (определить язык)</option>'+opt(src);$('trt').innerHTML=opt(tgt);
   if(trSrc!=='auto'&&!src.has(trSrc))trSrc='auto';if(!tgt.has(trTgt))trTgt='ru';$('trs').value=trSrc;$('trt').value=trTgt}
 /* модели языка: внутри приложения или уже скачаны — ничего не делаем; иначе — один раз из нашего хранилища (только в приложении) */

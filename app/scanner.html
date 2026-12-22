@@ -82,7 +82,7 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .fld{width:100%;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit;margin:2px 0 8px}.lbl{font-size:12px;color:var(--mu)}
 .tm{height:48px;width:auto;flex:0 0 auto}#home>header{gap:8px;padding:8px 10px}.bnr{flex:0 1 255px;width:255px;min-width:0;height:auto;aspect-ratio:3/1;border-radius:10px;display:block}.hbt{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;margin-left:auto}.hbt .ib{width:34px;height:34px;font-size:17px;display:flex;align-items:center;justify-content:center;padding:0}.hbt .ib svg{width:22px;height:22px}
 .ocr{position:relative;container-type:inline-size;background:#fff;border:1px solid var(--ln);overflow:hidden}
-.oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}.fmts .act{display:flex;align-items:center;gap:10px;text-align:left;width:100%}.fmts .act small{font-weight:500;opacity:.75;font-size:12px}.fmts .act.on{border-color:#f5a300;background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00}.origv .ol{visibility:hidden}.ocr .ol:focus{background:#ffeb3b55;outline:1px dashed #f5a300}
+.oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}.fmts .act{display:flex;align-items:center;gap:10px;text-align:left;width:100%}.fmts .act small{font-weight:500;opacity:.75;font-size:12px}.fmts .act.on{border-color:#f5a300;background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00}.opatch{position:absolute;display:none;pointer-events:none}.origv .opatch.on{display:block}.origv .ol{color:transparent!important;caret-color:#111}.origv .ol.oled{color:#111!important}.origv .ol::selection,.origv .ol *::selection{background:rgba(25,140,255,.35)}.ocr .ol:focus{background:#ffeb3b55;outline:1px dashed #f5a300}
 .ol{position:absolute;white-space:pre;line-height:1;transform-origin:0 0;font-family:"Roboto","DejaVu Sans",Arial,sans-serif;color:#111;outline:none;padding:0;margin:0}
 .ow{text-decoration:underline wavy #f08c00;text-decoration-thickness:1.5px;text-underline-offset:2px;background:rgba(255,170,0,.16)}.origv .ow{background:none}#odb{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 6px;color:#8a5a00}.ol:focus,.ol.sel{background:rgba(25,188,170,.22);outline:1px solid #19bcaa}#oebar{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:6px 0}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1225,6 +1225,7 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.
     const ring=[];const add=(X,y)=>{if(X<0||y<0||X>=W||y>=H||keep[y*W+X])return;const i=(y*W+X)*4;ring.push([d[i],d[i+1],d[i+2],d[i]+d[i+1]+d[i+2]])};
     for(let X=x0;X<x1;X+=3){add(X,y0-2);add(X,y1+1)}for(let y=y0;y<y1;y+=3){add(x0-2,y);add(x1+1,y)}
     ring.sort((a,b)=>b[3]-a[3]);const top=ring.slice(0,Math.max(1,ring.length>>1)),pc=[0,1,2].map(j=>top.reduce((s,v)=>s+v[j],0)/top.length||255);
+    l.bgc=hex2(pc[0],pc[1],pc[2]);
     for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const q=y*W+X;if(keep[q])continue;const i=q*4;d[i]=pc[0];d[i+1]=pc[1];d[i+2]=pc[2]}}
   /* старые (чуть кривые) линии таблицы стираем цветом бумаги и рисуем ровные: строго по горизонтали и вертикали, концы состыкованы */
   if(o.rules&&o.rules.length){
@@ -1240,7 +1241,8 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.
 function ocrHtml(o){
   const rl=(o.rules||[]).map(r=>'<line x1="'+r.x0.toFixed(1)+'" y1="'+r.y0.toFixed(1)+'" x2="'+r.x1.toFixed(1)+'" y2="'+r.y1.toFixed(1)+'" stroke="#111" stroke-width="'+Math.max(1,r.t).toFixed(1)+'"/>').join('');
   return(o.bg?'':'<svg class="orules" viewBox="0 0 '+o.W+' '+o.H+'" preserveAspectRatio="none">'+rl+'</svg>')
-   +o.lines.map((l,i)=>'<div class="ol" contenteditable="true" spellcheck="false" data-i="'+i+'" style="'+(l.b?'font-weight:700;':'')+(l.col&&l.col!=='#111111'?'color:'+l.col+';':'')+'left:'+((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%;top:'+((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%;font-size:'+(l.fs/o.W*100).toFixed(3)+'cqw;transform:scaleX('+l.sx.toFixed(3)+')">'+(l.lw?l.t.split(' ').map((w,j)=>l.lw[j]?'<span class="ow">'+escH(w)+'</span>':escH(w)).join(' '):escH(l.t))+'</div>').join('')}
+   +o.lines.map((l,i)=>{const B=lBox(l);return'<i class="opatch'+(l.ed?' on':'')+'" data-p="'+i+'" style="left:'+(B.x/o.W*100).toFixed(3)+'%;top:'+(B.y/o.H*100).toFixed(3)+'%;width:'+(B.w/o.W*100).toFixed(3)+'%;height:'+(B.h/o.H*100).toFixed(3)+'%;background:'+(l.bgc||'#fff')+'"></i>'}).join('')
+   +o.lines.map((l,i)=>'<div class="ol'+(l.ed?' oled':'')+'" contenteditable="true" spellcheck="false" data-i="'+i+'" style="'+(l.b?'font-weight:700;':'')+(l.col&&l.col!=='#111111'?'color:'+l.col+';':'')+'left:'+((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%;top:'+((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%;font-size:'+(l.fs/o.W*100).toFixed(3)+'cqw;transform:scaleX('+l.sx.toFixed(3)+')">'+(l.lw?l.t.split(' ').map((w,j)=>l.lw[j]?'<span class="ow">'+escH(w)+'</span>':escH(w)).join(' '):escH(l.t))+'</div>').join('')}
 let ocrFontLoader=async doc=>{
   if(!window.fontkit)throw new Error('Текстовый слой PDF работает в офлайн-версии приложения');
   doc.registerFontkit(window.fontkit);const r=await fetch('lib/DejaVuSans.ttf');if(!r.ok)throw new Error('Не найден файл шрифта');
@@ -1261,20 +1263,25 @@ const u8of=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let 
 const hexRgb=h=>{h=(h||'#111111').replace('#','');return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255]};
 let ocrBoldLoader=async doc=>{try{const r=await fetch('lib/DejaVuSans-Bold.ttf');if(!r.ok)return null;return await doc.embedFont(new Uint8Array(await r.arrayBuffer()),{subset:true})}catch(e){return null}};
 async function ocrPdfDoc(pages,mode){
-  const{PDFDocument,rgb,setCharacterSpacing}=PDFLib,doc=await PDFDocument.create(),font=await ocrFontLoader(doc),bold=mode==='edit'?await ocrBoldLoader(doc):null,k=.75;
+  const{PDFDocument,rgb,setCharacterSpacing}=PDFLib,doc=await PDFDocument.create(),font=await ocrFontLoader(doc),bold=mode!=='scan'?await ocrBoldLoader(doc):null,k=.75;
   for(const p of pages){const o=p.ocr,im0=await loadImg(p.view),W=o?o.W:im0.width,H=o?o.H:im0.height,pw=W*k,ph=H*k,pg=doc.addPage([pw,ph]);
-    const bgU=mode==='edit'&&o&&o.bg?o.bg:p.view,bi=/image\/png/.test(bgU.slice(0,30))?await doc.embedPng(u8of(bgU)):await doc.embedJpg(u8of(bgU));pg.drawImage(bi,{x:0,y:0,width:pw,height:ph});
+    const bgU=mode==='rec'&&o&&o.bg?o.bg:o?await deskewed(p):p.view,bi=/image\/png/.test(bgU.slice(0,30))?await doc.embedPng(u8of(bgU)):await doc.embedJpg(u8of(bgU));pg.drawImage(bi,{x:0,y:0,width:pw,height:ph});
     if(!o)continue;
-    for(const l of o.lines){if(!l.t.trim())continue;const f=l.b&&bold?bold:font,size=l.fs*k,nat=f.widthOfTextAtSize(l.t,size),ratio=nat/(l.w*k),n=Math.max(1,[...l.t].length-1),cs=ratio>.6&&ratio<1.6?(l.w*k-nat)/n:0,c=hexRgb(l.col);
+    for(const l of o.lines){const vis=mode==='rec'||(mode==='edit'&&l.ed);if(mode==='edit'&&l.ed){const B=lBox(l),c2=hexRgb(l.bgc||'#ffffff');pg.drawRectangle({x:B.x*k,y:ph-(B.y+B.h)*k,width:B.w*k,height:B.h*k,color:rgb(c2[0],c2[1],c2[2])})}
+      if(!l.t.trim())continue;const f=l.b&&bold?bold:font,size=l.fs*k,nat=f.widthOfTextAtSize(l.t,size),ratio=nat/(l.w*k),n=Math.max(1,[...l.t].length-1),cs=ratio>.6&&ratio<1.6?(l.w*k-nat)/n:0,c=hexRgb(l.col);
       pg.pushOperators(setCharacterSpacing(cs));
-      pg.drawText(l.t,{x:(l.x+(l.ink0||0)*l.fs)*k,y:ph-l.base*k,size,font:f,color:rgb(c[0],c[1],c[2]),opacity:mode==='scan'?0:1});
+      pg.drawText(l.t,{x:(l.x+(l.ink0||0)*l.fs)*k,y:ph-l.base*k,size,font:f,color:rgb(c[0],c[1],c[2]),opacity:vis?1:0});
       pg.pushOperators(setCharacterSpacing(0))}}
   return doc.save()}
-async function ocrPdfBytes(p,mode){return ocrPdfDoc([p],mode==='text'?'edit':mode)}
+async function ocrPdfBytes(p,mode){return ocrPdfDoc([p],mode==='text'?'rec':mode)}
+/* «как оригинал»: сам снимок (выпрямленный), поверх — только исправленные строки на заплатке цвета бумаги */
+const dskC=new Map();
+async function deskewed(p){const o=p.ocr;if(!o||!o.ang)return p.view;const k=p.view.length+':'+o.ang;if(!dskC.has(k)){if(dskC.size>4)dskC.clear();dskC.set(k,rotUrl(await loadImg(p.view),o.ang))}return dskC.get(k)}
+const lPad=l=>Math.max(2,l.h*.3),lBox=l=>{const pd=lPad(l),t=Math.min(l.y,l.base-l.fs*.8);return{x:l.x-pd,y:t-pd,w:l.w+2*pd,h:Math.max(l.y+l.h,l.base+l.fs*.25)-t+2*pd}};
 /* картинка страницы с исправленным текстом */
-async function ocrJpeg(p){const o=p.ocr,im=await loadImg(o&&o.bg?o.bg:p.view),c=cv(im.width,im.height),x=c.getContext('2d');x.drawImage(im,0,0);
+async function ocrJpeg(p){const o=p.ocr,im=await loadImg(o?await deskewed(p):p.view),c=cv(im.width,im.height),x=c.getContext('2d');x.drawImage(im,0,0);
   if(o){try{await document.fonts.ready}catch(e){}x.textBaseline='alphabetic';
-    for(const l of o.lines){if(!l.t.trim())continue;x.save();x.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;x.fillStyle=l.col||'#111';x.translate(l.x+(l.ink0||0)*l.fs*l.sx,l.base);x.scale(l.sx,1);x.fillText(l.t,0,0);x.restore()}}
+    for(const l of o.lines){if(!l.ed)continue;const B=lBox(l);x.fillStyle=l.bgc||'#fff';x.fillRect(B.x,B.y,B.w,B.h);if(!l.t.trim())continue;x.save();x.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;x.fillStyle=l.col||'#111';x.translate(l.x+(l.ink0||0)*l.fs*l.sx,l.base);x.scale(l.sx,1);x.fillText(l.t,0,0);x.restore()}}
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.92))}
 /* мини-упаковщик ZIP (без сжатия) — для Word */
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -1384,11 +1391,11 @@ function fitLine(l){const c=document.createElement('canvas').getContext('2d');c.
 async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return toast('Сначала распознайте текст');
   const lines=o?o.lines.map(l=>l.t):p.txt.split('\n');toast((trSrc==='auto'?'Определяю язык и перевожу':'Перевожу')+' на '+trName(trTgt)+'…');
   try{const r=await trLines(lines,trSrc,trTgt),tl=r.lines;let to=null;
-    if(o){const bg=o.bg;to=JSON.parse(JSON.stringify({...o,bg:null}));to.bg=bg;to.lines.forEach((l,i)=>{if(typeof tl[i]==='string')l.t=tl[i];l.lw=null;fitLine(l)})}
+    if(o){const bg=o.bg;to=JSON.parse(JSON.stringify({...o,bg:null}));to.bg=bg;to.lines.forEach((l,i)=>{if(typeof tl[i]==='string')l.t=tl[i];l.lw=null;l.ed=1;fitLine(l)})}
     p.ocrTr={tgt:trTgt,det:r.det||trSrc,ocr:to,txt:to?ocrPlain(to):tl.join('\n')};if(docs.includes(ed))persist();showTr(p)}
   catch(e){toast('Перевод: '+(e.message||e))}}
 function showTr(p){const t=p.ocrTr;showOcr({view:p.view,ocr:t.ocr,txt:t.txt,ocrErr:''},{tr:true,base:p,title:'Перевод: '+trName(t.det)+' → '+trName(t.tgt)})}
-const OFMT=[['pdfe','📄','PDF как оригинал','тот же вид, текст можно выделять и копировать'],['docx','📝','Документ .docx (открывается в Word)','текст правится, на тех же местах, с таблицами и рисунками'],['pdfs','🔎','PDF скан + текст','точная копия скана, текст ищется и копируется'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['xlsx','📊','Таблица .xlsx (открывается в Excel)','таблица по ячейкам, числа считаются'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
+const OFMT=[['pdfe','📄','PDF как оригинал','не отличить от снимка; текст выделяется, ищется и копируется; ваши правки — на своих местах'],['pdfr','🧾','PDF распознанный вид','чистый лист: ровные линии, текст шрифтом'],['docx','📝','Документ .docx (открывается в Word)','текст правится, на тех же местах, с таблицами и рисунками'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['xlsx','📊','Таблица .xlsx (открывается в Excel)','таблица по ячейкам, числа считаются'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
 let oxF='pdfe';
 function ocrExport(over,suf){const n=over?1:ed.pages.length;
   sheet('<h3 style="margin:0 0 8px">Сохранить / Поделиться</h3><div class="lbl">Формат</div><div id="xfmt" class="fmts">'+OFMT.map(f=>'<button class="act'+(f[0]===oxF?' on':'')+'" data-f="'+f[0]+'"><span class="e">'+f[1]+'</span><span>'+f[2]+'<br><small>'+f[3]+'</small></span></button>').join('')+'</div>'
@@ -1399,7 +1406,7 @@ function ocrExport(over,suf){const n=over?1:ed.pages.length;
     try{const all=$('xsc')&&$('xsc').value==='all',pages=over||(all?ed.pages:[ed.pages[pi]]),nm=($('xn').value.trim()||'Документ').replace(/[\\/:*?"<>|]/g,'_');
       for(let i=0;i<pages.length;i++)if(!pages[i].ocr&&oxF!=='pdfs'){toast('Распознаю страницу '+(i+1)+' из '+pages.length+'…');await ocrPage(pages[i])}
       if(docs.includes(ed))persist();toast('Готовлю файл…');let files=[];
-      if(oxF==='pdfe'||oxF==='pdfs'){for(const q of pages)if(oxF==='pdfs'&&!q.ocr){toast('Распознаю текст…');await ocrPage(q)}files=[new File([await ocrPdfDoc(pages,oxF==='pdfe'?'edit':'scan')],nm+'.pdf',{type:'application/pdf'})]}
+      if(oxF==='pdfe'||oxF==='pdfs'||oxF==='pdfr'){for(const q of pages)if(oxF==='pdfs'&&!q.ocr){toast('Распознаю текст…');await ocrPage(q)}files=[new File([await ocrPdfDoc(pages,oxF==='pdfe'?'edit':oxF==='pdfr'?'rec':'scan')],nm+'.pdf',{type:'application/pdf'})]}
       else if(oxF==='docx')files=[new File([await ocrDocx(pages)],nm+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})];
       else if(oxF==='xlsx')files=[new File([ocrXlsx(pages)],nm+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})];
       else if(oxF==='jpg'){for(let i=0;i<pages.length;i++)files.push(new File([await ocrJpeg(pages[i])],nm+(pages.length>1?'-'+(i+1):'')+'.jpg',{type:'image/jpeg'}))}
@@ -1414,27 +1421,27 @@ function fileDlg(getBytes,name){
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
 function showOcr(p,opt){opt=opt||{};
   const o=p.ocr;let tab=o?'L':'T';
-  sheet('<h3 style="margin:0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow"> оригинал</label></div><p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
+  sheet('<h3 style="margin:0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow" checked> как оригинал</label></div><p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
-  const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=orig&&o.ang?'rotate('+(-o.ang)+'deg)':'';lay.classList.toggle('origv',orig)};
+  const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig)};
   if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
   /* удобная правка: нажатая строка открывается в большом поле над листом; что пишете — сразу встаёт на место */
   if(o){const bar=document.createElement('div');bar.id='oebar';bar.hidden=true;bar.innerHTML='<input id="oein" type="text" class="fld" style="flex:1;font-size:17px" aria-label="Правка строки"><button class="done" id="oeok" type="button">✓</button>';lay.parentNode.insertBefore(bar,lay);
-    let cur=null;const inp=$('oein');
+    let cur=null;const inp=$('oein'),markEd=d=>{d.classList.add('oled');const pt=lay.querySelector('.opatch[data-p="'+d.dataset.i+'"]');if(pt)pt.classList.add('on')};
     lay.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.closest('.ol');if(!d)return;cur=d;inp.value=d.innerText.replace(/\n+$/,'');bar.hidden=false;lay.querySelectorAll('.ol.sel').forEach(x=>x.classList.remove('sel'));d.classList.add('sel')});
-    inp.oninput=()=>{if(cur){cur.innerText=inp.value;const L=o.lines[+cur.dataset.i];L.t=inp.value;L.lw=null;dbCnt()}};
+    inp.oninput=()=>{if(cur){cur.innerText=inp.value;const L=o.lines[+cur.dataset.i];L.t=inp.value;L.lw=null;L.ed=1;markEd(cur);dbCnt()}};
     /* сомнительные слова: счётчик и переход к следующему — сразу открывается в большом поле */
     const db=document.createElement('div');db.id='odb';lay.parentNode.insertBefore(db,bar);
     const dbCnt=()=>{const n=o.lines.reduce((s2,l)=>s2+(l.lw?l.lw.filter(Boolean).length:0),0);db.hidden=!n;db.innerHTML=n?'<span>⚠ Сомнительных слов: <b>'+n+'</b> — подчёркнуты оранжевым, проверьте их</span><button class="done g" id="onx" type="button" style="margin-left:auto;padding:4px 10px">Следующее ▶</button>':'';
       if(n)$('onx').onclick=()=>{const all=[...lay.querySelectorAll('.ol')].filter(d=>d.querySelector('.ow')),i=cur?all.findIndex(d=>+d.dataset.i>+cur.dataset.i):0,d=all[i<0?0:i];if(d){d.scrollIntoView({block:'center'});d.focus()}}};
-    lay.addEventListener('input',e=>{const d=e.target.closest&&e.target.closest('.ol');if(d){o.lines[+d.dataset.i].lw=null;dbCnt()}});
+    lay.addEventListener('input',e=>{const d=e.target.closest&&e.target.closest('.ol');if(d){const L=o.lines[+d.dataset.i];L.lw=null;L.ed=1;markEd(d);dbCnt()}});
     dbCnt();
     inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('oeok').click()}};
     $('oeok').onclick=()=>{if(cur)cur.classList.remove('sel');cur=null;bar.hidden=true;inp.blur()}}
   else{lay.hidden=true;$('vl').hidden=true;$('vt').hidden=true;$('oshow').parentNode.hidden=true}
   const lines=()=>o?o.lines.map(l=>l.t):tx.value.split('\n');
-  const fromLay=()=>{lay.querySelectorAll('.ol').forEach(d=>{const L=o.lines[+d.dataset.i],t=d.innerText.replace(/\n+$/,'');if(t!==L.t)L.lw=null;L.t=t})};
+  const fromLay=()=>{lay.querySelectorAll('.ol').forEach(d=>{const L=o.lines[+d.dataset.i],t=d.innerText.replace(/\n+$/,'');if(t!==L.t){L.lw=null;L.ed=1}L.t=t})};
   const fromTxt=()=>{const ls=tx.value.split('\n');
     ls.forEach((t,i)=>{if(o.lines[i])o.lines[i].t=t;else{const L=o.lines[o.lines.length-1];o.lines.push({...L,t,y:L.y+L.h*1.35,base:L.base+L.h*1.35})}});o.lines.length=Math.max(1,ls.length)};
   const sync=()=>{if(!o)return;tab==='L'?fromLay():fromTxt()};
@@ -1442,6 +1449,7 @@ function showOcr(p,opt){opt=opt||{};
       $('vl').className='done'+(t==='L'?'':' g');$('vt').className='done'+(t==='T'?'':' g')}};
   if(o)$('vl').onclick=()=>view('L'),$('vt').onclick=()=>view('T');
   else{tx.hidden=false;tx.value=p.txt||''}
+  try{if(localStorage.getItem('pdfs.ocrv')==='r')$('oshow').checked=false}catch(e){}setBg();
   $('oshow').onchange=setBg;
   const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(opt.tr&&opt.base.ocrTr){opt.base.ocrTr.ocr=p.ocr;opt.base.ocrTr.txt=p.txt}if(docs.includes(ed))persist()};
   if(!p.txt.trim()&&p.ocrErr)$('tn').textContent='Текст не распознан. Причина: '+p.ocrErr+'. Нажмите «Распознать заново»; если не поможет — пришлите снимок этого окна.';

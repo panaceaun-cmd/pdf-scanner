@@ -56,6 +56,7 @@ const truth=JSON.parse(fs.readFileSync(L.path.join(L.DATA,'shop_truth.json'),'ut
  const t1=await page.evaluate(()=>({t:document.querySelectorAll('#olay .ol')[3].innerText,o:ed.pages[0].ocr.lines[3].t}));
  await page.click('#oeok');await page.click('#ts');
  ok('нажатая строка открывается в большом поле, правка сразу встаёт на место и сохраняется',t0.vis&&t0.v===t0.t&&t1.t==='Проверка правки 123'&&await page.evaluate(()=>ed.pages[0].ocr.lines[3].t==='Проверка правки 123'&&document.getElementById('oebar').hidden));
+ await page.evaluate(()=>showOcr(ed.pages[0]));await page.waitForTimeout(400);await page.locator('#olay').screenshot({path:L.path.join(L.DATA,'shop_orig.png')});
  // сомнительные слова
  const dbs=await page.evaluate(()=>{showOcr(ed.pages[0]);const n=document.querySelectorAll('#olay .ow').length,cnt=document.getElementById('odb');return{n,txt:cnt?cnt.innerText:'',all:ed.pages[0].ocr.lines.reduce((s,l)=>s+(l.lw?l.lw.filter(Boolean).length:0),0)}});
  console.log('   сомнительных слов:',dbs.all);

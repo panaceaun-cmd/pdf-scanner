@@ -32,10 +32,14 @@ const FD='/usr/share/fonts/truetype/dejavu/';
  ok('фон: распознанный текст стёрт (под строкой чистая бумага)',px.textMin>200,JSON.stringify(px));
  ok('фон: логотип-рисунок остался',px.logo[2]>150&&px.logo[0]<120);
  ok('фон: линии таблицы остались',Math.max(...px.rule)<110&&Math.max(...px.rule2)<110);
+ ok('по умолчанию — «как оригинал»: виден сам снимок, распознанный текст под ним невидимый, но выделяется',await page.evaluate(()=>{const im=document.querySelector('#olay .oimg'),d=document.querySelector('#olay .ol');return $('oshow').checked&&im.src===ed.pages[0].view&&getComputedStyle(d).color==='rgba(0, 0, 0, 0)'&&d.isContentEditable}));
+ await page.locator('#oshow').uncheck();
  ok('макет показывает фон без текста и редактируемые строки',await page.evaluate(()=>{const im=document.querySelector('#olay .oimg');return im&&im.src===ed.pages[0].ocr.bg&&document.querySelectorAll('#olay .ol[contenteditable=true]').length>=10}));
- await page.evaluate(()=>{const d=[...document.querySelectorAll('#olay .ol')].find(d=>d.textContent.includes('Каменная'));d.textContent='Каменная вата ROCKWOOL';});await page.locator('#ts').click();
+ await page.evaluate(()=>{const d=[...document.querySelectorAll('#olay .ol')].find(d=>d.textContent.includes('Каменная'));d.textContent='Каменная вата ROCKWOOL';d.dispatchEvent(new Event('input',{bubbles:true}));});await page.locator('#ts').click();
  ok('правка текста сохраняется',await page.evaluate(()=>ed.pages[0].ocr.lines.some(l=>l.t==='Каменная вата ROCKWOOL')&&/ROCKWOOL/.test(ed.pages[0].txt)));
- await page.locator('#oshow').check();ok('«оригинал» показывает скан и скрывает текст',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].view&&document.getElementById('olay').classList.contains('origv')));
+ await page.locator('#oshow').check();
+ ok('«как оригинал»: исправленная строка видна шрифтом на заплатке цвета бумаги, остальное — снимок',await page.evaluate(()=>{const d=[...document.querySelectorAll('#olay .ol')].find(d=>d.textContent.includes('ROCKWOOL'));const pt=document.querySelector('#olay .opatch[data-p="'+d.dataset.i+'"]');return d.classList.contains('oled')&&getComputedStyle(d).color!=='rgba(0, 0, 0, 0)'&&pt&&getComputedStyle(pt).display==='block'&&document.querySelectorAll('#olay .opatch.on').length===1}));
+ ok('«оригинал» показывает скан, текст под ним невидимый',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].view&&document.getElementById('olay').classList.contains('origv')));
  // файлы
  const out={};
  if(fk){await page.addScriptTag({path:fk});const f1=fs.readFileSync(FD+'DejaVuSans.ttf').toString('base64'),f2=fs.readFileSync(FD+'DejaVuSans-Bold.ttf').toString('base64');

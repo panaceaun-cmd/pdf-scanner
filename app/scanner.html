@@ -84,7 +84,7 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .ocr{position:relative;container-type:inline-size;background:#fff;border:1px solid var(--ln);overflow:hidden}
 .oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}.fmts .act{display:flex;align-items:center;gap:10px;text-align:left;width:100%}.fmts .act small{font-weight:500;opacity:.75;font-size:12px}.fmts .act.on{border-color:#f5a300;background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00}.origv .ol{visibility:hidden}.ocr .ol:focus{background:#ffeb3b55;outline:1px dashed #f5a300}
 .ol{position:absolute;white-space:pre;line-height:1;transform-origin:0 0;font-family:"Roboto","DejaVu Sans",Arial,sans-serif;color:#111;outline:none;padding:0;margin:0}
-.ol:focus{background:rgba(25,188,170,.18)}
+.ol:focus,.ol.sel{background:rgba(25,188,170,.22);outline:1px solid #19bcaa}#oebar{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:6px 0}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 :root{--ac2:#19bcaa;--glow:rgba(0,0,0,.18);--hd:var(--card);--bgi:none}
 :root[data-style="panacea"]{--ac:#8a2be2;--ac2:#e040fb;--glow:rgba(150,50,255,.42);--hd:linear-gradient(120deg,#1a0640,#3b0d86 55%,#5d16b8);--bg:#f3eefc;--bgi:radial-gradient(120% 55% at 100% 0%,#e6d6ff 0,transparent 60%),radial-gradient(90% 50% at 0% 100%,#f7dcff 0,transparent 60%);--card:#ffffff;--ln:#e4d8f7;--mu:#6f6488;--tx:#1d1530}
@@ -1079,7 +1079,7 @@ function inkFit(lines,im,rules){const W=im.width,H=im.height,c=cv(W,H),x=c.getCo
     if(X1-X0<3||Y1-Y0<3)return l;const v=[];for(let y=Y0;y<Y1;y+=2)for(let X=X0;X<X1;X+=2){const q=y*W+X;if(!keep[q])v.push(lum(q))}
     if(v.length<20)return l;v.sort((a,b)=>a-b);const ink=v[Math.floor(v.length*.03)],pap=v[Math.floor(v.length*.85)];if(pap-ink<40)return l;const thr=(ink+pap)/2;
     const rows=[];for(let y=Y0;y<Y1;y++){let k=0;for(let X=X0;X<X1;X++){const q=y*W+X;if(!keep[q]&&lum(q)<thr)k++}rows.push(k)}
-    const need=Math.max(2,(X1-X0)*.004,Math.max(...rows)*.06),inRow=i=>rows[i]>=need;
+    const need=Math.max(2,(X1-X0)*.003),inRow=i=>rows[i]>=need;
     let a=Math.max(0,Math.round(l.y-Y0)),b=Math.min(rows.length-1,Math.round(l.y+h-Y0));
     /* ядро — строки внутри рамки с краской; расширяем, пока краска идёт без разрыва */
     let s0=-1,s1=-1;for(let i=a;i<=b;i++)if(inRow(i)){if(s0<0)s0=i;s1=i}if(s0<0)return l;
@@ -1094,9 +1094,9 @@ function inkFit(lines,im,rules){const W=im.width,H=im.height,c=cv(W,H),x=c.getCo
     const nx0=c1>c0?c0:l.x,nx1=c1>c0?c1+1:l.x+l.w;
     /* «тело» строки (есть строчные буквы) — ряды, где краски не меньше половины максимума: высота строчных букв,
        нижний край — линия строки; по ней размер шрифта точен даже на размытом снимке */
-    const lc=/\p{Ll}/u.test(l.t),wide=(X1-X0)*.55;let mi=-1;for(let i=bb[0];i<=bb[1];i++)if(rows[i]<wide&&(mi<0||rows[i]>rows[mi]))mi=i;if(!lc||mi<0)return{...l,x:nx0,w:nx1-nx0,y:ny0,h:ny1-ny0};const half=rows[mi]*.5;let b0=mi,b1=mi;while(b0>bb[0]&&rows[b0-1]>=half)b0--;while(b1<bb[1]&&rows[b1+1]>=half)b1++;
+    const lc=/\p{Ll}/u.test(l.t),wide=(X1-X0)*.55;let mi=-1;for(let i=bb[0];i<=bb[1];i++)if(rows[i]<wide&&(mi<0||rows[i]>rows[mi]))mi=i;if(!lc||mi<0)return{...l,x:nx0,w:nx1-nx0,y:ny0,h:ny1-ny0,y0:l.y,h0:l.h};const half=rows[mi]*.5;let b0=mi,b1=mi;while(b0>bb[0]&&rows[b0-1]>=half)b0--;while(b1<bb[1]&&rows[b1+1]>=half)b1++;
     const xh=b1-b0+1;
-    return{...l,x:nx0,w:nx1-nx0,y:ny0,h:ny1-ny0,xh:xh>=3?xh:0,bl:Y0+b1+1}})}
+    return{...l,x:nx0,w:nx1-nx0,y:ny0,h:ny1-ny0,xh:xh>=3?xh:0,bl:Y0+b1+1,y0:l.y,h0:l.h}})}
 /* одна и та же надпись, найденная дважды (основной проход и проход мелкого шрифта), остаётся один раз */
 function ocrDedupe(L){const n=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),out=[];
   for(const l of L.slice().sort((a,b)=>b.t.length*(b.c||80)-a.t.length*(a.c||80))){
@@ -1110,10 +1110,13 @@ function ocrLayout(lines){
   const B=lines.map(l=>{
     c.font='100px '+OFNT;const m=c.measureText(l.t),asc=Math.max(.5,m.actualBoundingBoxAscent/100),desc=Math.max(0,m.actualBoundingBoxDescent/100),
       fa=m.fontBoundingBoxAscent/100,fd=m.fontBoundingBoxDescent/100,ink0=m.actualBoundingBoxLeft/100,inkW=Math.max(.1,(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100),
-      fsh=Math.max(6,Math.min(l.h/(asc+desc),l.h*1.8));
+      hw=l.w/inkW*(asc+desc);
+    /* высота по снимку или рамка распознавателя — берём ту, что ближе к высоте, которую подсказывает ширина надписи */
+    if(l.h0&&Math.abs(Math.log(l.h0/hw))+.15<Math.abs(Math.log(l.h/hw))){l={...l,y:l.y0,h:l.h0,xh:0,bl:0}}
+    const fsh=Math.max(6,Math.min(l.h/(asc+desc),l.h*1.8));
     /* по «телу» строки: строчные буквы → высота «x», только прописные и цифры → высота прописной */
     let fsx=0;if(l.xh){fsx=l.xh/xR;if(!(fsx>fsh*.6&&fsx<fsh*1.4))fsx=0}
-    return{...l,fsh:fsx||fsh,fsw0:l.w/inkW,desc,ink0,inkW,off:isFinite(fa+fd)&&fa+fd>0?((1-(fa+fd))/2+fa):.845}});
+    return{...l,fsh:fsx?Math.min(fsx,fsh*1.06):fsh,fcap:fsh*1.06,fsw0:l.w/inkW,desc,ink0,inkW,off:isFinite(fa+fd)&&fa+fd>0?((1-(fa+fd))/2+fa):.845}});
   const med=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]},sxm=Math.max(.6,Math.min(1.4,med(B.map(l=>l.fsw0/l.fsh))||1));
   B.forEach(l=>{l.fsw=l.fsw0/sxm});
   return B.map((l,i)=>{
@@ -1123,9 +1126,21 @@ let fs=l.fsh;
     if(i===arr.length-1){
       /* размеры шрифта страницы: близкие (±7%) сводим к общему — текст выглядит ровно, как напечатанный */
       const R=arr.slice().sort((a,b)=>a.fs-b.fs),cl=[];for(const l2 of R){const c2=cl[cl.length-1];if(c2&&l2.fs<=c2.m*1.07){c2.it.push(l2);c2.m=c2.it.reduce((s,v)=>s+v.fs*v.t.length,0)/c2.it.reduce((s,v)=>s+v.t.length,0)}else cl.push({it:[l2],m:l2.fs})}
-      for(const c2 of cl)if(c2.it.length>1)for(const l2 of c2.it)l2.fs=c2.m;
+      /* общий размер — но не больше, чем высота самих букв на снимке: строка не вылезает за свои границы */
+      for(const c2 of cl)if(c2.it.length>1)for(const l2 of c2.it)l2.fs=Math.min(c2.m,l2.fcap||c2.m);
       /* надпись занимает ту же ширину, что в оригинале; сильнее 0,72 не сжимаем — тогда шрифт чуть меньше */
       for(const l2 of arr){let sx=l2.w/(l2.inkW*l2.fs);if(sx<.72){l2.fs*=sx/.72;sx=.72}l2.sx=Math.min(1.8,sx)}
+      /* соседние надписи в одном ряду не наезжают: повтор соседней ячейки убирается, иначе левая надпись
+         заканчивается перед правой (буквы чуть сжимаются) */
+      {const S=arr.slice().sort((a,b)=>a.x-b.x),nn=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+       for(const a of S)for(const b of S){if(a===b||b.x<=a.x||a.dead||b.dead)continue;const iy=Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y);if(iy<.5*Math.min(a.h,b.h))continue;
+         const gap=Math.max(2,Math.min(a.fs,b.fs)*.25);if(a.x+a.w<=b.x-gap*.5)continue;
+         const wa=a.t.split(' '),tb=nn(b.t);let k=wa.length;while(k>1&&tb.includes(nn(wa[k-1])))k--;
+         if(k<wa.length&&nn(wa.slice(k).join(''))&&nn(wa.slice(k).join('')).length>=Math.min(3,tb.length)){const keep=wa.slice(0,k).join(' ');c.font=(a.b?'700 ':'')+'100px '+OFNT;const r=c.measureText(keep),r2=c.measureText(a.t);a.w*=Math.max(.3,(r.actualBoundingBoxRight+r.actualBoundingBoxLeft)/Math.max(1,r2.actualBoundingBoxRight+r2.actualBoundingBoxLeft));a.t=keep;a.inkW*=a.w/Math.max(1,a.w)}
+         if(a.x+a.w>b.x-gap){const nw=Math.max(a.fs,b.x-gap-a.x);a.w=nw}
+         if(!nn(a.t))a.dead=1}
+       for(const l2 of arr){c.font='100px '+OFNT;const m=c.measureText(l2.t);l2.inkW=Math.max(.1,(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100);let sx=l2.w/(l2.inkW*l2.fs);if(sx<.72){l2.fs*=sx/.72;sx=.72}l2.sx=Math.min(1.8,sx)}
+       for(let q=arr.length-1;q>=0;q--)if(arr[q].dead)arr.splice(q,1)}
       /* левый край: строки одной колонки начинаются на одной линии */
       const X=arr.slice().sort((a,b)=>a.x-b.x);let g=[];const fl=()=>{if(g.length>1){const xs=g.map(v=>v.x).sort((a,b)=>a-b),m=xs[xs.length>>1];for(const v of g)v.x=m}g=[]};
       for(const l2 of X){if(g.length&&l2.x-g[0].x>Math.max(3,Math.min(l2.fs,g[0].fs)*.3))fl();g.push(l2)}fl();
@@ -1272,6 +1287,13 @@ function showOcr(p,opt){opt=opt||{};
   const lay=$('olay'),tx=$('tx');
   const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;lay.classList.toggle('origv',orig)};
   if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
+  /* удобная правка: нажатая строка открывается в большом поле над листом; что пишете — сразу встаёт на место */
+  if(o){const bar=document.createElement('div');bar.id='oebar';bar.hidden=true;bar.innerHTML='<input id="oein" type="text" class="fld" style="flex:1;font-size:17px" aria-label="Правка строки"><button class="done" id="oeok" type="button">✓</button>';lay.parentNode.insertBefore(bar,lay);
+    let cur=null;const inp=$('oein');
+    lay.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.closest('.ol');if(!d)return;cur=d;inp.value=d.innerText.replace(/\n+$/,'');bar.hidden=false;lay.querySelectorAll('.ol.sel').forEach(x=>x.classList.remove('sel'));d.classList.add('sel')});
+    inp.oninput=()=>{if(cur){cur.innerText=inp.value;o.lines[+cur.dataset.i].t=inp.value}};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('oeok').click()}};
+    $('oeok').onclick=()=>{if(cur)cur.classList.remove('sel');cur=null;bar.hidden=true;inp.blur()}}
   else{lay.hidden=true;$('vl').hidden=true;$('vt').hidden=true;$('oshow').parentNode.hidden=true}
   const lines=()=>o?o.lines.map(l=>l.t):tx.value.split('\n');
   const fromLay=()=>{lay.querySelectorAll('.ol').forEach(d=>{o.lines[+d.dataset.i].t=d.innerText.replace(/\n+$/,'')})};

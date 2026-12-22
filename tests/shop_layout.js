@@ -37,4 +37,10 @@ const truth=JSON.parse(fs.readFileSync(L.path.join(L.DATA,'shop_truth.json'),'ut
  ok('буквы не сжаты и не растянуты (0,72–1,4)',sq<=1,'('+sq+')');
  ok('строки начинаются там же (сдвиг < 8 px на 1240)',mean(pos)<8,'('+mean(pos).toFixed(1)+')');
  ok('жирные строки найдены (≥ 4 из 6), лишних жирных ≤ 2',bOk>=Math.min(4,bAll)&&bFalse<=2,'('+bOk+'/'+bAll+', лишних '+bFalse+')');
+  await page.locator('#olay .ol').nth(3).click();await page.waitForTimeout(150);
+ const t0=await page.evaluate(()=>({v:document.getElementById('oein').value,t:document.querySelectorAll('#olay .ol')[3].innerText,vis:!document.getElementById('oebar').hidden}));
+ await page.fill('#oein','Проверка правки 123');await page.waitForTimeout(100);
+ const t1=await page.evaluate(()=>({t:document.querySelectorAll('#olay .ol')[3].innerText,o:ed.pages[0].ocr.lines[3].t}));
+ await page.click('#oeok');await page.click('#ts');
+ ok('нажатая строка открывается в большом поле, правка сразу встаёт на место и сохраняется',t0.vis&&t0.v===t0.t&&t1.t==='Проверка правки 123'&&await page.evaluate(()=>ed.pages[0].ocr.lines[3].t==='Проверка правки 123'&&document.getElementById('oebar').hidden));
  await done()})();

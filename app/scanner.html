@@ -189,6 +189,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Языки, выбранные вручную, переводятся быстрее: не тратится время на определение языка. Пакет языка, выбранного вручную, скачивается автоматически сразу после выбора (~30 МБ, один раз), дальше перевод работает без интернета. При «Авто» пакеты не скачиваются заранее.</p>
     <p id="trst" style="margin:0 4px;font-size:13px;color:var(--mu)"></p>
     <div class="srow"><span>Версия</span><span id="sver" style="color:var(--mu);text-align:right"></span></div>
+    <div class="rrow"><button class="done g" id="slic" type="button">📜 Лицензии и авторы</button><button class="done g" id="spriv" type="button">🔒 Конфиденциальность</button></div>
     <div style="flex:1"></div>
     <div id="ulog" aria-live="polite"></div>
     <button class="big" id="upd" style="margin:0">⟳ Обновить программу</button>
@@ -1339,6 +1340,30 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
     ...media.map(m=>[m[0],m[1]])];
   return zipStore(files)}
 /* ===== перевод распознанного текста: Google ML Kit в Android-приложении, офлайн после скачивания модели ===== */
+/* ===== лицензии и авторы: всё, что входит в приложение, с полными текстами лицензий (лежат внутри приложения) ===== */
+const LIC=[['app','Super PDF Scanner Panacea','собственный код приложения, товарные знаки, формат .docx/.xlsx','© Panacea Universal'],
+ ['tesseract.js','Tesseract.js 5.1.1','распознавание текста','Apache 2.0 · Jerome Wu, Guillermo Webster и др.','https://github.com/naptha/tesseract.js'],
+ ['tesseract.js-core','Tesseract.js-core 5.1.1 (движок Tesseract OCR)','движок распознавания','Apache 2.0 · Google, участники Tesseract OCR','https://github.com/naptha/tesseract.js-core'],
+ ['tessdata','Модели Tesseract: русский, английский, испанский','внутри приложения, работают без интернета','Apache 2.0 · Google, участники Tesseract OCR','https://github.com/tesseract-ocr/tessdata_best'],
+ ['pdf-lib','pdf-lib 1.17.1','создание PDF с текстом','MIT · Andrew Dillon','https://github.com/Hopding/pdf-lib'],
+ ['fontkit','fontkit 1.1.1','шрифты в PDF','MIT · Devon Govett, Andrew Dillon','https://github.com/Hopding/fontkit'],
+ ['jspdf','jsPDF 2.5.1','сохранение PDF','MIT · James Hall, yWorks GmbH','https://github.com/parallax/jsPDF'],
+ ['pdf.js','PDF.js 3.11.174','открытие PDF','Apache 2.0 · Mozilla','https://github.com/mozilla/pdf.js'],
+ ['mammoth','mammoth.js 1.6.0','открытие Word','BSD-2 · Michael Williamson','https://github.com/mwilliamson/mammoth.js'],
+ ['sheetjs','SheetJS 0.18.5','открытие таблиц','Apache 2.0 · SheetJS LLC','https://github.com/SheetJS/sheetjs'],
+ ['jsqr','jsQR 1.4.0','чтение QR-кодов','Apache 2.0 · Cosmo Wolfe','https://github.com/cozmo/jsQR'],
+ ['dejavu-fonts','Шрифты DejaVu 2.37','шрифт в PDF','свободная лицензия Bitstream Vera / DejaVu','https://dejavu-fonts.github.io'],
+ ['google-mlkit','Google ML Kit: перевод и определение языка','перевод на телефоне','бесплатно · Google LLC','https://developers.google.com/ml-kit/terms'],
+ ['android-libraries','AndroidX, Kotlin','основа Android-приложения','Apache 2.0 · Google LLC, JetBrains','https://developer.android.com/jetpack/androidx']];
+$('slic').onclick=()=>{sheet('<h3 style="margin:0 0 6px">Лицензии и авторы</h3><p style="margin:0 0 10px;font-size:13px;color:var(--mu)">Всё бесплатно, в том числе для коммерческого использования. Все библиотеки, шрифты и модели распознавания находятся внутри приложения и работают без интернета. Нажмите, чтобы прочитать полный текст лицензии.</p><div class="fmts">'
+  +LIC.map((l,i)=>'<button class="act" data-l="'+i+'"><span>'+escH(l[1])+'<br><small>'+escH(l[2])+' · '+escH(l[3])+'</small></span></button>').join('')+'</div>');
+  $('sc').onclick=async e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=LIC[+b.dataset.l];let t='';
+    try{const r=await fetch('lib/licenses/'+l[0]+'.txt');if(r.ok)t=await r.text()}catch(e2){}
+    sheet('<h3 style="margin:0 0 6px">'+escH(l[1])+'</h3><p style="margin:0 0 8px;font-size:13px">'+escH(l[3])+(l[4]?' · <a href="'+l[4]+'" target="_blank" rel="noopener">'+escH(l[4])+'</a>':'')+'</p>'
+      +(t?'<pre style="white-space:pre-wrap;font-size:11.5px;line-height:1.35;max-height:60vh;overflow:auto;background:var(--card,#f6f6f6);padding:10px;border-radius:10px">'+escH(t)+'</pre>':'<p>Полный текст лицензии — в офлайн-версии приложения и по ссылке выше.</p>')
+      +'<button class="done g" id="lback" style="margin-top:8px">← Ко всем лицензиям</button>');$('lback').onclick=()=>$('slic').click()}};
+$('spriv').onclick=async()=>{let t='';try{const r=await fetch('privacy.html');if(r.ok){const d=new DOMParser().parseFromString(await r.text(),'text/html');t=d.body.innerHTML}}catch(e){}
+  sheet(t?'<div style="font-size:14px;line-height:1.45">'+t+'</div>':'<p>Политика конфиденциальности: <a href="https://panaceaun-cmd.github.io/pdf-scanner/privacy.html" target="_blank" rel="noopener">открыть</a></p>')};
 const TRL={af:'Африкаанс',sq:'Албанский',ar:'Арабский',be:'Белорусский',bn:'Бенгальский',bg:'Болгарский',ca:'Каталанский',zh:'Китайский',hr:'Хорватский',cs:'Чешский',da:'Датский',nl:'Нидерландский',en:'Английский',eo:'Эсперанто',et:'Эстонский',fi:'Финский',fr:'Французский',gl:'Галисийский',ka:'Грузинский',de:'Немецкий',el:'Греческий',gu:'Гуджарати',ht:'Гаитянский креольский',he:'Иврит',hi:'Хинди',hu:'Венгерский',is:'Исландский',id:'Индонезийский',ga:'Ирландский',it:'Итальянский',ja:'Японский',kn:'Каннада',ko:'Корейский',lv:'Латышский',lt:'Литовский',mk:'Македонский',ms:'Малайский',mt:'Мальтийский',mr:'Маратхи',no:'Норвежский',fa:'Персидский',pl:'Польский',pt:'Португальский',ro:'Румынский',ru:'Русский',sk:'Словацкий',sl:'Словенский',es:'Испанский',sw:'Суахили',sv:'Шведский',tl:'Тагальский',ta:'Тамильский',te:'Телугу',th:'Тайский',tr:'Турецкий',uk:'Украинский',ur:'Урду',vi:'Вьетнамский',cy:'Валлийский'};
 const trName=c=>c==='auto'?'Авто':TRL[c]||c||'?';
 let trSrc='auto',trTgt='ru';try{const a=localStorage.getItem('pdfs.trs'),b=localStorage.getItem('pdfs.trt');if(a&&(a==='auto'||TRL[a]))trSrc=a;if(b&&TRL[b])trTgt=b}catch(e){}
@@ -1363,7 +1388,7 @@ async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return t
     p.ocrTr={tgt:trTgt,det:r.det||trSrc,ocr:to,txt:to?ocrPlain(to):tl.join('\n')};if(docs.includes(ed))persist();showTr(p)}
   catch(e){toast('Перевод: '+(e.message||e))}}
 function showTr(p){const t=p.ocrTr;showOcr({view:p.view,ocr:t.ocr,txt:t.txt,ocrErr:''},{tr:true,base:p,title:'Перевод: '+trName(t.det)+' → '+trName(t.tgt)})}
-const OFMT=[['pdfe','📄','PDF как оригинал','тот же вид, текст можно выделять и копировать'],['docx','📝','Word (.docx)','текст правится, на тех же местах, с таблицами и рисунками'],['pdfs','🔎','PDF скан + текст','точная копия скана, текст ищется и копируется'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['xlsx','📊','Excel (.xlsx)','таблица по ячейкам, числа считаются'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
+const OFMT=[['pdfe','📄','PDF как оригинал','тот же вид, текст можно выделять и копировать'],['docx','📝','Документ .docx (открывается в Word)','текст правится, на тех же местах, с таблицами и рисунками'],['pdfs','🔎','PDF скан + текст','точная копия скана, текст ищется и копируется'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['xlsx','📊','Таблица .xlsx (открывается в Excel)','таблица по ячейкам, числа считаются'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
 let oxF='pdfe';
 function ocrExport(over,suf){const n=over?1:ed.pages.length;
   sheet('<h3 style="margin:0 0 8px">Сохранить / Поделиться</h3><div class="lbl">Формат</div><div id="xfmt" class="fmts">'+OFMT.map(f=>'<button class="act'+(f[0]===oxF?' on':'')+'" data-f="'+f[0]+'"><span class="e">'+f[1]+'</span><span>'+f[2]+'<br><small>'+f[3]+'</small></span></button>').join('')+'</div>'

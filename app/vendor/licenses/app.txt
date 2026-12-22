@@ -1,0 +1,6 @@
+Super PDF Scanner Panacea — © Panacea Universal.
+Собственный код приложения (окно программы, обработка снимков, раскладка распознанного текста, экспорт в Word .docx и таблицы .xlsx) написан для этого приложения и не содержит чужого кода, кроме перечисленных библиотек.
+
+Товарные знаки: Microsoft Word и Microsoft Excel — товарные знаки Microsoft Corporation; Google Play, Google Диск, Android и ML Kit — товарные знаки Google LLC; WhatsApp и Telegram — товарные знаки их владельцев. Названия упоминаются только для указания совместимости форматов и служб. Приложение не связано с этими компаниями и не одобрено ими.
+
+Форматы .docx и .xlsx — открытый стандарт Office Open XML (ECMA-376, ISO/IEC 29500). Файлы создаются по стандарту; права Microsoft на формат предоставлены по Microsoft Open Specification Promise.

@@ -1,12 +1,17 @@
-// Запуск: node setup.js  (Node 18+, нужен интернет, один раз)
+// Запуск: node setup.js  (Node 18+; интернет не нужен — всё берётся из app/vendor; обновить копию: node setup.js --refresh)
 // Результат: папка dist/ — приложение, которое работает полностью офлайн.
 const {execSync}=require('child_process'),fs=require('fs'),path=require('path');
 const W=path.join(__dirname,'work'),D=path.join(__dirname,'dist'),L=path.join(D,'lib');
 fs.mkdirSync(path.join(L,'lang'),{recursive:true});fs.mkdirSync(W,{recursive:true});
+/* Независимость от интернета и чужих серверов: все библиотеки, шрифты и модели распознавания лежат копией
+   в репозитории (app/vendor). Сборка берёт их оттуда; npm нужен только для обновления копии: node setup.js --refresh */
+const V=path.join(__dirname,'vendor'),crypto=require('crypto'),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+const walk=(d,o=[])=>{for(const f of fs.readdirSync(d)){const p=path.join(d,f);fs.statSync(p).isDirectory()?walk(p,o):o.push(p)}return o};
+const REFRESH=process.argv.includes('--refresh')||!fs.existsSync(path.join(V,'MANIFEST.json'));
+if(REFRESH){
 fs.writeFileSync(path.join(W,'package.json'),'{"name":"w","private":true}');
 execSync('npm i tesseract.js@5.1.1 @tesseract.js-data/rus @tesseract.js-data/eng @tesseract.js-data/spa jspdf@2.5.1 pdfjs-dist@3.11.174 mammoth@1.6.0 xlsx@0.18.5 jsqr@1.4.0 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1 dejavu-fonts-ttf@2.37.3',{cwd:W,stdio:'inherit'});
 const nm=p=>path.join(W,'node_modules',p),cp=(a,b)=>fs.copyFileSync(nm(a),path.join(L,b));
-const walk=(d,o=[])=>{for(const f of fs.readdirSync(d)){const p=path.join(d,f);fs.statSync(p).isDirectory()?walk(p,o):o.push(p)}return o};
 cp('tesseract.js/dist/tesseract.min.js','tesseract.min.js');cp('tesseract.js/dist/worker.min.js','worker.min.js');
 cp('jspdf/dist/jspdf.umd.min.js','jspdf.umd.min.js');
 cp('pdfjs-dist/build/pdf.min.js','pdf.min.js');cp('pdfjs-dist/build/pdf.worker.min.js','pdf.worker.min.js');
@@ -18,6 +23,18 @@ for(const f of fs.readdirSync(nm('tesseract.js-core')))if(/^tesseract-core.*\.(j
 for(const l of ['rus','eng','spa']){ // берём самую точную модель, какая есть в пакете
   const a=walk(nm('@tesseract.js-data/'+l)).filter(f=>f.endsWith('.traineddata.gz'));
   fs.copyFileSync(a.find(f=>f.includes('best'))||a[0],path.join(L,'lang',l+'.traineddata.gz'))}
+  /* обновляем копию в репозитории */
+  fs.rmSync(path.join(V,'lib'),{recursive:true,force:true});fs.cpSync(L,path.join(V,'lib'),{recursive:true});
+  const man={note:'Копия библиотек и моделей для сборки без интернета. Обновление: node setup.js --refresh',files:{}};
+  for(const f of walk(path.join(V,'lib')))man.files[path.relative(V,f).split(path.sep).join('/')]=sha(f);
+  fs.writeFileSync(path.join(V,'MANIFEST.json'),JSON.stringify(man,null,1));console.log('Копия обновлена: app/vendor')}
+else{/* сборка из копии с проверкой целостности каждого файла */
+  const man=JSON.parse(fs.readFileSync(path.join(V,'MANIFEST.json'),'utf8'));
+  for(const[rel,h]of Object.entries(man.files)){const src=path.join(V,rel);if(!fs.existsSync(src)||sha(src)!==h)throw new Error('Повреждён или отсутствует файл копии: '+rel+' (node setup.js --refresh)');
+    const dst=path.join(D,rel);fs.mkdirSync(path.dirname(dst),{recursive:true});fs.copyFileSync(src,dst)}
+  console.log('Библиотеки и модели взяты из копии app/vendor ('+Object.keys(man.files).length+' файлов), интернет не нужен')}
+/* лицензии и авторы — внутри приложения, доступны без интернета */
+fs.mkdirSync(path.join(L,'licenses'),{recursive:true});for(const f of fs.readdirSync(path.join(V,'licenses')))fs.copyFileSync(path.join(V,'licenses',f),path.join(L,'licenses',f));
 const BUILD=Date.now().toString(36);
 let h=fs.readFileSync(path.join(__dirname,'scanner.html'),'utf8');
 h=h.replace(/https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/[^"']+\/([^\/"']+)(?=["'])/g,(m,f)=>'lib/'+f)
@@ -38,7 +55,7 @@ const ACC=['application/pdf','image/*','application/vnd.openxmlformats-officedoc
 const SHARE={action:'./share-target',method:'POST',enctype:'multipart/form-data',params:{files:[{name:'files',accept:ACC}]}};
 const FH=[{action:'./index.html',name:'Super PDF Scanner Panacea',accept:{'application/pdf':['.pdf'],'image/*':['.jpg','.jpeg','.png','.webp','.gif','.bmp'],'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx'],'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'],'application/vnd.ms-excel':['.xls'],'text/csv':['.csv'],'text/plain':['.txt','.md'],'text/html':['.html'],'application/json':['.json'],'application/xml':['.xml'],'application/rtf':['.rtf']}}];
 fs.writeFileSync(path.join(D,'manifest.json'),JSON.stringify({id:'./',name:'Super PDF Scanner Panacea',short_name:'Super PDF Scanner',lang:'ru',start_url:'./index.html',scope:'./',display:'standalone',orientation:'portrait',background_color:'#f3eefc',theme_color:'#2a0a63',categories:['productivity','business'],share_target:SHARE,file_handlers:FH,icons:[192,512].flatMap(n=>['any','maskable'].map(p=>({src:p==='any'?`icon-${n}.png`:`icon-${n}-maskable.png`,sizes:`${n}x${n}`,type:'image/png',purpose:p})))}));
-fs.writeFileSync(path.join(D,'privacy.html'),`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Политика конфиденциальности</title></head><body style="font:16px/1.5 system-ui;max-width:720px;margin:auto;padding:16px"><h1>Политика конфиденциальности: Super PDF Scanner Panacea</h1><p>Приложение не собирает и не передаёт ваши данные на серверы. Фото, документы, подписи и распознанный текст обрабатываются и хранятся только на вашем устройстве.</p><p>Камера используется только для сканирования документов. Читаются только те файлы, которые вы выбрали сами. Рекламы и аналитики в приложении нет.</p><p>Когда вы нажимаете «Поделиться», файл передаётся приложению, которое вы выбрали сами, например мессенджеру или Google Диску. Дальше действуют правила этого приложения.</p><p>Контакт для вопросов: <b>natasausik99@gmail.com</b></p></body></html>`);
+fs.writeFileSync(path.join(D,'privacy.html'),`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Политика конфиденциальности</title></head><body style="font:16px/1.5 system-ui;max-width:720px;margin:auto;padding:16px"><h1>Политика конфиденциальности: Super PDF Scanner Panacea</h1><p>Приложение не собирает и не передаёт ваши данные на серверы. Фото, документы, подписи и распознанный текст обрабатываются и хранятся только на вашем устройстве.</p><p>Камера используется только для сканирования документов. Читаются только те файлы, которые вы выбрали сами. Рекламы и аналитики в приложении нет.</p><p><b>Когда приложение выходит в интернет.</b> Только в двух случаях и только по вашему действию: 1) при выборе языка перевода приложение один раз скачивает с серверов Google модель этого языка (Google ML Kit); сам перевод и определение языка выполняются на телефоне, текст ваших документов никуда не отправляется; 2) в версии, установленной с GitHub, кнопка «Обновить программу» проверяет и скачивает новую версию с GitHub. При этом серверы Google и GitHub, как и любые сайты, видят адрес подключения (IP).</p><p>Когда вы нажимаете «Поделиться», файл передаётся приложению, которое вы выбрали сами, например мессенджеру или Google Диску. Дальше действуют правила этого приложения.</p><p>Контакт для вопросов: <b>natasausik99@gmail.com</b></p></body></html>`);
 fs.writeFileSync(path.join(D,'.nojekyll'),'');
 const wk=path.join(__dirname,'.well-known');
 if(fs.existsSync(wk)){fs.mkdirSync(path.join(D,'.well-known'),{recursive:true});for(const f of fs.readdirSync(wk))fs.copyFileSync(path.join(wk,f),path.join(D,'.well-known',f))}

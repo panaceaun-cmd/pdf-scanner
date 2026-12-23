@@ -44,13 +44,28 @@
                 <data android:mimeType="application/vnd.ms-excel" />
             </intent-filter>
 
-            <!-- «Открыть с помощью» для PDF и картинок -->
+            <!-- «Открыть с помощью» для PDF и картинок (можно выбрать «Всегда» — тогда PDF открываются здесь по умолчанию) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/x-pdf" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- файловые менеджеры, которые не знают тип файла, но имя кончается на .pdf -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
-                <data android:mimeType="application/pdf" />
-                <data android:mimeType="image/*" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:pathPattern=".*\\.pdf" />
+                <data android:pathPattern=".*\\..*\\.pdf" />
+                <data android:pathPattern=".*\\.PDF" />
             </intent-filter>
         </activity>
 

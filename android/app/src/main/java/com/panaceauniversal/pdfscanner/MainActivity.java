@@ -452,6 +452,47 @@ public class MainActivity extends Activity {
         ulog("Обновление не установлено: " + why + (msg != null ? " (" + msg + ")" : "") + ". Нажмите «Обновить программу» ещё раз.");
     }
 
+    /* ---------- PDF по умолчанию ---------- */
+    File samplePdf() throws Exception {
+        File d = new File(getCacheDir(), "share"); d.mkdirs(); File f = new File(d, "Super-PDF-Scanner.pdf");
+        if (!f.exists()) {
+            android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
+            android.graphics.pdf.PdfDocument.Page pg = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create());
+            android.graphics.Paint p = new android.graphics.Paint(); p.setTextSize(22); p.setAntiAlias(true);
+            pg.getCanvas().drawText("Super PDF Scanner Panacea", 60, 120, p);
+            p.setTextSize(15); pg.getCanvas().drawText("PDF files now open in this app. / Los PDF se abren en esta app.", 60, 160, p);
+            doc.finishPage(pg); try (FileOutputStream o = new FileOutputStream(f)) { doc.writeTo(o); } doc.close();
+        }
+        return f;
+    }
+    Intent pdfView() throws Exception {
+        Uri u = FileProvider.getUriForFile(this, getPackageName() + ".files", samplePdf());
+        return new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    }
+    String pdfDefault() {
+        try {
+            android.content.pm.ResolveInfo r = getPackageManager().resolveActivity(pdfView(), PackageManager.MATCH_DEFAULT_ONLY);
+            if (r == null || r.activityInfo == null) return "none";
+            String pkg = r.activityInfo.packageName;
+            if (getPackageName().equals(pkg)) return "ours";
+            if ("android".equals(pkg) || pkg.contains("resolver") || pkg.contains("intentresolver")) return "none";
+            return "other:" + r.loadLabel(getPackageManager()).toString().replace(":", " ") + ":" + pkg;
+        } catch (Exception e) { return "none"; }
+    }
+    void askPdfDefault() {
+        try {
+            String st = pdfDefault();
+            if (st.startsWith("other:")) {
+                String pkg = st.substring(st.lastIndexOf(':') + 1);
+                toast("Откройте «Открывать по умолчанию» и нажмите «Сбросить», затем вернитесь");
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg)));
+                return;
+            }
+            /* окно Android «Открыть с помощью»: выберите Super PDF Scanner и «Всегда» */
+            startActivity(pdfView());
+        } catch (Exception e) { toast("Не удалось открыть выбор программы: " + why(e)); }
+    }
+
     void installApk(File f) {
         try {
             Uri u = FileProvider.getUriForFile(this, getPackageName() + ".files", f);
@@ -530,6 +571,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String version() { return versionName(); }
         @JavascriptInterface public void checkUpdate() { MainActivity.this.checkUpdate(); }
         @JavascriptInterface public boolean selfUpdate() { return BuildConfig.SELF_UPDATE; }
+        @JavascriptInterface public String pdfDefault() { return MainActivity.this.pdfDefault(); }
+        @JavascriptInterface public void askPdfDefault() { runOnUiThread(MainActivity.this::askPdfDefault); }
         @JavascriptInterface public String tmHave() { return tmHaveJson(); }
         @JavascriptInterface public void tmGet(String id, String msgId, String filesJson, int mb) { MainActivity.this.tmGet(id, msgId, filesJson, mb); }
         @JavascriptInterface public void openSettings() {

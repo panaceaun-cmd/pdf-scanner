@@ -189,6 +189,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div class="srow" style="flex-wrap:wrap"><span>Язык перевода</span><select id="trt" class="fld" style="width:100%;margin-top:6px"></select></div>
     <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Перевод работает прямо на телефоне, без интернета и без сторонних служб. Русский, испанский и английский уже внутри приложения (✓). Языки, выбранные вручную, переводятся быстрее и точнее: не тратится время на определение языка. Другой язык, выбранный вручную, один раз скачивается из хранилища приложения (около 20–40 МБ), дальше работает без интернета. При «Авто» ничего не скачивается.</p>
     <p id="trst" style="margin:0 4px;font-size:13px;color:var(--mu)"></p>
+    <div class="srow" style="flex-wrap:wrap" id="pdfdef" hidden><span>📄 PDF по умолчанию</span><button class="done" id="pdfdb" type="button">Открывать PDF этой программой</button><span id="pdfds" style="width:100%;font-size:13px;color:var(--mu);margin-top:4px"></span></div>
     <div class="srow"><span>Версия</span><span id="sver" style="color:var(--mu);text-align:right"></span></div>
     <div class="rrow"><button class="done g" id="slic" type="button">📜 Лицензии и авторы</button><button class="done g" id="spriv" type="button">🔒 Конфиденциальность</button></div>
     <div style="flex:1"></div>
@@ -372,14 +373,14 @@ function txtPages(text){
     x.fillText(l,80,y);y+=40;if(y>H-80)np()}
   return cs.map(k=>k.toDataURL('image/jpeg',.9))}
 async function importFiles(files){
-  const out=[];toast('Обработка файлов…');
+  const out=[];out.txl=[];toast('Обработка файлов…');
   for(const f of files){try{
     if(f.type.startsWith('image/'))out.push(await norm(await readF(f)));
     else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
       pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
       for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),vp=pg.getViewport({scale:2}),c=cv(vp.width|0,vp.height|0);
-        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c.toDataURL('image/jpeg',.9))}}
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.txl[out.length]=await pdfTextLines(pg,vp).catch(()=>null);out.push(c.toDataURL('image/jpeg',.9))}}
     else if(/\.docx$/i.test(f.name))out.push(...txtPages((await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value));
     else if(/\.(xlsx|xls|csv)$/i.test(f.name)){const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string'}):XLSX.read(await f.arrayBuffer(),{type:'array'});
       out.push(...txtPages(wb.SheetNames.map(n=>n+'\n'+XLSX.utils.sheet_to_csv(wb.Sheets[n],{FS:'  |  '})).join('\n\n')))}
@@ -818,7 +819,7 @@ async function useSys(){if($('cam').hidden)return;sysCam=true;camOn=false;if(str
   else{t='Камера не включилась';r='Нажмите «Включить автосъёмку». Если не помогает, закройте другие приложения с камерой.';f='🔁 Включить автосъёмку';go=()=>openCam(true)}
   $('syst').textContent=t;$('sysr').textContent=r;$('sysf').textContent=f;$('sysf').onclick=go;
   $('sysd').textContent='Код: '+await camDiag(camErr)+(cs?' · камера: '+cs:'')}
-window.nativeResume=()=>{if(!$('cam').hidden&&sysCam&&window.PanaceaApp&&PanaceaApp.cameraState()==='granted')openCam(true)};
+window.nativeResume=()=>{(window.nativeResumeHooks||[]).forEach(f=>{try{f()}catch(e){}});if(!$('cam').hidden&&sysCam&&window.PanaceaApp&&PanaceaApp.cameraState()==='granted')openCam(true)};
 let camTok=0;
 async function openCam(keepDoc){
   if(!keepDoc)ed=newDoc([]);show('cam');cstrip();updCnt();camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};
@@ -1414,6 +1415,10 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
 {const u=$('uil'),cur=(()=>{try{return localStorage.getItem('pdfs.ui')||'auto'}catch(e){return'auto'}})();
   u.innerHTML='<option value="auto">🔍 Auto ('+(langName(UIL,UIL)||UIL)+')</option>'+UI_LANGS.map(c=>[c,langName(c,c)||TRL[c]||c]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>'<option value="'+c+'">'+n+(c==='en'||c==='es'||c==='ru'?'':' ·')+'</option>').join('');
   u.value=cur;u.onchange=()=>{try{localStorage.setItem('pdfs.ui',u.value)}catch(e){}location.reload()}}
+/* PDF по умолчанию: Android не даёт приложению назначить себя самому — показываем состояние и помогаем выбрать «Всегда» */
+{const A=window.PanaceaApp;if(A&&A.pdfDefault){$('pdfdef').hidden=false;
+  const upd=()=>{const st=A.pdfDefault()||'';$('pdfds').textContent=st==='ours'?'✅ PDF-файлы открываются в этой программе по умолчанию.':st.startsWith('other:')?'Сейчас PDF открывает «'+st.split(':')[1]+'». Нажмите кнопку: откроются настройки этой программы — «Открывать по умолчанию» → «Сбросить». Затем нажмите кнопку ещё раз.':'Нажмите кнопку и в окне Android выберите Super PDF Scanner → «Всегда».'};
+  upd();window.nativeResumeHooks=(window.nativeResumeHooks||[]).concat(upd);$('pdfdb').onclick=()=>{A.askPdfDefault();setTimeout(upd,1500)}}}
 /* ===== лицензии и авторы: всё, что входит в приложение, с полными текстами лицензий (лежат внутри приложения) ===== */
 const LIC=[['app','Super PDF Scanner Panacea','собственный код приложения, товарные знаки, формат .docx/.xlsx','© Panacea Universal'],
  ['tesseract.js','Tesseract.js 5.1.1','распознавание текста','Apache 2.0 · Jerome Wu, Guillermo Webster и др.','https://github.com/naptha/tesseract.js'],
@@ -1907,14 +1912,27 @@ async function takeShared(){
   try{const c=await caches.open('pdfs-shared'),ks=(await c.keys()).sort((a,b)=>a.url<b.url?-1:1),fs=[];
     for(const k of ks){const r=await c.match(k),b=await r.blob();fs.push(new File([b],decodeURIComponent(r.headers.get('X-Name')||'file'),{type:b.type}));await c.delete(k)}
     history.replaceState(null,'',location.pathname);return fs}catch(e){return[]}}
-async function importAsDoc(fs){const px=await importFiles(fs);if(px.length)openEd(newDoc(px));else toast('Не удалось прочитать файл')}
+async function importAsDoc(fs,read){const px=await importFiles(fs);if(!px.length)return toast('Не удалось прочитать файл');const d=newDoc(px);
+  /* текст, который уже есть в PDF, берётся из самого файла — точно, со своими местами и без распознавания */
+  let nt=0;for(let i=0;i<d.pages.length;i++){const L=px.txl&&px.txl[i];if(L&&L.length){const p=d.pages[i],im=await loadImg(p.view||px[i]),W=im.width,H=im.height,rules=tidyRules(pageRules(im),W,H);
+      p.ocr={W,H,lines:tidyText(ocrLayout(L),rules),rules,ang:0,src:'pdf'};p.txt=ocrPlain(p.ocr);try{await ocrDecor(p,p.ocr,p.view||px[i],pageRules(im))}catch(e){}nt++}}
+  openEd(d);if(docs.includes(d))persist();
+  if(read){if(nt)toast('Текст взят из PDF: '+nt+' стр.');bgOcr(d);pi=0;if(d.pages[0].ocr)showOcr(d.pages[0]);else ocr(true)}}
+/* строки текстового слоя PDF → строки в координатах картинки страницы */
+async function pdfTextLines(pg,vp){const tc=await pg.getTextContent(),it=[];
+  for(const t of tc.items){if(!t.str||!t.str.trim())continue;const m=pdfjsLib.Util.transform(vp.transform,t.transform),fs=Math.hypot(m[2],m[3]);if(fs<3)continue;
+    const w=(t.width||0)*vp.scale;it.push({s:t.str,x:m[4],base:m[5],fs,w:w||fs*t.str.length*.5})}
+  if(!it.length)return null;it.sort((a,b)=>a.base-b.base||a.x-b.x);const L=[];
+  for(const t of it){const l=L.find(l=>Math.abs(l.base-t.base)<t.fs*.35&&t.x-(l.x+l.w)<t.fs*1.2&&t.x-(l.x+l.w)>-t.fs*.5);
+    if(l){const gap=t.x-(l.x+l.w);l.t+=(gap>t.fs*.15&&!/\s$/.test(l.t)&&!/^\s/.test(t.s)?' ':'')+t.s;l.w=t.x+t.w-l.x;l.fs=Math.max(l.fs,t.fs)}else L.push({t:t.s,x:t.x,base:t.base,w:t.w,fs:t.fs})}
+  return L.map(l=>({t:l.t.replace(/\s+/g,' ').trim(),x:l.x,y:l.base-l.fs*.78,w:l.w,h:l.fs*.98,c:100})).filter(l=>l.t)}
 function openIncoming(fs){
   if(!fs||!fs.length)return;
   const isPdf=f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf';
   if(fs.length===1&&isPdf(fs[0])){
-    sheet('<h3 style="margin:0 0 6px"></h3><button class="act" data-o="open"><span class="e">📖</span>Открыть и править PDF</button><button class="act" data-o="scan"><span class="e">🧾</span>Импортировать страницы как скан-документ</button>');
+    sheet('<h3 style="margin:0 0 6px"></h3><button class="act" data-o="read" style="outline:2px solid var(--ac,#7b3fe4)"><span class="e">🔤</span>Читать, распознать и править текст</button><button class="act" data-o="open"><span class="e">📖</span>Открыть и править PDF</button><button class="act" data-o="scan"><span class="e">🧾</span>Импортировать страницы как скан-документ</button>');
     $('sc').firstChild.textContent=fs[0].name;
-    $('sc').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;$('sheet').hidden=true;b.dataset.o==='open'?openPdf(fs[0]):importAsDoc(fs)}}
+    $('sc').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;$('sheet').hidden=true;b.dataset.o==='open'?openPdf(fs[0]):importAsDoc(fs,b.dataset.o==='read')}}
   else importAsDoc(fs)}
 window.nativeCheck=()=>{try{const A=window.PanaceaApp;if(!A)return;const n=A.pendingCount();if(!n)return;const fs=[];
   for(let i=0;i<n;i++){const t=A.pendingType(i)||'application/octet-stream';fs.push(new File([b64blob('data:'+t+';base64,'+A.pendingData(i))],A.pendingName(i),{type:t}))}

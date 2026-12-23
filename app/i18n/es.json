@@ -419,5 +419,13 @@
 "слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.": "palabras. Las líneas reconocidas están resaltadas en azul: pulse una línea para corregirla.",
 "Текст распознаётся в фоне…": "El texto se está reconociendo en segundo plano…",
 "📋 Скопировать журнал обновления": "📋 Copiar el registro de actualización",
-"Журнал скопирован — вставьте его в сообщение": "Registro copiado: péguelo en un mensaje"
+"Журнал скопирован — вставьте его в сообщение": "Registro copiado: péguelo en un mensaje",
+"Читать, распознать и править текст": "Leer, reconocer y editar el texto",
+"📄 PDF по умолчанию": "📄 PDF por defecto",
+"Открывать PDF этой программой": "Abrir los PDF con esta aplicación",
+"✅ PDF-файлы открываются в этой программе по умолчанию.": "✅ Los archivos PDF se abren en esta aplicación por defecto.",
+"Нажмите кнопку и в окне Android выберите Super PDF Scanner → «Всегда».": "Pulse el botón y en la ventana de Android elija Super PDF Scanner → «Siempre».",
+"Сейчас PDF открывает «": "Ahora los PDF los abre «",
+"». Нажмите кнопку: откроются настройки этой программы — «Открывать по умолчанию» → «Сбросить». Затем нажмите кнопку ещё раз.": "». Pulse el botón: se abrirán los ajustes de esa aplicación — «Abrir de forma predeterminada» → «Borrar valores». Después pulse el botón otra vez.",
+"Текст взят из PDF:": "Texto tomado del PDF:"
 }

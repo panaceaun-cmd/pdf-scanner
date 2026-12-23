@@ -1354,6 +1354,18 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
       if(Math.max(...G.map(l=>l.base+l.fs*dn))>bot+.1){G[0].base=top+G[0].fs*up;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp:top+l.fs*up}}}}
   for(const l of L){delete l._c;delete l._w}
   o.fit=1;return o}
+/* подгонка по тому, как строка реально нарисована на экране (шрифт телефона бывает шире расчётного):
+   правый край надписи не заходит за линию своей ячейки, левый — не прилипает к линии */
+function domFit(lay,o){if(!o||!lay||!lay.isConnected)return 0;const lr=lay.getBoundingClientRect(),k=lr.width/o.W;if(!(k>0))return 0;const B=ocrBox(o);let n=0;
+  lay.querySelectorAll('.ol').forEach(d=>{const l=o.lines[+d.dataset.i];if(!l||!l.t.trim())return;const C=ocrCell(o,l,B),r=d.getBoundingClientRect();if(!r.width)return;
+    let x0=(r.left-lr.left)/k,x1=(r.right-lr.left)/k,ch=0;
+    if(C.ra&&x0<C.a+C.pad*.6){const dx=C.a+C.pad*.6-x0;l.x+=dx;x0+=dx;x1+=dx;ch=1}
+    const lim=C.b-C.pad*.6;if(x1>lim&&lim-x0>l.fs*.5){let sx=l.sx*(lim-x0)/(x1-x0);if(sx<.7){l.fs*=sx/.7;sx=.7}l.sx=sx;ch=1}
+    if(ch){n++;d.style.left=((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%';d.style.top=((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%';d.style.fontSize=(l.fs/o.W*100).toFixed(3)+'cqw';d.style.transform='scaleX('+l.sx.toFixed(3)+')'}});
+  return n}
+/* документы, распознанные старыми версиями: линии таблицы и фон пересчитываются заново (кривые линии — прямыми), текст подгоняется */
+async function ocrUpgrade(p,o){if(o.src==='pdf'||!p.view)return false;const imV=await loadImg(p.view),srcU=o.ang?rotUrl(imV,o.ang):p.view,im0=o.ang?await loadImg(srcU):imV;
+  if(Math.abs(im0.width-o.W)>2||Math.abs(im0.height-o.H)>2)return false;const raw=pageRules(im0);o.rules=tidyRules(raw,o.W,o.H);tidyText(o.lines,o.rules);await ocrDecor(p,o,srcU,raw);ocrFit(o);return true}
 const hex2=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 /* жирный и цвет каждой строки, фон страницы без распознанного текста (логотипы, печати, рисунки, линии таблиц остаются) */
 async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
@@ -1611,11 +1623,11 @@ function fileDlg(getBytes,name){
       if(b.dataset.a==='phone')await savePhone(f,nm);else await shareFiles([f],nm,b.dataset.a==='drive')}
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
 function showOcr(p,opt){opt=opt||{};
-  const o=p.ocr;if(o&&!o.fit)try{ocrFit(o)}catch(e){}let tab=o?'L':'T';
+  const o=p.ocr,old=o&&!o.fit;if(old)try{ocrFit(o)}catch(e){}let tab=o?'L':'T';
   sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow" checked> как оригинал</label></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
-  const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig)};
+  const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig);requestAnimationFrame(()=>{try{domFit(lay,o)}catch(e){}})};
   if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
   /* удобная правка: нажатая строка открывается в большом поле над листом; что пишете — сразу встаёт на место */
   if(o){const bar=document.createElement('div');bar.id='oebar';bar.hidden=true;bar.innerHTML='<input id="oein" type="text" class="fld" style="flex:1;font-size:17px" aria-label="Правка строки"><button class="done" id="oeok" type="button">✓</button>';lay.parentNode.insertBefore(bar,lay);
@@ -1642,6 +1654,8 @@ function showOcr(p,opt){opt=opt||{};
   else{tx.hidden=false;tx.value=p.txt||''}
   try{if(localStorage.getItem('pdfs.ocrv')==='r')$('oshow').checked=false}catch(e){}setBg();
   $('oshow').onchange=setBg;
+  if(old&&!opt.tr)ocrUpgrade(p,o).then(ok=>{if(ok&&lay.isConnected&&tab==='L'){lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg();if(docs.includes(ed))persist()}}).catch(()=>{});
+  {let rt=0;const ro=new ResizeObserver(()=>{if(!lay.isConnected)return ro.disconnect();clearTimeout(rt);rt=setTimeout(()=>{try{domFit(lay,o)}catch(e){}},120)});ro.observe(lay)}
   const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(opt.tr&&opt.base.ocrTr){opt.base.ocrTr.ocr=p.ocr;opt.base.ocrTr.txt=p.txt}if(docs.includes(ed))persist();if(!opt.tr&&ed&&ed.pages.includes(p))histRec()};
   /* ↶ ↷ в окне текста: отмена и возврат правок строк */
   const ost=[],get=()=>o?o.lines.map(l=>({...l})):tx.value,key=v=>o?v.map(l=>l.t).join('\n'):v;let op=-1,otm=0;

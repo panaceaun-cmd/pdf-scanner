@@ -39,6 +39,16 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
  await page.evaluate(()=>{$('oshow').checked=false;$('oshow').onchange()});await page.waitForTimeout(400);
  await page.locator('#olay').screenshot({path:L.path.join(L.DATA,'fold_render.png')});
  ok('вид «ровный лист»: фон с прямыми линиями, текст поверх',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].ocr.bg));
+ // на экране: шрифт телефона шире расчётного (имитация — разрядка букв), всё равно ни одна строка не заходит за линию ячейки
+ const scr=async()=>page.evaluate(()=>{const o=ed.pages[0].ocr,lay=$('olay'),lr=lay.getBoundingClientRect(),k=lr.width/o.W,B=ocrBox(o),bad=[];
+   lay.querySelectorAll('.ol').forEach(d=>{const l=o.lines[+d.dataset.i];if(!l.t.trim())return;const C=ocrCell(o,l,B);if(!C.ra||C.b>=o.W)return;const r=d.getBoundingClientRect(),x0=(r.left-lr.left)/k,x1=(r.right-lr.left)/k;if(x0<C.a||x1>C.b)bad.push(l.t.slice(0,20))});return bad});
+ await page.addStyleTag({content:'#olay .ol{letter-spacing:.09em}'});await page.evaluate(()=>{$('oshow').checked=false;$('oshow').onchange()});await page.waitForTimeout(600);
+ bd=await scr();ok('на экране с более широким шрифтом: строки не заходят за линии ячеек',!bd.length,bd.slice(0,4).join(' | '));
+ // документ, распознанный старой версией (кривые куски линий, без подгонки) — при открытии пересчитывается
+ await page.evaluate(async()=>{const p=ed.pages[0],o=p.ocr;const im=await loadImg(o.ang?rotUrl(await loadImg(p.view),o.ang):p.view);o.rules=pageRules(im);delete o.fit;o.lines.forEach(l=>{l.fs*=1.25;l.base+=l.fs*.15});$('sheet').hidden=true;showOcr(p)});
+ await page.waitForFunction(()=>ed.pages[0].ocr.fit===1&&ed.pages[0].ocr.rules.every(r=>r.x0===r.x1||r.y0===r.y1),null,{timeout:60000}).catch(()=>{});
+ ok('старый документ при открытии: линии таблицы снова прямые, текст подогнан',await page.evaluate(()=>{const o=ed.pages[0].ocr;return o.fit===1&&o.rules.every(r=>r.x0===r.x1||r.y0===r.y1)&&o.rules.filter(r=>r.x0===r.x1).length===6}));
+ bd=await chk(false);ok('старый документ: каждая надпись в своей ячейке с зазорами',!bd.length,bd.slice(0,4).join(' | '));
  await page.evaluate(()=>{$('oshow').checked=true;$('oshow').onchange()});
  ok('«как оригинал» показывает сам скан без изменений',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].view));
  await done()})();

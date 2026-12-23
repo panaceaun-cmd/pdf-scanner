@@ -27,6 +27,15 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
  ok('артикулы стоят на одной линии с названием товара (±15% высоты буквы)',ref.length>=6&&bs.every((d,i)=>d<=ref[i].fs*.15),ref.length+' / '+bs.map(Math.round).join(','));
  const gr=await page.evaluate(()=>ocrGrid(ed.pages[0].ocr).rows.map(r=>r.map(c=>c.t)));const row=gr.find(r=>r.some(c=>/25031223/.test(c)))||[];
  ok('Excel: строка таблицы разложена по ячейкам (товар | Ref. | кол-во | цена)',row.length>=5&&/Placa/.test(row.find(c=>/Placa/.test(c))||'')&&row.some(c=>/^7 placas/.test(c))&&row.some(c=>/151,55/.test(c)),JSON.stringify(row).slice(0,140));
+ const chk=async big=>page.evaluate(big=>{let o=ed.pages[0].ocr;if(big){o=JSON.parse(JSON.stringify(o));o.lines.forEach(l=>{l.fs*=1.3;l.sx*=1.15;l.base+=l.fs*.1});o.fit=0;ocrFit(o)}
+   const c=document.createElement('canvas').getContext('2d'),B=ocrBox(o),bad=[],cells={};
+   for(const l of o.lines){if(!l.t.trim())continue;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8||!C.ra)continue;c.font=(l.b?'700 ':'')+'100px '+OFNT;const m=c.measureText(l.t),w=(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100*l.fs*l.sx;
+     const r={t:l.t,x0:l.x,x1:l.x+w,y0:l.base-l.fs*.8,y1:l.base+l.fs*.24};if(r.x0<C.a+1||r.x1>C.b-1||r.y0<C.t+.5||r.y1>C.u-.5)bad.push(l.t.slice(0,25));
+     const k=Math.round(C.a)+'|'+Math.round(C.t);(cells[k]=cells[k]||[]).push(r)}
+   for(const k in cells){const R=cells[k];for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const p=R[i],q=R[j];if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1-.5)bad.push(p.t.slice(0,12)+'×'+q.t.slice(0,12))}}
+   return bad},big);
+ let bd=await chk(false);ok('каждая надпись целиком в своей ячейке, с зазором от линий, строки не наползают',!bd.length,bd.slice(0,4).join(' | '));
+ bd=await chk(true);ok('даже при более широком шрифте телефона текст влезает в ячейки с зазорами',!bd.length,bd.slice(0,4).join(' | '));
  await page.evaluate(()=>{$('oshow').checked=false;$('oshow').onchange()});await page.waitForTimeout(400);
  await page.locator('#olay').screenshot({path:L.path.join(L.DATA,'fold_render.png')});
  ok('вид «ровный лист»: фон с прямыми линиями, текст поверх',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].ocr.bg));

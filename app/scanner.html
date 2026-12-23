@@ -1329,6 +1329,31 @@ let fs=l.fsh;
       for(const l2 of X){if(g.length&&l2.x-g[0].x>Math.max(3,Math.min(l2.fs,g[0].fs)*.3))fl();g.push(l2)}fl();
       for(const l2 of arr)acc.push({lw:l2.lw||null,t:l2.t,x:l2.x,y:l2.y,w:l2.w,h:l2.h,fs:l2.fs,off:l2.off,ink0:l2.ink0,base:l2.bl||l2.y+l2.h-l2.desc*l2.fs,sx:l2.sx})}
     return acc},[])}
+/* итоговая подгонка: каждая надпись целиком помещается в свою ячейку таблицы с зазором от линий
+   (по ширине — сжимаем буквы, затем шрифт; по высоте — строки ячейки идут ровно друг под другом, при нехватке места шрифт ячейки уменьшается) */
+function ocrBox(o){const R=o.rules||[];return{V:R.filter(r=>r.x0===r.x1).map(r=>({x:r.x0,y0:Math.min(r.y0,r.y1),y1:Math.max(r.y0,r.y1)})),HR:R.filter(r=>r.y0===r.y1).map(r=>({x0:Math.min(r.x0,r.x1),x1:Math.max(r.x0,r.x1),y:r.y0}))}}
+function ocrCell(o,l,B){B=B||ocrBox(o);const ym=l.base-l.fs*.35,cov=B.V.filter(v=>ym>v.y0&&ym<v.y1),pad=Math.max(2,l.fs*.2),
+    av=cov.filter(v=>v.x<=l.x+l.fs*.3).sort((p,q)=>q.x-p.x)[0],bv=cov.filter(v=>v.x>=l.x+l.fs*.8).sort((p,q)=>p.x-q.x)[0],
+    a=av?av.x:0,b=bv?bv.x:o.W,hs=B.HR.filter(h=>h.x0<Math.min(b,l.x+l.w)-1&&h.x1>Math.max(a,l.x)+1),
+    t=hs.filter(h=>h.y<=l.base-l.fs*.5).reduce((m,h)=>Math.max(m,h.y),-1e9),u=hs.filter(h=>h.y>l.base-l.fs*.5).reduce((m,h)=>Math.min(m,h.y),1e9);
+  return{a,b,ra:!!av,t,u,pad}}
+function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canvas').getContext('2d'),B=ocrBox(o);
+  const iw=l=>{c.font=(l.b?'700 ':'')+'100px '+OFNT;const m=c.measureText(l.t);return Math.max(.1,(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100)};
+  const L=o.lines.filter(l=>l.t&&l.t.trim()&&l.fs>0);
+  for(const l of L){const C=ocrCell(o,l,B);if(C.ra&&l.x<C.a+C.pad)l.x=C.a+C.pad;const lim=C.b-C.pad-l.x,w=iw(l)*l.fs*l.sx;
+    if(w>lim&&lim>l.fs){let sx=l.sx*lim/w;if(sx<.7){l.fs*=sx/.7;sx=.7}l.sx=sx}l._w=iw(l)*l.fs*l.sx}
+  const up=.82,dn=.24,gp=1.12,cg={};
+  for(const l of L){const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)continue;l._c=C;const k=Math.round(C.a)+'|'+Math.round(C.t);(cg[k]=cg[k]||[]).push(l)}
+  for(const k in cg){const G=cg[k].sort((p,q)=>p.base-q.base),C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.15),top=C.t+pad,bot=C.u-pad;
+    const ov=(p,q)=>q.x<p.x+p._w&&p.x<q.x+q._w;let bad=G[0].base-G[0].fs*up<top||G[G.length-1].base+G[G.length-1].fs*dn>bot;
+    for(let i=1;i<G.length;i++)if(ov(G[i-1],G[i])&&G[i].base-G[i-1].base<Math.max(G[i].fs,G[i-1].fs)*gp)bad=true;if(!bad)continue;
+    const need=()=>G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ov(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn;
+    const sc=Math.min(1,(bot-top)/need());if(sc<1)for(const l of G)l.fs*=sc
+    let y=Math.max(G[0].base,top+G[0].fs*up);G[0].base=y;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?Math.max(l.base,G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp):Math.max(l.base,top+l.fs*up)}
+    const over=Math.max(...G.map(l=>l.base+l.fs*dn))-bot;if(over>0){const room=Math.min(...G.map(l=>l.base-l.fs*up))-top,sh=Math.min(over,Math.max(0,room));for(const l of G)l.base-=sh;
+      if(Math.max(...G.map(l=>l.base+l.fs*dn))>bot+.1){G[0].base=top+G[0].fs*up;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp:top+l.fs*up}}}}
+  for(const l of L){delete l._c;delete l._w}
+  o.fit=1;return o}
 const hex2=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 /* жирный и цвет каждой строки, фон страницы без распознанного текста (логотипы, печати, рисунки, линии таблиц остаются) */
 async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
@@ -1586,7 +1611,7 @@ function fileDlg(getBytes,name){
       if(b.dataset.a==='phone')await savePhone(f,nm);else await shareFiles([f],nm,b.dataset.a==='drive')}
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
 function showOcr(p,opt){opt=opt||{};
-  const o=p.ocr;let tab=o?'L':'T';
+  const o=p.ocr;if(o&&!o.fit)try{ocrFit(o)}catch(e){}let tab=o?'L':'T';
   sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow" checked> как оригинал</label></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
@@ -1689,7 +1714,7 @@ async function ocrPage(p){
   if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
   if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines)}
   p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;
-  if(p.ocr)await ocrDecor(p,p.ocr,srcU,rules0);
+  if(p.ocr){await ocrDecor(p,p.ocr,srcU,rules0);ocrFit(p.ocr)}
   p.txt=p.ocr?ocrPlain(p.ocr):plain.trim();p.ocrMs=Math.round(performance.now()-t0);return p.ocr}
 /* обычный текст: ячейки одной строки таблицы через табуляцию */
 function ocrPlain(o){const L=o.lines.slice().sort((a,b)=>a.y-b.y||a.x-b.x),rows=[];
@@ -1983,7 +2008,7 @@ async function takeShared(){
 async function importAsDoc(fs,read){const px=await importFiles(fs);if(!px.length)return toast('Не удалось прочитать файл');const d=newDoc(px);
   /* текст, который уже есть в PDF, берётся из самого файла — точно, со своими местами и без распознавания */
   let nt=0;for(let i=0;i<d.pages.length;i++){const L=px.txl&&px.txl[i];if(L&&L.length){const p=d.pages[i],im=await loadImg(p.view||px[i]),W=im.width,H=im.height,rules=tidyRules(pageRules(im),W,H);
-      p.ocr={W,H,lines:tidyText(ocrLayout(L),rules),rules,ang:0,src:'pdf'};p.txt=ocrPlain(p.ocr);try{await ocrDecor(p,p.ocr,p.view||px[i],pageRules(im))}catch(e){}nt++}}
+      p.ocr={W,H,lines:tidyText(ocrLayout(L),rules),rules,ang:0,src:'pdf'};p.txt=ocrPlain(p.ocr);try{await ocrDecor(p,p.ocr,p.view||px[i],pageRules(im))}catch(e){}ocrFit(p.ocr);nt++}}
   openEd(d);if(docs.includes(d))persist();
   if(read){if(nt)toast('Текст взят из PDF: '+nt+' стр.');bgOcr(d);pi=0;if(d.pages[0].ocr)showOcr(d.pages[0]);else ocr(true)}}
 /* строки текстового слоя PDF → строки в координатах картинки страницы */

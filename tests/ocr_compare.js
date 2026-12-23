@@ -25,10 +25,11 @@ const L=require('./lib');
  // правка на распознанной странице прямо при сравнении
  const lr=await page.evaluate(()=>{const d=document.querySelector('#ocmp .cmp[data-k="0"] .ol');const b=d.getBoundingClientRect();return{x:b.left+Math.min(20,b.width/2),y:b.top+b.height/2}});
  await pe(0,'pointerdown',1,lr.x,lr.y);await pe(0,'pointerup',1,lr.x,lr.y);await page.waitForTimeout(200);
- ok('касание строки сверху открывает её на правку',await page.evaluate(()=>!$('cme').hidden&&$('cmin').value==='Первая строка'));
- await page.locator('#cmin').fill('Исправленная строка');
- ok('исправление сразу видно на распознанной странице',await page.evaluate(()=>document.querySelector('#ocmp .cmp[data-k="0"] .ol').textContent==='Исправленная строка'));
- await page.locator('#cmok').click();
+ ok('касание строки — правка прямо на листе, в месте касания (без поля сверху)',await page.evaluate(()=>{const d=document.querySelector('#ocmp .cmp[data-k="0"] .ol');return d.isContentEditable&&document.activeElement===d&&!document.querySelector('#ocmp input')}));
+ await page.keyboard.press('End');await page.keyboard.type(' ок');await page.waitForTimeout(100);
+ ok('исправление сразу на месте строки',await page.evaluate(()=>document.querySelector('#ocmp .cmp[data-k="0"] .ol').textContent==='Первая строка ок'));
+ await page.keyboard.press('Enter');
+ ok('Enter заканчивает правку строки',await page.evaluate(()=>!document.querySelector('#ocmp .cmp[data-k="0"] .ol').isContentEditable));
  ok('«Назад» закрывает сравнение',await page.evaluate(()=>appBack()==='ok'&&!$('ocmp')&&!$('sheet').hidden));
- ok('правка сохранена: видна в окне текста и в документе',await page.evaluate(()=>[...document.querySelectorAll('#olay .ol')].some(d=>d.textContent==='Исправленная строка')&&ed.pages[0].txt.includes('Исправленная строка')));
+ ok('правка сохранена: видна в окне текста и в документе',await page.evaluate(()=>[...document.querySelectorAll('#olay .ol')].some(d=>d.textContent==='Первая строка ок')&&ed.pages[0].txt.includes('Первая строка ок')));
  await done()})();

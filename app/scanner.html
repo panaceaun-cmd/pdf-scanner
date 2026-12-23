@@ -1108,6 +1108,8 @@ function getWs(){if(ows&&owsLang===ocrLang)return Promise.resolve(ows);if(owsP&&
   return owsP}
 function ocrWarm(){if(window.Tesseract&&!ows&&!owsP)setTimeout(()=>getWs().catch(()=>{}),1200)}
 async function recBands(pu){const ws=await getWs(),im=await loadImg(pu),W=im.width,H=im.height;
+  /* режим разбора страницы задаём явно: иначе первая страница читалась в одном режиме, следующие — в другом */
+  for(const w2 of ws){try{await w2.setParameters({tessedit_pageseg_mode:window.__psm||'3'})}catch(e){}}
   if(ws.length<2||H<900){const r=await tmo(ws[0].recognize(pu),180000);return[{d:r.data,y:0}]}
   const c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data,ink=new Float32Array(H);
   for(let y=0;y<H;y++){let k=0;for(let X=0;X<W;X+=2)if(d[(y*W+X)*4]<140)k++;ink[y]=k}
@@ -1157,6 +1159,47 @@ function pageRules(im){
 function wDoubt(t,c){if(!t)return false;if(c!=null&&c<65)return true;
   if(/\p{Script=Cyrillic}/u.test(t)&&/[A-Za-z]/.test(t)&&!/^[A-Za-z]+[-–][\p{Script=Cyrillic}]+$/u.test(t))return true;
   return/\p{L}[!|¦{}\[\]<>@#$%^*_~\\]+\p{L}/u.test(t)}
+/* второй проход по сомнительным словам: каждое слово вырезается, увеличивается и распознаётся заново
+   отдельно русскими и отдельно латинскими буквами (с цифрами); берётся самое уверенное чтение,
+   при равенстве — в алфавите остальной строки («ПОПОЛАМ», а не «MOMOJIAM»; «саморезом», а не «caMoDE30M») */
+const WL_CY='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя0123456789.,:;!?()-–/«»"%×№',WL_LA='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚÑÜáéíóúñü¿¡0123456789.,:;!?()-–/"%×€';
+/* строки с сомнительными словами или низкой уверенностью: строка целиком вырезается, увеличивается до высоты ~64 px
+   и распознаётся ещё раз (контекст всей строки помогает словарю); берётся более уверенное чтение */
+async function linePass(pu,sc,lines){if(window.__noLinePass)return lines;const ws=await getWs();if(!ws||!ws.length)return lines;
+  const im=await loadImg(pu),jobs=lines.filter(l=>(l.lw||l.c<(+window.__lpC||82))&&l.w>0&&l.h>0).slice(0,160);if(!jobs.length)return lines;
+  const one=async(wk,l)=>{const h=l.h*sc,m=Math.max(4,h*.3),x0=Math.max(0,l.x*sc-m),y0=Math.max(0,l.y*sc-m),x1=Math.min(im.width,(l.x+l.w)*sc+m),y1=Math.min(im.height,(l.y+l.h)*sc+m);
+    if(x1-x0<4||y1-y0<4)return;const f=Math.max(1,Math.min(3.5,(+window.__lpH||64)/Math.max(1,h))),pd=20,c=cv(Math.round((x1-x0)*f)+2*pd,Math.round((y1-y0)*f)+2*pd),x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,x1-x0,y1-y0,pd,pd,c.width-2*pd,c.height-2*pd);
+    let d=null;try{d=(await tmo(wk.recognize(c.toDataURL('image/png')),30000)).data}catch(e){return}
+    const wd=(d.words&&d.words.length?d.words:(d.lines||[]).flatMap(q=>q.words||[])).filter(q=>q.text&&q.text.trim());if(!wd.length)return;
+    const c2=wd.reduce((s2,q)=>s2+(q.confidence||0),0)/wd.length,t2=wd.map(q=>q.text.trim()).join(' ');
+    const n=t=>t.replace(/[^\p{L}\p{N}]/gu,'').length;if(c2<l.c+3||n(t2)<n(l.t)*.6||n(t2)>n(l.t)*1.5+3)return;
+    l.t=t2;l.c=c2;const lw=wd.map(q=>wDoubt(q.text.trim(),q.confidence));l.lw=lw.some(Boolean)?lw:null;
+    /* рамки слов — в координатах страницы */
+    l.wb=wd.map(q=>({x0:(q.bbox.x0-pd)/f/sc+x0/sc,x1:(q.bbox.x1-pd)/f/sc+x0/sc,y0:(q.bbox.y0-pd)/f/sc+y0/sc,y1:(q.bbox.y1-pd)/f/sc+y0/sc,c:q.confidence||0}))};
+  try{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'7'})}catch(e){}}let k=0;await Promise.all(ws.map(async wk=>{while(k<jobs.length){const l=jobs[k++];try{await one(wk,l)}catch(e){}}}))}
+  finally{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}}}
+  return lines}
+async function wordPass(pu,sc,lines){if(window.__noWordPass)return lines;const ws=await getWs();if(!ws||!ws.length)return lines;
+  const im=await loadImg(pu),cyr=t=>(t.match(/\p{Script=Cyrillic}/gu)||[]).length,lat=t=>(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length,jobs=[];
+  for(const l of lines){if(!l.lw||!l.wb)continue;const W2=l.t.split(' ');if(W2.length!==l.wb.length)continue;
+    const rest=W2.filter((w,j)=>!l.lw[j]).join(' '),sCy=cyr(rest),sLa=lat(rest),pref=sCy>sLa*1.5?'c':sLa>sCy*1.5?'l':'';
+    W2.forEach((w,j)=>{if(l.lw[j]&&/\p{L}|\d/u.test(w))jobs.push({l,j,w,b:l.wb[j],pref})})}
+  if(!jobs.length)return lines;jobs.length=Math.min(jobs.length,90);
+  const rec=async(wk,url,wl)=>{try{await wk.setParameters({tessedit_char_whitelist:wl,tessedit_pageseg_mode:'7'});const d=(await tmo(wk.recognize(url),20000)).data;
+      const wd=d.words&&d.words.length?d.words:(d.lines||[]).flatMap(q=>q.words||[]);const t=wd.map(q=>q.text).join('').trim()||(d.text||'').trim();
+      const c=wd.length?wd.reduce((s2,q)=>s2+(q.confidence||0),0)/wd.length:(d.confidence||0);return{t,c}}catch(e){return{t:'',c:0}}};
+  const one=async(wk,J)=>{const b=J.b,h=(b.y1-b.y0)*sc,m=Math.max(4,h*.25),x0=Math.max(0,b.x0*sc-m),y0=Math.max(0,b.y0*sc-m),x1=Math.min(im.width,b.x1*sc+m),y1=Math.min(im.height,b.y1*sc+m);
+    if(x1-x0<3||y1-y0<3)return;const f=Math.max(1,Math.min(4,70/Math.max(1,h))),pd=16,c=cv(Math.round((x1-x0)*f)+2*pd,Math.round((y1-y0)*f)+2*pd),x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,x1-x0,y1-y0,pd,pd,c.width-2*pd,c.height-2*pd);const url=c.toDataURL('image/png');
+    const R=[{...(await rec(wk,url,WL_CY)),s:'c'},{...(await rec(wk,url,WL_LA)),s:'l'}].filter(r=>r.t&&!/\s/.test(r.t));
+    let best=null,bs=-1;for(const r of R){const v=r.c+(J.pref&&r.s===J.pref?8:0);if(v>bs){bs=v;best=r}}
+    if(best&&best.c>=60&&best.c>=(b.c||0)+5){const W2=J.l.t.split(' ');const lead=(J.w.match(/^[^\p{L}\p{N}]*/u)||[''])[0],tail=(J.w.match(/[^\p{L}\p{N}]*$/u)||[''])[0];
+      let nt=best.t;if(lead&&!nt.startsWith(lead))nt=lead+nt.replace(/^[^\p{L}\p{N}]+/u,'');if(tail&&!nt.endsWith(tail))nt=nt.replace(/[^\p{L}\p{N}]+$/u,'')+tail;
+      W2[J.j]=nt;J.l.t=W2.join(' ');J.l.lw[J.j]=wDoubt(nt,best.c);J.l.wb[J.j]={...b,c:best.c};if(!J.l.lw.some(Boolean))J.l.lw=null}};
+  try{let k=0;await Promise.all(ws.map(async wk=>{while(k<jobs.length){const J=jobs[k++];await one(wk,J)}}))}
+  finally{for(const wk of ws){try{await wk.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'3'})}catch(e){}}}
+  return lines}
 function ocrLinesFrom(d,sc,rules){
   let L=d.lines;if(!L&&d.blocks){L=[];for(const b of d.blocks)for(const q of b.paragraphs||[])for(const l of q.lines||[])L.push(l)}
   /* вертикальные линии таблицы (в координатах страницы): строка не переходит через линию, «|» на линии — это линия, а не текст */
@@ -1165,7 +1208,7 @@ function ocrLinesFrom(d,sc,rules){
   const ruleIn=(a,b,y0,y1)=>vr.some(r=>r.x>a&&r.x<b&&r.y0<y1&&r.y1>y0);
   const mk=ws=>{const x0=Math.min(...ws.map(w=>w.x0)),y0=Math.min(...ws.map(w=>w.y0)),x1=Math.max(...ws.map(w=>w.x1)),y1=Math.max(...ws.map(w=>w.y1));
     const lw=ws.map(w=>wDoubt(w.text.trim(),w.confidence));
-    return{t:ws.map(w=>w.text.trim()).join(' '),x:x0,y:y0,w:x1-x0,h:y1-y0,c:ws.reduce((s,w)=>s+(w.confidence==null?100:w.confidence),0)/ws.length,lw:lw.some(Boolean)?lw:null}};
+    return{t:ws.map(w=>w.text.trim()).join(' '),x:x0,y:y0,w:x1-x0,h:y1-y0,c:ws.reduce((s,w)=>s+(w.confidence==null?100:w.confidence),0)/ws.length,lw:lw.some(Boolean)?lw:null,wb:ws.map(w=>({x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,c:w.confidence==null?100:w.confidence}))}};
   const out=[];
   for(const l of L||[]){if(!l.bbox||!l.text||!l.text.trim())continue;
     let ws=(l.words||[]).filter(w=>w.text&&w.text.trim()&&w.bbox).map(P);
@@ -1315,6 +1358,12 @@ function tidyText(L,rules){if(!L.length)return L;
     if(!bad)continue;const top=G[0]._t,bt=G[0]._u,last=G[G.length-1],over=last.base+last.fs*.26-(bt-2);
     if(over>0){const room=G[0].base-G[0].fs*.86-(top+2),sh=Math.min(over,Math.max(0,room));for(const l of G)l.base-=sh;
       const o2=last.base+last.fs*.26-(bt-2);if(o2>0&&G.length>1){const b0=G[0].base,st=(last.base-o2-b0)/(G.length-1);G.forEach((l,i)=>l.base=b0+st*i)}}}
+  /* узкая первая колонка с квадратиками-флажками: вместо «OJ», «00», «ГО)» — знак ☐ */
+  for(const l of L){if(l._a==null||l._b==null)continue;const t=l.t.trim();if(t.length&&t.replace(/\s/g,'').length<=3&&l._b-l._a<(l.fs||l.h)*3.5&&!/^\d+[.)]?$/.test(t)){l.t='☐';l.lw=null}}
+  /* колонка цен «95,85»: число, где распознаватель потерял запятую («9585»), получает её как у соседей */
+  {const cols={};for(const l of L)if(l._a!=null)(cols[Math.round(l._a)]=cols[Math.round(l._a)]||[]).push(l);
+   for(const k in cols){const G=cols[k],m=G.filter(l=>/^\d{1,5},\d{2}$/.test(l.t.trim())).length;if(m<3||m<G.length*.5)continue;
+     for(const l of G){const t=l.t.trim();if(/^\d{3,7}$/.test(t)){l.t=t.slice(0,-2)+','+t.slice(-2);l.lw=null}else if(/^\d{1,5}\.\d{2}$/.test(t))l.t=t.replace('.',',')}}}
   for(const l of L){delete l._a;delete l._b;delete l._t;delete l._u}
   return L}
 function ocrLayout(lines){
@@ -1789,7 +1838,10 @@ async function ocrPage(p){
   /* выпрямляем лист: наклон по строкам текста и линиям, всё дальше — в выпрямленных координатах */
   const imV=await loadImg(p.view),ang=skewAngle(imV),srcU=ang?rotUrl(imV,ang):p.view,im0=ang?await loadImg(srcU):imV,W=im0.width,H=im0.height,rules0=pageRules(im0),rules=tidyRules(rules0,W,H);
   try{const pu=await prep(srcU,rules0),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc,rules);
-    try{lines=await smallPass(pu,sc,lines,srcU,rules0)}catch(e){}}catch(e){ows=null;owsP=null;p.ocrErr=String(e&&e.message||e||'нет ответа')}
+    try{lines=await smallPass(pu,sc,lines,srcU,rules0)}catch(e){}
+    /* повторные проходы — по самому снимку (серому, без порога): тонкие мелкие буквы после порога слипаются, а на снимке читаются */
+    try{await linePass(window.__lpPu?pu:srcU,window.__lpPu?sc:1,lines)}catch(e){}
+    try{await wordPass(window.__lpPu?pu:srcU,window.__lpPu?sc:1,lines)}catch(e){}}catch(e){ows=null;owsP=null;p.ocrErr=String(e&&e.message||e||'нет ответа')}
   if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
   if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines);lines.forEach(l=>{l.t=fixMix(l.t)})}
   p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;

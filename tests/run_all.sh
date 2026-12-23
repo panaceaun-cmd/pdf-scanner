@@ -41,4 +41,5 @@ run shop_layout    node tests/shop_layout.js
 run tap_focus      node tests/tap_focus.js
 run licenses       node tests/licenses.js
 run i18n           node tests/i18n.js
+run lang_live      node tests/lang_live.js
 echo "ИТОГО: PASS $tot_p, FAIL $tot_f"; [ "$tot_f" -eq 0 ]

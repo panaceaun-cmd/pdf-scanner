@@ -323,17 +323,29 @@ let UIL='ru',I18=null,I18re=null;
   UIL=UI_LANGS.includes(v)?v:'en';document.documentElement.lang=UIL}
 const tr=s=>{if(!I18||s==null)return s;const t=String(s),k=t.trim();if(I18[k])return t.replace(k,I18[k]);if(!/[\u0400-\u04FF]/.test(t))return t;return t.replace(I18re,m=>I18[m]||m)};
 const I18_SKIP='#olay,.ol,textarea,input,[contenteditable="true"],[data-noi18n],script,style,pre,#oebar';
-const i18Set=new WeakMap();
-function i18Node(n){if(n.nodeType===3){const v=n.nodeValue;if(!v||!/[\u0400-\u04FF]/.test(v)||i18Set.get(n)===v)return;const p=n.parentElement;if(p&&p.closest(I18_SKIP))return;const t=tr(v);if(t!==v){i18Set.set(n,t);n.nodeValue=t}return}
+const i18Set=new WeakMap(),i18Orig=new WeakMap(),i18AOrig=new WeakMap();
+/* русский исходный текст каждой надписи запоминается — язык меню можно менять сразу, без перезапуска, в любую сторону */
+function i18Node(n){if(n.nodeType===3){const v=n.nodeValue;if(!v)return;const o=i18Orig.get(n);
+    if(o!=null&&i18Set.get(n)===v){const t=tr(o);if(t!==v){i18Set.set(n,t);n.nodeValue=t}return}
+    if(!/[\u0400-\u04FF]/.test(v)||i18Set.get(n)===v)return;const p=n.parentElement;if(p&&p.closest(I18_SKIP))return;const t=tr(v);i18Orig.set(n,v);i18Set.set(n,t);if(t!==v)n.nodeValue=t;return}
   if(n.nodeType!==1||n.closest(I18_SKIP))return;
-  for(const a of['placeholder','title','aria-label']){const v=n.getAttribute&&n.getAttribute(a);if(v&&/[\u0400-\u04FF]/.test(v)){const t=tr(v);if(t!==v)n.setAttribute(a,t)}}
+  for(const a of['placeholder','title','aria-label']){const v=n.getAttribute&&n.getAttribute(a);if(!v)continue;let ao=i18AOrig.get(n);if(!ao)i18AOrig.set(n,ao={});
+    if(ao[a]&&ao[a].t===v){const t=tr(ao[a].o);ao[a].t=t;if(t!==v)n.setAttribute(a,t);continue}
+    if(/[\u0400-\u04FF]/.test(v)){const t=tr(v);ao[a]={o:v,t};if(t!==v)n.setAttribute(a,t)}}
   const w=document.createTreeWalker(n,5,null);let x;while(x=w.nextNode())if(x!==n)i18Node(x)}
-function i18Start(dict){I18=dict;const ks=Object.keys(dict).filter(k=>!k.startsWith('_')&&k.length>=2).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
-  I18re=new RegExp('(?<![\\p{L}])(?:'+ks.join('|')+')(?![\\p{L}])','gu');
-  i18Node(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')i18Node(m.target);else{for(const n of m.addedNodes)i18Node(n);if(m.type==='attributes')i18Node(m.target)}}})
-    .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
+let i18Obs=null;
+function i18Start(dict){I18=dict;if(dict){const ks=Object.keys(dict).filter(k=>!k.startsWith('_')&&k.length>=2).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  I18re=new RegExp('(?<![\\p{L}])(?:'+ks.join('|')+')(?![\\p{L}])','gu')}else I18re=null;
+  i18Node(document.body);if(i18Obs)return;i18Obs=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')i18Node(m.target);else{for(const n of m.addedNodes)i18Node(n);if(m.type==='attributes')i18Node(m.target)}}})
+  i18Obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
   for(const f of['alert','confirm','prompt']){const o=window[f].bind(window);window[f]=(m,...r)=>o(tr(m),...r)}}
-if(UIL!=='ru')fetch('lib/i18n/'+UIL+'.json').then(r=>r.ok?r.json():null).then(d=>{if(d)i18Start(d)}).catch(()=>{});
+/* смена языка меню сразу: словарь из приложения, все надписи пересчитываются из русского исходника */
+async function setUiLang(v){try{localStorage.setItem('pdfs.ui',v)}catch(e){}let c=v;if(c==='auto'){const n=(navigator.languages&&navigator.languages[0]||navigator.language||'en').toLowerCase().split('-')[0],m={no:'nb',nn:'nb'};c=UI_LANGS.includes(m[n]||n)?(m[n]||n):'en'}
+  if(!UI_LANGS.includes(c))c='en';let d=null;if(c!=='ru')d=await i18Load(c);
+  UIL=c;document.documentElement.lang=c;i18Start(d);return c}
+/* словарь меню: fetch, а если встроенный загрузчик Android его не отдал — XMLHttpRequest */
+function i18Load(c){return fetch('lib/i18n/'+c+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>new Promise((ok,no)=>{try{const x=new XMLHttpRequest();x.open('GET','lib/i18n/'+c+'.json');x.onload=()=>{try{ok(JSON.parse(x.responseText))}catch(e2){no(e2)}};x.onerror=()=>no(e);x.send()}catch(e3){no(e)}}))}
+if(UIL!=='ru')i18Load(UIL).then(d=>{if(d)i18Start(d)}).catch(e=>{try{errLog('i18n '+UIL+': '+(e&&e.message||e))}catch(e2){}setTimeout(()=>{try{toast('Не удалось загрузить язык меню ('+UIL+'): '+(e&&e.message||e))}catch(e2){}},1500)});
 const langName=(c,inL)=>{try{const n=new Intl.DisplayNames([inL||UIL],{type:'language'}).of(c);if(n&&n!==c)return n[0].toLocaleUpperCase(inL||UIL)+n.slice(1)}catch(e){}return null};
 let docs=[],ed=null,pi=0,stream=null,sig=null,folders=[],curFolder='*',ratioMode='a4';
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.opacity=0,2800)};
@@ -1667,7 +1679,7 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
 /* ===== перевод распознанного текста: на телефоне, без интернета (движок и модели Mozilla) ===== */
 safe('uil',()=>{const u=$('uil'),cur=(()=>{try{return localStorage.getItem('pdfs.ui')||'auto'}catch(e){return'auto'}})();
   u.innerHTML='<option value="auto">🔍 Auto ('+(langName(UIL,UIL)||UIL)+')</option>'+UI_LANGS.map(c=>[c,langName(c,c)||TRL[c]||c]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>'<option value="'+c+'">'+n+(c==='en'||c==='es'||c==='ru'?'':' ·')+'</option>').join('');
-  u.value=cur;u.onchange=()=>{try{localStorage.setItem('pdfs.ui',u.value)}catch(e){}location.reload()}});
+  u.value=cur;u.onchange=async()=>{try{const c=await setUiLang(u.value);toast('🌐 '+(langName(c,c)||c))}catch(e){toast('Не удалось загрузить язык меню: '+(e&&e.message||e))}}});
 /* PDF по умолчанию: Android не даёт приложению назначить себя самому — показываем состояние и помогаем выбрать «Всегда» */
 safe('pdfdef',()=>{const A=window.PanaceaApp;if(A&&A.pdfDefault){$('pdfdef').hidden=false;
   const upd=()=>{const st=A.pdfDefault()||'';$('pdfds').textContent=st==='ours'?'✅ PDF-файлы открываются в этой программе по умолчанию.':st.startsWith('other:')?'Сейчас PDF открывает «'+st.split(':')[1]+'». Нажмите кнопку: откроются настройки этой программы — «Открывать по умолчанию» → «Сбросить». Затем нажмите кнопку ещё раз.':'Нажмите кнопку и в окне Android выберите Super PDF Scanner → «Всегда».'};

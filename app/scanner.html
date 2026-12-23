@@ -1545,10 +1545,33 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.
   for(const r of o.rules||[]){const pd=r.t/2+1.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));for(let y=y0;y<y1;y++)keep.fill(1,y*W+x0,y*W+x1)}
   const dens=[];
   for(const l of o.lines){const x0=Math.max(0,Math.floor(l.x)),y0=Math.max(0,Math.floor(l.y)),x1=Math.min(W,Math.ceil(l.x+l.w)),y1=Math.min(H,Math.ceil(l.y+l.h));let k=0,n=0,R=0,G=0,B=0;
-    let runs=0;for(let y=y0;y<y1;y++){let prev=0;for(let X=x0;X<x1;X++){const i=(y*W+X)*4,L=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;k++;const dk=L<150;if(dk){n++;R+=d[i];G+=d[i+1];B+=d[i+2];if(!prev)runs++}prev=dk}}
-    /* жирность — средняя толщина штриха (длина тёмного отрезка в ряду) относительно высоты строки */
+    /* порог для этой строки — посередине между её бумагой и краской: снимок темнее внизу или светлее сбоку, а толщина штриха считается одинаково */
+    let lthr=150;{const hs=new Uint32Array(256);let cnt=0;for(let y=y0;y<y1;y+=2)for(let X=x0;X<x1;X+=2){if(keep[y*W+X])continue;const i=(y*W+X)*4;hs[(d[i]*77+d[i+1]*150+d[i+2]*29)>>8]++;cnt++}
+      if(cnt>50){let a2=0,p5=0,p95=255;for(let v=0;v<256;v++){a2+=hs[v];if(a2>=cnt*.04){p5=v;break}}a2=0;for(let v=255;v>=0;v--){a2+=hs[v];if(a2>=cnt*.2){p95=v;break}}if(window.__lthr&&p95-p5>40)lthr=(p5+p95)/2}}
+    let runs=0;const RL=[];for(let y=y0;y<y1;y++){let prev=0,st=0;for(let X=x0;X<=x1;X++){const ok2=X<x1&&!keep[y*W+X];const i=(y*W+X)*4,L=ok2?(d[i]*77+d[i+1]*150+d[i+2]*29)>>8:255;if(X<x1)k++;const dk=L<lthr;if(dk){n++;R+=d[i];G+=d[i+1];B+=d[i+2];if(!prev){runs++;st=X}}else if(prev)RL.push(X-st);prev=dk}}
+    /* жирность — типичная (медианная) толщина штриха относительно размера шрифта: не зависит от длины строки, хвостов букв и линий таблицы */
     l.dn=runs&&l.h>0?n/runs/l.h:0;if(n){R/=n;G/=n;B/=n;const mx=Math.max(R,G,B),mn=Math.min(R,G,B);l.col=mx-mn>45?hex2(R,G,B):'#111111'}else l.col='#111111';if(l.dn>0)dens.push(l.dn)}
-  dens.sort((a,b)=>a-b);const md=dens[dens.length>>1]||0;o.lines.forEach(l=>{l.b=md>0&&l.dn>md*1.3});
+  dens.sort((a,b)=>a-b);const md=dens[dens.length>>1]||0;
+  /* жирный/обычный: два облака толщины штриха (как порог Оцу по логарифму толщины); если явных двух облаков нет — прежнее правило «толще медианы на 30%» */
+  let thr=md*1.3;{const v=dens.filter(x=>x>0).map(Math.log);if(v.length>=6){let best=-1,bt=0;const S=v.slice().sort((a,b)=>a-b);
+    for(let i=1;i<S.length;i++){const A=S.slice(0,i),B=S.slice(i),ma=A.reduce((s2,x)=>s2+x,0)/A.length,mb=B.reduce((s2,x)=>s2+x,0)/B.length,bv=A.length*B.length*(mb-ma)**2;if(bv>best){best=bv;bt=(S[i-1]+S[i])/2}}
+    const lo=v.filter(x=>x<=bt),hi=v.filter(x=>x>bt),ml=lo.reduce((s2,x)=>s2+x,0)/Math.max(1,lo.length),mh=hi.reduce((s2,x)=>s2+x,0)/Math.max(1,hi.length);
+    const sd=A=>{const m=A.reduce((s2,x)=>s2+x,0)/Math.max(1,A.length);return Math.sqrt(A.reduce((s2,x)=>s2+(x-m)**2,0)/Math.max(1,A.length))},ps=Math.sqrt((sd(lo)**2*lo.length+sd(hi)**2*hi.length)/v.length);
+    /* два облака — только если они ясно разделены (разрыв больше 2,5 разброса внутри облаков) */
+    if(window.__otsu&&lo.length&&hi.length&&mh-ml>Math.log(1.22)&&mh-ml>2.5*ps)thr=Math.exp(bt)}}
+  o.lines.forEach(l=>{l.b=md>0&&l.dn>thr});
+  /* одна строка таблицы (или одна рамка с текстом, как «IMPORTANTE…»): если почти все надписи жирные — жирные все (так в оригинале шапка целиком жирная) */
+  try{const B=ocrBox(o),G={};for(const l of o.lines){if(!l.t||!l.t.trim()||!l.fs)continue;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)continue;const k=Math.round(C.t)+'|'+Math.round(C.u);(G[k]=G[k]||[]).push({l,a:Math.round(C.a)})}
+    /* строка заголовка таблицы — первая строка, где есть хотя бы 3 ячейки */
+    const multi=Object.keys(G).filter(k=>new Set(G[k].map(x=>x.a)).size>=3).map(k=>+k.split('|')[0]),hdrT=multi.length?Math.min(...multi):null;
+    for(const k in G){const g=G[k];if(g.length<2)continue;const per={};for(const x of g)per[x.a]=(per[x.a]||0)+1;const cells=Object.keys(per).length,maxIn=Math.max(...Object.values(per));
+      if(cells>1&&(maxIn>2||+k.split('|')[0]!==hdrT))continue;const nb=g.filter(x=>x.l.b).length,isH=cells>1;/* заголовок колонок обычно целиком жирный — хватает 40% жирных надписей */if(nb>=g.length*(isH?.4:.6))for(const x of g)x.l.b=true}
+    /* колонка таблицы: первые строки ячеек (название товара, количество) оформлены одинаково — если почти все жирные, жирные все; остальные строки — если почти все обычные, обычные все */
+    const col={};for(const k in G){if(new Set(G[k].map(x=>x.a)).size<3||+k.split('|')[0]===hdrT)continue;const per={};for(const x of G[k])(per[x.a]=per[x.a]||[]).push(x.l);for(const a2 in per){const ls=per[a2].sort((p2,q)=>p2.base-q.base);(col[a2]=col[a2]||[]).push(ls)}}
+    for(const a2 in col){const cs=col[a2];if(cs.length<3)continue;const first=cs.map(c=>c[0]),rest=cs.flatMap(c=>c.slice(1));
+      if(first.filter(l=>l.b).length>=first.length*.7)first.forEach(l=>l.b=true);
+      /* в ячейке: строка заметно тоньше жирной первой (перевод мелким обычным шрифтом) — обычная */
+      for(const c of cs){const f0=c[0];if(!f0.b||!f0.dn)continue;for(const l of c.slice(1))if(l.b&&l.dn&&l.dn<f0.dn*.93)l.b=false}if(rest.length>=3&&rest.filter(l=>l.b).length<=rest.length*.2)rest.forEach(l=>l.b=false)}}catch(e){window.__bErr=String(e&&e.stack||e)}
   /* стираем распознанный текст цветом бумаги вокруг строки, не трогая линии таблиц */
   for(const l of o.lines){const pd=Math.max(3,l.h*.3),x0=Math.max(0,Math.floor(l.x-pd)),y0=Math.max(0,Math.floor(l.y-pd)),x1=Math.min(W,Math.ceil(l.x+l.w+pd)),y1=Math.min(H,Math.ceil(l.y+l.h+pd));
     const ring=[];const add=(X,y)=>{if(X<0||y<0||X>=W||y>=H||keep[y*W+X])return;const i=(y*W+X)*4;ring.push([d[i],d[i+1],d[i+2],d[i]+d[i+1]+d[i+2]])};

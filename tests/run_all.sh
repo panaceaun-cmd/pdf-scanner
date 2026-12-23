@@ -26,6 +26,7 @@ run small_text     node tests/small_text.js
 run table_rules    node tests/table_rules.js
 run fold_table     node tests/fold_table.js
 run undo_redo      node tests/undo_redo.js
+run ocr_zoom       node tests/ocr_zoom.js
 run ocr_layout     node tests/ocr_layout.js
 run aspect         node tests/aspect.js
 run pdf_bake       node tests/pdf_bake.js

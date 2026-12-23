@@ -16,4 +16,12 @@ const srv=http.createServer((q,r)=>{const f=path.join(APP,decodeURIComponent(q.u
  ok('итог 350,17 распознан',has(/350,17/));
  const names=['Placa de yeso','Panel de lana','Montante','Canal','Banda','Taco','Masilla','Pasta','Cinta'];
  const miss=names.filter(n=>!r.some(l=>l.t.includes(n)));ok('все товары таблицы распознаны',!miss.length&&r.filter(l=>/Tornillos/.test(l.t)).length===2,miss.join(', '));
+ // тот же лист в большем разрешении (как снимок камеры телефона): линии таблицы все прямые и сплошные, шрифт в таблице один
+ const r2=await page.evaluate(async s=>{const im=await loadImg(s),k=2480/im.width,c=cv(2480,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.92);
+   const p=mkPage(u);p.view=u;p.src=u;await ocrPage(p);const o=p.ocr,B=ocrBox(o);const tl=o.lines.filter(l=>{const C=ocrCell(o,l,B);return C.ra&&C.t>-1e8&&C.u<1e8&&C.b-C.a<o.W*.7});
+   return{V:o.rules.filter(r=>r.x0===r.x1).map(r=>[r.x0,r.y0,r.y1]),fs:tl.map(l=>l.fs),tot:o.lines.some(l=>/TOTAL\s*\/\s*ИТОГО/.test(l.t))}},src);
+ const bot=Math.max(...r2.V.map(v=>v[2]));
+ ok('большой снимок: 6 вертикалей таблицы, все от шапки до нижней линии',r2.V.length===6&&r2.V.every(v=>Math.abs(v[2]-bot)<3)&&(V=>{const xs=V.map(v=>v[0]),i=V.filter(v=>v[0]>Math.min(...xs)+5&&v[0]<Math.max(...xs)-5);return i.length===4&&i.every(v=>Math.abs(v[1]-i[0][1])<3)})(r2.V),JSON.stringify(r2.V.map(v=>v.map(Math.round))));
+ ok('большой снимок: в таблице один размер шрифта',r2.fs.length>40&&Math.max(...r2.fs)/Math.min(...r2.fs)<1.05,r2.fs.length+' строк, '+Math.round(Math.min(...r2.fs))+'–'+Math.round(Math.max(...r2.fs)));
+ ok('большой снимок: «TOTAL / ИТОГО» распознана',r2.tot);
  await done();srv.close()})();

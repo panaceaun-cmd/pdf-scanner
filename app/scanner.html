@@ -90,6 +90,7 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .tb.tb2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
 .tb.tb2 button{min-width:0;padding:6px 2px;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .tb.tb2 button .e{font-size:20px}
+#ed>header,#pdf>header{flex-wrap:wrap;row-gap:6px}#dname,#pdname{order:9;flex:1 1 100%;font-size:16px}#esave,#pdu{margin-left:auto}
 .ib.ur{width:34px;font-size:22px;font-weight:700;flex:0 0 auto}.ib.ur:disabled{opacity:.3;cursor:default}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 :root{--ac2:#19bcaa;--glow:rgba(0,0,0,.18);--hd:var(--card);--bgi:none}
@@ -1219,14 +1220,15 @@ function fixMix(t){if(!t)return t;const ws=t.split(' '),cy=w=>(w.match(/[\u0400-
   const C=ws.reduce((s2,w)=>s2+cy(w),0),Lt=ws.reduce((s2,w)=>s2+la(w),0);
   const conv=(w,M)=>{const core=w.replace(/[^\p{L}]/gu,'');return core.length>=2&&[...core].every(ch=>M[ch])?[...w].map(ch=>M[ch]||ch).join(''):w};
   let out=ws;if(Lt>C*2)out=ws.map(w=>cy(w)&&!la(w)?conv(w,CY2LA):w);else if(C>Lt*2)out=ws.map(w=>la(w)&&!cy(w)&&!/\d/.test(w)&&/[a-z]/.test(w)?conv(w,LA2CY):w);
-  t=out.join(' ');if(/^['"«‘’“]\p{L}/u.test(t)&&!/['"»’”]/.test(t.slice(1)))t=t.slice(1);return t}
+  t=out.join(' ').replace(/^[|¦]+\s*/,'').replace(/\s*[|¦]+$/,'');if(/^['"«‘’“]\p{L}/u.test(t)&&!/['"»’”]/.test(t.slice(1)))t=t.slice(1);return t}
 function ocrDedupe(L){const n=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),out=[];
   for(const l of L.slice().sort((a,b)=>b.t.length*(b.c||80)-a.t.length*(a.c||80))){
     const hit=out.find(o=>{const ix=Math.min(o.x+o.w,l.x+l.w)-Math.max(o.x,l.x),iy=Math.min(o.y+o.h,l.y+l.h)-Math.max(o.y,l.y);return ix>0&&iy>0&&ix*iy>.45*Math.min(o.w*o.h,l.w*l.h)});
     /* повтор — только если это тот же текст (или мусор); другая уверенно распознанная надпись остаётся:
        у соседней строки бывает слишком высокая рамка, и тогда терялась, например, нижняя строка таблицы «TOTAL / ИТОГО» */
     if(hit){const a=n(l.t),b=n(hit.t);let m=0;const B2=b.split('');for(const ch of a){const i=B2.indexOf(ch);if(i>=0){m++;B2.splice(i,1)}}const sim=a&&b?2*m/(a.length+b.length):0;
-      if(!a||b.includes(a)||a.length<=2||((l.c||80)<(hit.c||80)-5&&(sim>=.5||(l.c||80)<60)))continue}
+      const sameRow=Math.abs((l.y+l.h/2)-(hit.y+hit.h/2))<.35*Math.min(l.h,hit.h);
+      if(!a||b.includes(a)||a.length<=2||((l.c||80)<(hit.c||80)-5&&(sameRow||sim>=.5||(l.c||80)<60)))continue}
     out.push(l)}
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
 /* наклон листа (градусы): угол, при котором строки текста и линии дают самые «резкие» ряды */
@@ -1258,7 +1260,7 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
   const join=(A,k,a0,a1,gap,dk,br)=>{A.sort((p,q)=>(q[a1]-q[a0])-(p[a1]-p[a0]));const out=[];for(const r of A){const m=out.find(o=>Math.abs(o[k]-r[k])<=dk&&(r[a0]<=o[a1]+gap&&r[a1]>=o[a0]-gap||br&&br(o,r))&&(Math.abs(o[k]-r[k])<.5||r[a0]>=o[a1]-tol||r[a1]<=o[a0]+tol));
       if(m){const L1=m[a1]-m[a0],L2=r[a1]-r[a0];m[k]=(m[k]*L1+r[k]*L2)/Math.max(1,L1+L2);m[a0]=Math.min(m[a0],r[a0]);m[a1]=Math.max(m[a1],r[a1]);m.t=Math.max(m.t,r.t)}else out.push({...r})}return out};
   /* разрыв вертикали внутри таблицы (между её строками есть горизонтальная линия) — это одна линия, её закрыл изгиб или текст */
-  const brV=(o,r)=>{const g0=Math.min(o.y1,r.y1),g1=Math.max(o.y0,r.y0);return g1-g0<H*.3&&H2.some(h=>h.y>g0+tol&&h.y<g1-tol&&h.x0<o.x-tol&&h.x1>o.x+tol)};
+  const brV=(o,r)=>{const g0=Math.min(o.y1,r.y1),g1=Math.max(o.y0,r.y0);return g1-g0<H*.3&&H2.some(h=>h.y>g0+tol&&h.y<g1-tol&&h.x0<=o.x+tol&&h.x1>=o.x-tol)};
   for(let k=0;k<3;k++){V2=join(V2,'x','y0','y1',H*.08,W*.012,brV);H2=join(H2,'y','x0','x1',W*.25,H*.012);snap(V2,'x');snap(H2,'y')}V2=join(V2,'x','y0','y1',H*.08,.5);H2=join(H2,'y','x0','x1',W*.25,.5);
   /* края таблицы: крайние вертикали доходят до верхней и нижней линий таблицы, которых касаются */
   {const xs=V2.map(v=>v.x);for(const v of V2){const edge=v.x<=Math.min(...xs.filter(x=>Math.abs(x-v.x)<W*.3).concat(v.x))+1||v.x>=Math.max(...xs.filter(x=>Math.abs(x-v.x)<W*.3).concat(v.x))-1;
@@ -1266,9 +1268,21 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
   for(const h of H2){for(const e of['x0','x1']){let bst=null,bd=tol*2.5;for(const v of V2){const dd=Math.abs(v.x-h[e]);if(dd<bd&&h.y>=v.y0-tol*2.5&&h.y<=v.y1+tol*2.5){bd=dd;bst=v}}if(bst)h[e]=bst.x}}
   for(const v of V2){for(const e of['y0','y1']){let bst=null,bd=tol*2.5;for(const h of H2){const dd=Math.abs(h.y-v[e]);if(dd<bd&&v.x>=h.x0-tol*2.5&&v.x<=h.x1+tol*2.5){bd=dd;bst=h}}if(bst)v[e]=bst.y}}
   /* внутренняя вертикаль, не дошедшая до общей верхней или нижней линии таблицы (кусок у сгиба не найден), продлевается до неё */
-  for(const v of V2)for(const[e,sg]of[['y0',-1],['y1',1]]){const ends=V2.filter(u=>u!==v&&u.y0<v.y1&&u.y1>v.y0).map(u=>u[e]);
-    const h=H2.filter(h=>h.x0<v.x-tol&&h.x1>v.x+tol&&(h.y-v[e])*sg>tol&&(h.y-v[e])*sg<H*.07&&ends.filter(y=>Math.abs(y-h.y)<=tol).length>=2).sort((p,q)=>(p.y-q.y)*sg)[0];if(h)v[e]=h.y}
-  V2=join(V2,'x','y0','y1',tol,.5,brV);H2=join(H2,'y','x0','x1',tol,.5);
+  const extV=()=>{for(const v of V2)for(const[e,sg]of[['y0',-1],['y1',1]]){const og=V2.filter(u=>u!==v&&u.y0<v.y1&&u.y1>v.y0),xs=og.map(u=>u.x).concat(v.x),mn=Math.min(...xs),mx=Math.max(...xs),ends=og.filter(u=>u.x>mn+tol&&u.x<mx-tol).map(u=>u[e]);
+    const h=H2.filter(h=>h.x0<v.x-tol&&h.x1>v.x+tol&&(h.y-v[e])*sg>tol&&(h.y-v[e])*sg<H*.5&&ends.filter(y=>Math.abs(y-h.y)<=tol).length>=Math.min(2,Math.max(1,ends.length))&&((h.y-v[e])*sg<H*.12||(G=>G.length>0&&G.every(g=>g.x0<v.x-tol&&g.x1>v.x+tol))(H2.filter(g=>(g.y-v[e])*sg>tol&&(h.y-g.y)*sg>tol&&g.x1-g.x0>(h.x1-h.x0)*.6)))).sort((p,q)=>(p.y-q.y)*sg)[0];if(h)v[e]=h.y}};extV();
+  /* горизонталь, прошедшая бо́льшую часть таблицы, доводится до её краёв (кусок у края не нашёлся) */
+  const extH=()=>{for(const h of H2){const vs=V2.filter(v=>h.y>=v.y0-tol&&h.y<=v.y1+tol);if(vs.length<3)continue;const L0=Math.min(...vs.map(v=>v.x)),R0=Math.max(...vs.map(v=>v.x));
+    /* конец линии строки повис внутри таблицы (не у колонки), а почти все строки таблицы во всю ширину — значит, кусок на снимке не нашёлся */
+    {const at=x=>vs.some(v=>Math.abs(v.x-x)<=tol*2.5),T2=H2.filter(g=>g.y>=Math.max(...vs.map(v=>v.y0))-tol&&g.y<=Math.min(...vs.map(v=>v.y1))+tol),full=T2.filter(g=>g.x1-g.x0>=(R0-L0)*.9).length;
+     if(T2.length>=4&&full>=T2.length*.6){if(!at(h.x0)&&h.x0>L0)h.x0=L0;if(!at(h.x1)&&h.x1<R0)h.x1=R0}}
+    if(h.x0>L0-tol*2&&h.x1<R0+tol*2&&h.x1-h.x0>=(R0-L0)*.6){h.x0=Math.min(h.x0,L0);h.x1=Math.max(h.x1,R0)}}};extH();
+  /* край таблицы на снимке почти не виден, но много линий строк кончаются на одной вертикали — рисуем край по ним */
+  const synth=()=>{const tv0=(V2.map(v=>v.t).sort((a,b)=>a-b)[V2.length>>1])||2;for(const sd of['x0','x1']){const E=H2.filter(h=>h.x1-h.x0>W*.3).sort((a,b)=>a[sd]-b[sd]);let g=[];
+     const fl=()=>{if(g.length>=4){const xs=g.map(h=>h[sd]).sort((a,b)=>a-b),x=xs[xs.length>>1],y0=Math.min(...g.map(h=>h.y)),y1=Math.max(...g.map(h=>h.y));
+       let v=V2.find(v=>Math.abs(v.x-x)<=tol*3&&v.y0<y1&&v.y1>y0);if(v){v.y0=Math.min(v.y0,y0);v.y1=Math.max(v.y1,y1)}else V2.push(v={x,y0,y1,t:tv0});
+       for(const h of g)h[sd]=v.x;for(const u of V2.filter(u=>u!==v&&Math.abs(u.x-v.x)<=tol*3&&u.y0>=v.y0-tol&&u.y1<=v.y1+tol))u.dead=1;V2=V2.filter(u=>!u.dead)}g=[]};
+     for(const h of E){if(g.length&&h[sd]-g[0][sd]>tol*3)fl();g.push(h)}fl()}};
+  for(let k=0;k<2;k++){synth();extV();V2=join(V2,'x','y0','y1',tol,.5,brV);extH();H2=join(H2,'y','x0','x1',tol,.5)}
   const tm=a=>{const t=a.map(r=>r.t).sort((p,q)=>p-q);return t[t.length>>1]||1},th=tm(H2),tv=tm(V2);
   return H2.map(h=>({x0:h.x0,y0:h.y,x1:h.x1,y1:h.y,t:Math.abs(h.t-th)<th*.6?th:h.t})).concat(V2.map(v=>({x0:v.x,y0:v.y0,x1:v.x,y1:v.y1,t:Math.abs(v.t-tv)<tv*.6?tv:v.t})))}
 /* текст в таблице: одинаковые отступы от линий ячейки, строки одного ряда — на одной линии */
@@ -1356,15 +1370,23 @@ function ocrCell(o,l,B){B=B||ocrBox(o);const ym=l.base-l.fs*.35,cov=B.V.filter(v
 function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canvas').getContext('2d'),B=ocrBox(o);
   const iw=l=>{c.font=(l.b?'700 ':'')+'100px '+OFNT;const m=c.measureText(l.t);return Math.max(.1,(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100)};
   const L=o.lines.filter(l=>l.t&&l.t.trim()&&l.fs>0);
+  /* один размер шрифта во всей таблице: близкие размеры (0,6–1,6 от среднего) сводятся к общему, ширина букв — почти как напечатано */
+  const TL=L.filter(l=>{const C=ocrCell(o,l,B);return C.ra&&C.t>-1e8&&C.u<1e8&&C.b-C.a<o.W*.7}),tset=new Set(TL);{if(TL.length>=6){const fz=TL.map(l=>l.fs).sort((a,b)=>a-b),m=fz[fz.length>>1];
+    for(const l of TL)if(l.fs>m*.6){const w=iw(l)*l.fs*l.sx;l.fs=m;l.sx=Math.max(.85,Math.min(1.1,w/(iw(l)*m)))}}}
   for(const l of L){const C=ocrCell(o,l,B);if(C.ra&&l.x<C.a+C.pad)l.x=C.a+C.pad;const lim=C.b-C.pad-l.x,w=iw(l)*l.fs*l.sx;
     if(w>lim&&lim>l.fs){let sx=l.sx*lim/w;if(sx<.7){l.fs*=sx/.7;sx=.7}l.sx=sx}l._w=iw(l)*l.fs*l.sx}
   const up=.82,dn=.24,gp=1.12,cg={};
   for(const l of L){const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)continue;l._c=C;const k=Math.round(C.a)+'|'+Math.round(C.t);(cg[k]=cg[k]||[]).push(l)}
+  /* не хватает высоты в ячейках таблицы — шрифт всей таблицы уменьшается одинаково, а не в одной ячейке */
+  {let f=1;for(const k in cg){const G=cg[k].slice().sort((p,q)=>p.base-q.base);if(!G.every(l=>tset.has(l)))continue;const C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.15),
+     ovl=(p,q)=>q.x<p.x+p._w&&p.x<q.x+q._w,nd=G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ovl(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn,sc=(C.u-C.t-2*pad)/nd;
+     if(sc<1&&sc>=.6)f=Math.min(f,sc)}
+   if(f<1)for(const l of TL){l.fs*=f;l._w*=f}}
   for(const k in cg){const G=cg[k].sort((p,q)=>p.base-q.base),C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.15),top=C.t+pad,bot=C.u-pad;
     const ov=(p,q)=>q.x<p.x+p._w&&p.x<q.x+q._w;let bad=G[0].base-G[0].fs*up<top||G[G.length-1].base+G[G.length-1].fs*dn>bot;
     for(let i=1;i<G.length;i++)if(ov(G[i-1],G[i])&&G[i].base-G[i-1].base<Math.max(G[i].fs,G[i-1].fs)*gp)bad=true;if(!bad)continue;
     const need=()=>G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ov(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn;
-    const sc=Math.min(1,(bot-top)/need());if(sc<1)for(const l of G)l.fs*=sc
+    const sc=Math.min(1,(bot-top)/need());if(sc<1)for(const l of G)l.fs*=sc;
     let y=Math.max(G[0].base,top+G[0].fs*up);G[0].base=y;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?Math.max(l.base,G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp):Math.max(l.base,top+l.fs*up)}
     const over=Math.max(...G.map(l=>l.base+l.fs*dn))-bot;if(over>0){const room=Math.min(...G.map(l=>l.base-l.fs*up))-top,sh=Math.min(over,Math.max(0,room));for(const l of G)l.base-=sh;
       if(Math.max(...G.map(l=>l.base+l.fs*dn))>bot+.1){G[0].base=top+G[0].fs*up;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp:top+l.fs*up}}}}

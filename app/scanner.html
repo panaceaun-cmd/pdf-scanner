@@ -85,6 +85,7 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}.fmts .act{display:flex;align-items:center;gap:10px;text-align:left;width:100%}.fmts .act small{font-weight:500;opacity:.75;font-size:12px}.fmts .act.on{border-color:#f5a300;background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00}.opatch{position:absolute;display:none;pointer-events:none}.origv .opatch.on{display:block}.origv .ol{color:transparent!important;caret-color:#111;background:rgba(40,120,255,.10);box-shadow:inset 0 -2px 0 rgba(40,120,255,.55);border-radius:2px}.origv .ol.oled{color:#111!important;background:none;box-shadow:none}.origv .ol::selection,.origv .ol *::selection{background:rgba(25,140,255,.35)}.ocr .ol:focus{background:#ffeb3b55;outline:1px dashed #f5a300}
 .ol{position:absolute;white-space:pre;line-height:1;transform-origin:0 0;font-family:"Roboto","DejaVu Sans",Arial,sans-serif;color:#111;outline:none;padding:0;margin:0}
 .ow{text-decoration:underline wavy #f08c00;text-decoration-thickness:1.5px;text-underline-offset:2px;background:rgba(255,170,0,.16)}.origv .ow{background:none}#odb{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 6px;color:#8a5a00}.ol:focus,.ol.sel{background:rgba(25,188,170,.22);outline:1px solid #19bcaa}#oebar{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:6px 0}
+.ib.ur{width:34px;font-size:22px;font-weight:700;flex:0 0 auto}.ib.ur:disabled{opacity:.3;cursor:default}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 :root{--ac2:#19bcaa;--glow:rgba(0,0,0,.18);--hd:var(--card);--bgi:none}
 :root[data-style="panacea"]{--ac:#8a2be2;--ac2:#e040fb;--glow:rgba(150,50,255,.42);--hd:linear-gradient(120deg,#1a0640,#3b0d86 55%,#5d16b8);--bg:#f3eefc;--bgi:radial-gradient(120% 55% at 100% 0%,#e6d6ff 0,transparent 60%),radial-gradient(90% 50% at 0% 100%,#f7dcff 0,transparent 60%);--card:#ffffff;--ln:#e4d8f7;--mu:#6f6488;--tx:#1d1530}
@@ -215,6 +216,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
 <div id="ed" class="scr" hidden>
   <header>
     <button class="ib" id="eb" aria-label="Назад">←</button>
+    <button class="ib ur" id="eun" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ere" aria-label="Вернуть" title="Вернуть">↷</button>
     <input id="dname" type="text" aria-label="Название">
     <button class="done" id="esave">Сохранить</button>
     <button class="ib" id="shr" aria-label="Поделиться и экспорт"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg></button>
@@ -913,7 +915,20 @@ async function onFiles(e){
 $('fin').onchange=onFiles;$('cin').onchange=onFiles;
 
 /* редактор */
-function openEd(d){ocrWarm();ed=d;if(pi>=d.pages.length)pi=0;selMode=false;sel.clear();show('ed');$('dname').value=d.name;renderEd()}
+function openEd(d){ocrWarm();ed=d;if(pi>=d.pages.length)pi=0;selMode=false;sel.clear();show('ed');$('dname').value=d.name;eHist=[];eHp=-1;renderEd()}
+/* ↶ отмена последнего действия и ↷ возврат: снимки состояния страниц после каждого изменения (поворот, края, фильтр, подпись, удаление, правка текста…) */
+let eHist=[],eHp=-1,histOff=false;
+const pgCopy=p=>{const c={...p};if(p.ocr)c.ocr={...p.ocr,lines:p.ocr.lines.map(l=>({...l}))};return c};
+const pgEdT=p=>p.ocr?p.ocr.lines.filter(l=>l.ed).map(l=>l.t).join('\u0001'):'';
+const histSame=(a,b)=>a.length===b.length&&a.every((x,i)=>x.orig===b[i].orig&&x.view===b[i].view&&x.f===b[i].f&&JSON.stringify(x.q)===JSON.stringify(b[i].q)&&pgEdT(x)===pgEdT(b[i]));
+function histBtns(){const u=$('eun'),r=$('ere');if(u)u.disabled=eHp<=0;if(r)r.disabled=eHp>=eHist.length-1}
+function histRec(){if(histOff||!ed)return;const sn=ed.pages.map(pgCopy);if(eHp>=0&&histSame(eHist[eHp].pg,sn)){eHist[eHp].pi=pi;return histBtns()}
+  eHist.length=eHp+1;eHist.push({pg:sn,pi});if(eHist.length>40)eHist.shift();eHp=eHist.length-1;histBtns()}
+function histGo(k){const j=eHp+k;if(!ed||j<0||j>=eHist.length)return toast(k<0?'Нечего отменять':'Нечего возвращать');eHp=j;const h=eHist[j],cur=ed.pages;
+  ed.pages=h.pg.map(x=>{const c=pgCopy(x);if(!c.ocr){const o=cur.find(y=>y.view===c.view&&y.ocr);if(o&&!pgEdT(o)){c.ocr=pgCopy(o).ocr;c.txt=o.txt}}return c});
+  pi=Math.min(h.pi,Math.max(0,ed.pages.length-1));if(docs.includes(ed)&&ed.pages.length)persist();
+  histOff=true;try{renderEd()}finally{histOff=false}histBtns();toast(k<0?'↶ Отменено':'↷ Возвращено')}
+$('eun').onclick=()=>histGo(-1);$('ere').onclick=()=>histGo(1);
 function clearOv(){document.querySelectorAll('.ov').forEach(n=>n.remove());noZoom=false}
 function renderEd(){
   clearOv();zoomReset();const p=ed.pages[pi];
@@ -921,7 +936,7 @@ function renderEd(){
   $('cnt').textContent=selMode?'Выбрано: '+sel.size:ed.pages.length?(pi+1)+' / '+ed.pages.length:'';
   strip($('thumbs'),i=>{if(selMode){sel.has(i)?sel.delete(i):sel.add(i)}else pi=i;renderEd()},true);
   $('selb').classList.toggle('on',selMode);$('shr').style.color=selMode&&sel.size?'var(--ac)':'';
-  renderFilters(p)}
+  renderFilters(p);histRec()}
 $('selb').onclick=()=>{selMode=!selMode;sel.clear();renderEd()};
 const FL=[['auto','Авто'],['bw','Ч/Б'],['color','Цвет'],['gray','Серый'],['orig','Без фильтра']];
 const sdfL=()=>{$('sdf').textContent=(FL.find(x=>x[0]===defF)||FL[0])[1]};sdfL();
@@ -1222,8 +1237,22 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
   /* одна колонка — одна вертикаль */
   const snap=(A,k)=>{const S=A.slice().sort((p,q)=>p[k]-q[k]);let g=[];const fl=()=>{if(g.length>1){const m=g.reduce((s2,v)=>s2+v[k],0)/g.length;for(const v of g)v[k]=m}g=[]};for(const v of S){if(g.length&&v[k]-g[0][k]>tol)fl();g.push(v)}fl()};
   snap(V2,'x');snap(H2,'y');
+  /* после выравнивания куски одной линии (лист был согнут, линия волнистая или прерывается под текстом) соединяются в одну прямую */
+  /* куски одной линии: почти на той же высоте (изгиб листа до ~1,2%), рядом друг с другом и не перекрываются */
+  const join=(A,k,a0,a1,gap,dk,br)=>{A.sort((p,q)=>(q[a1]-q[a0])-(p[a1]-p[a0]));const out=[];for(const r of A){const m=out.find(o=>Math.abs(o[k]-r[k])<=dk&&(r[a0]<=o[a1]+gap&&r[a1]>=o[a0]-gap||br&&br(o,r))&&(Math.abs(o[k]-r[k])<.5||r[a0]>=o[a1]-tol||r[a1]<=o[a0]+tol));
+      if(m){const L1=m[a1]-m[a0],L2=r[a1]-r[a0];m[k]=(m[k]*L1+r[k]*L2)/Math.max(1,L1+L2);m[a0]=Math.min(m[a0],r[a0]);m[a1]=Math.max(m[a1],r[a1]);m.t=Math.max(m.t,r.t)}else out.push({...r})}return out};
+  /* разрыв вертикали внутри таблицы (между её строками есть горизонтальная линия) — это одна линия, её закрыл изгиб или текст */
+  const brV=(o,r)=>{const g0=Math.min(o.y1,r.y1),g1=Math.max(o.y0,r.y0);return g1-g0<H*.3&&H2.some(h=>h.y>g0+tol&&h.y<g1-tol&&h.x0<o.x-tol&&h.x1>o.x+tol)};
+  for(let k=0;k<3;k++){V2=join(V2,'x','y0','y1',H*.08,W*.012,brV);H2=join(H2,'y','x0','x1',W*.25,H*.012);snap(V2,'x');snap(H2,'y')}V2=join(V2,'x','y0','y1',H*.08,.5);H2=join(H2,'y','x0','x1',W*.25,.5);
+  /* края таблицы: крайние вертикали доходят до верхней и нижней линий таблицы, которых касаются */
+  {const xs=V2.map(v=>v.x);for(const v of V2){const edge=v.x<=Math.min(...xs.filter(x=>Math.abs(x-v.x)<W*.3).concat(v.x))+1||v.x>=Math.max(...xs.filter(x=>Math.abs(x-v.x)<W*.3).concat(v.x))-1;
+    const hs=H2.filter(h=>(Math.abs(h.x0-v.x)<=tol*2.5||Math.abs(h.x1-v.x)<=tol*2.5)&&h.y>=v.y0-H*.15&&h.y<=v.y1+H*.15);if(edge&&hs.length>=2){v.y0=Math.min(v.y0,...hs.map(h=>h.y));v.y1=Math.max(v.y1,...hs.map(h=>h.y))}}}
   for(const h of H2){for(const e of['x0','x1']){let bst=null,bd=tol*2.5;for(const v of V2){const dd=Math.abs(v.x-h[e]);if(dd<bd&&h.y>=v.y0-tol*2.5&&h.y<=v.y1+tol*2.5){bd=dd;bst=v}}if(bst)h[e]=bst.x}}
   for(const v of V2){for(const e of['y0','y1']){let bst=null,bd=tol*2.5;for(const h of H2){const dd=Math.abs(h.y-v[e]);if(dd<bd&&v.x>=h.x0-tol*2.5&&v.x<=h.x1+tol*2.5){bd=dd;bst=h}}if(bst)v[e]=bst.y}}
+  /* внутренняя вертикаль, не дошедшая до общей верхней или нижней линии таблицы (кусок у сгиба не найден), продлевается до неё */
+  for(const v of V2)for(const[e,sg]of[['y0',-1],['y1',1]]){const ends=V2.filter(u=>u!==v&&u.y0<v.y1&&u.y1>v.y0).map(u=>u[e]);
+    const h=H2.filter(h=>h.x0<v.x-tol&&h.x1>v.x+tol&&(h.y-v[e])*sg>tol&&(h.y-v[e])*sg<H*.07&&ends.filter(y=>Math.abs(y-h.y)<=tol).length>=2).sort((p,q)=>(p.y-q.y)*sg)[0];if(h)v[e]=h.y}
+  V2=join(V2,'x','y0','y1',tol,.5,brV);H2=join(H2,'y','x0','x1',tol,.5);
   const tm=a=>{const t=a.map(r=>r.t).sort((p,q)=>p-q);return t[t.length>>1]||1},th=tm(H2),tv=tm(V2);
   return H2.map(h=>({x0:h.x0,y0:h.y,x1:h.x1,y1:h.y,t:Math.abs(h.t-th)<th*.6?th:h.t})).concat(V2.map(v=>({x0:v.x,y0:v.y0,x1:v.x,y1:v.y1,t:Math.abs(v.t-tv)<tv*.6?tv:v.t})))}
 /* текст в таблице: одинаковые отступы от линий ячейки, строки одного ряда — на одной линии */
@@ -1241,7 +1270,22 @@ function tidyText(L,rules){if(!L.length)return L;
     const off=l=>right?l._b-(l.x+l.w):l.x-l._a,Q=G.slice().sort((a,b)=>off(a)-off(b));let h=[];
     const fl2=()=>{if(h.length>1){const os=h.map(off).sort((a,b)=>a-b),m=os[os.length>>1];for(const l of h)l.x=right?l._b-m-l.w:l._a+m}h=[]};
     for(const l of Q){if(h.length&&off(l)-off(h[0])>Math.min(l.fs,h[0].fs)*.35)fl2();h.push(l)}fl2()}
-  for(const l of L){delete l._a;delete l._b}
+  /* строки не лежат на линиях таблицы: надпись, которую задевает горизонтальная линия (лист был согнут), сдвигается внутрь своей ячейки */
+  const HR=(rules||[]).filter(r=>r.y0===r.y1).map(r=>({x0:Math.min(r.x0,r.x1),x1:Math.max(r.x0,r.x1),y:r.y0})),cross=l=>HR.filter(h=>h.x0<l.x+l.w-l.fs*.3&&h.x1>l.x+l.fs*.3);
+  const need=l=>{let d=0;if(!l.fs||!l.t.trim())return 0;for(const h of cross(l)){const b=l.base+d,top=b-l.fs*.8,bot=b+l.fs*.26;if(h.y<=top||h.y>=bot)continue;
+    const up=b-(h.y-l.fs*.3),dn=h.y+l.fs*.9-b;if(h.y-top>bot-h.y?up<l.fs*.7:dn>=l.fs*.7)d-=up;else if(dn<l.fs*.7)d+=dn}return d};
+  /* сдвиг — сразу всему ряду (надписи соседних ячеек остаются на одной линии) */
+  {const rows={};for(const l of L)(rows[Math.round(l.base*2)]=rows[Math.round(l.base*2)]||[]).push(l);
+   for(const k in rows){const R=rows[k],ds=R.map(need),dn=Math.max(0,...ds),up=Math.min(0,...ds);if(dn&&!up||up&&!dn){const d=dn||up;for(const l of R)l.base+=d;if(R.some(l=>need(l))){for(const l of R)l.base-=d;R.forEach((l,i)=>l.base+=ds[i])}}else R.forEach((l,i)=>l.base+=ds[i])}}
+  /* строки одной ячейки (под линией, над следующей) идут ровно друг под другом, не наползают */
+  const cellOf=l=>{const hs=cross(l),a=hs.filter(h=>h.y<=l.base-l.fs*.5).reduce((m,h)=>Math.max(m,h.y),-1e9),b=hs.filter(h=>h.y>l.base-l.fs*.5).reduce((m,h)=>Math.min(m,h.y),1e9);return[a,b]};
+  const cg={};for(const l of L){if(!l.fs||!l.t.trim())continue;const[a,b]=cellOf(l);if(a<-1e8||b>1e8)continue;const k=(l._a!=null?Math.round(l._a):'n')+'|'+Math.round(a);(cg[k]=cg[k]||[]).push(l);l._t=a;l._u=b}
+  for(const k in cg){const G=cg[k].sort((p,q)=>p.base-q.base);if(G.length<2)continue;let bad=false;
+    for(let i=1;i<G.length;i++){const p=G[i-1],q=G[i];if(q.x<p.x+p.w&&p.x<q.x+q.w&&q.base-p.base<Math.max(p.fs,q.fs)*1.1){bad=true;q.base=p.base+Math.max(p.fs,q.fs)*1.18}}
+    if(!bad)continue;const top=G[0]._t,bt=G[0]._u,last=G[G.length-1],over=last.base+last.fs*.26-(bt-2);
+    if(over>0){const room=G[0].base-G[0].fs*.86-(top+2),sh=Math.min(over,Math.max(0,room));for(const l of G)l.base-=sh;
+      const o2=last.base+last.fs*.26-(bt-2);if(o2>0&&G.length>1){const b0=G[0].base,st=(last.base-o2-b0)/(G.length-1);G.forEach((l,i)=>l.base=b0+st*i)}}}
+  for(const l of L){delete l._a;delete l._b;delete l._t;delete l._u}
   return L}
 function ocrLayout(lines){
   const c=document.createElement('canvas').getContext('2d');c.font='100px '+OFNT;
@@ -1366,8 +1410,11 @@ const crc32=a=>{let c=0xFFFFFFFF;for(let i=0;i<a.length;i++)c=CRCT[(c^a[i])&255]
 function ocrGrid(o){const L=o.lines.filter(l=>l.t.trim()),V=(o.rules||[]).filter(r=>r.x0===r.x1),Hr=(o.rules||[]).filter(r=>r.y0===r.y1),rows=[];
   const cy=l=>l.base-l.fs*.35,cx=l=>l.x+l.w/2;
   /* таблицы: группы вертикальных линий с общим верхом и низом */
-  const tabs=[];for(const v of V){let t=tabs.find(t=>Math.abs(t.y0-v.y0)<4&&Math.abs(t.y1-v.y1)<4);if(!t)tabs.push(t={y0:v.y0,y1:v.y1,xs:[]});t.xs.push(v.x0)}
-  const T=tabs.filter(t=>t.xs.length>=3).map(t=>({...t,xs:[...new Set(t.xs.map(x=>Math.round(x)))].sort((a,b)=>a-b),ys:Hr.filter(h=>h.y0>=t.y0-3&&h.y0<=t.y1+3&&h.x0<=t.xs[0]+5).map(h=>h.y0).sort((a,b)=>a-b)})).filter(t=>t.ys.length>=2);
+  /* (вертикали одной таблицы могут начинаться на разной высоте — например, края таблицы идут выше, до шапки) */
+  const tabs=[];for(const v of V.slice().sort((a,b)=>a.y0-b.y0)){let t=tabs.find(t=>v.y0<t.y1-4&&v.y1>t.y0+4);if(!t)tabs.push(t={y0:v.y0,y1:v.y1,vs:[]});t.vs.push(v);t.y0=Math.min(t.y0,v.y0);t.y1=Math.max(t.y1,v.y1)}
+  const T=[];for(const t of tabs){const ys=[...new Set(Hr.filter(h=>h.y0>=t.y0-3&&h.y0<=t.y1+3).map(h=>Math.round(h.y0)))].sort((a,b)=>a-b);
+    for(let r=0;r+1<ys.length;r++){const m=(ys[r]+ys[r+1])/2,xs=[...new Set(t.vs.filter(v=>v.y0<m&&v.y1>m).map(v=>Math.round(v.x0)))].sort((a,b)=>a-b);
+      let k=T.find(q=>q.xs.join()===xs.join()&&q.ys[q.ys.length-1]===ys[r]);if(xs.length<3)continue;if(k)k.ys.push(ys[r+1]);else T.push({xs,ys:[ys[r],ys[r+1]]})}}
   const used=new Set(),items=[];
   for(const t of T){for(let r=0;r+1<t.ys.length;r++){const y0=t.ys[r],y1=t.ys[r+1];if(y1-y0<4)continue;const cells=[];
       for(let c=0;c+1<t.xs.length;c++){const ls=L.filter(l=>!used.has(l)&&cy(l)>y0&&cy(l)<y1&&cx(l)>t.xs[c]&&cx(l)<t.xs[c+1]).sort((a,b)=>a.base-b.base||a.x-b.x);ls.forEach(l=>used.add(l));cells.push({t:ls.map(l=>l.t).join('\n'),b:ls.length>0&&ls.every(l=>l.b)})}
@@ -1412,8 +1459,8 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
     media[media.length-1].push(r);
     /* ширина рамки: до следующего текста в той же строке (ячейки таблицы) или до края страницы — исправленный текст не переносится */
     const roomR=l=>{let r=W-W*.02;for(const m of o.lines)if(m!==l&&m.x>l.x+l.w*.5&&Math.min(m.y+m.h,l.y+l.h)-Math.max(m.y,l.y)>Math.min(m.h,l.h)*.4)r=Math.min(r,m.x-l.fs*.3);return r};
-    for(const l of(o?o.lines:[])){if(!l.t.trim())continue;const lx=l.x+(l.ink0||0)*l.fs*l.sx,left=Math.round(lx*k),top=Math.round((l.base-l.off*l.fs)*k),fw=Math.round(Math.max(l.w*1.12+l.fs*.8,roomR(l)-lx)*k),lh=Math.max(40,Math.round(l.fs*1.18*k)),hp=Math.max(2,Math.round(l.fs*k/10)),sc=Math.max(50,Math.min(200,Math.round((l.sx||1)*100)));
-      body+='<w:p><w:pPr><w:framePr w:w="'+fw+'" w:h="'+lh+'" w:hRule="atLeast" w:hSpace="0" w:vSpace="0" w:wrap="around" w:vAnchor="page" w:hAnchor="page" w:x="'+left+'" w:y="'+top+'"/><w:spacing w:before="0" w:after="0" w:line="'+lh+'" w:lineRule="exact"/><w:ind w:left="0" w:right="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/>'+(l.b?'<w:b/>':'')+'<w:color w:val="'+(l.col||'#111111').replace('#','').toUpperCase()+'"/><w:w w:val="'+sc+'"/><w:sz w:val="'+hp+'"/><w:szCs w:val="'+hp+'"/></w:rPr><w:t xml:space="preserve">'+X(l.t)+'</w:t></w:r></w:p>'}
+    for(const l of(o?o.lines:[])){if(!l.t.trim())continue;const lx=l.x+(l.ink0||0)*l.fs*l.sx,left=Math.round(lx*k),top=Math.round((l.base-l.off*l.fs)*k),fw=Math.round(Math.max(l.w*1.12+l.fs*.8,roomR(l)-lx)*k),lh=Math.max(40,Math.round(l.fs*1.18*k)),eHp=Math.max(2,Math.round(l.fs*k/10)),sc=Math.max(50,Math.min(200,Math.round((l.sx||1)*100)));
+      body+='<w:p><w:pPr><w:framePr w:w="'+fw+'" w:h="'+lh+'" w:hRule="atLeast" w:hSpace="0" w:vSpace="0" w:wrap="around" w:vAnchor="page" w:hAnchor="page" w:x="'+left+'" w:y="'+top+'"/><w:spacing w:before="0" w:after="0" w:line="'+lh+'" w:lineRule="exact"/><w:ind w:left="0" w:right="0"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/>'+(l.b?'<w:b/>':'')+'<w:color w:val="'+(l.col||'#111111').replace('#','').toUpperCase()+'"/><w:w w:val="'+sc+'"/><w:sz w:val="'+eHp+'"/><w:szCs w:val="'+eHp+'"/></w:rPr><w:t xml:space="preserve">'+X(l.t)+'</w:t></w:r></w:p>'}
     if(last)body+='<w:sectPr><w:pgSz w:w="'+pgW+'" w:h="'+pgH+'"/><w:pgMar w:top="0" w:right="0" w:bottom="0" w:left="0" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>'}
   const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
   const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
@@ -1540,7 +1587,7 @@ function fileDlg(getBytes,name){
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
 function showOcr(p,opt){opt=opt||{};
   const o=p.ocr;let tab=o?'L':'T';
-  sheet('<h3 style="margin:0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow" checked> как оригинал</label></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
+  sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow" checked> как оригинал</label></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
   const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig)};
@@ -1570,7 +1617,17 @@ function showOcr(p,opt){opt=opt||{};
   else{tx.hidden=false;tx.value=p.txt||''}
   try{if(localStorage.getItem('pdfs.ocrv')==='r')$('oshow').checked=false}catch(e){}setBg();
   $('oshow').onchange=setBg;
-  const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(opt.tr&&opt.base.ocrTr){opt.base.ocrTr.ocr=p.ocr;opt.base.ocrTr.txt=p.txt}if(docs.includes(ed))persist()};
+  const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(opt.tr&&opt.base.ocrTr){opt.base.ocrTr.ocr=p.ocr;opt.base.ocrTr.txt=p.txt}if(docs.includes(ed))persist();if(!opt.tr&&ed&&ed.pages.includes(p))histRec()};
+  /* ↶ ↷ в окне текста: отмена и возврат правок строк */
+  const ost=[],get=()=>o?o.lines.map(l=>({...l})):tx.value,key=v=>o?v.map(l=>l.t).join('\n'):v;let op=-1,otm=0;
+  const oBtns=()=>{$('oun').disabled=op<=0;$('ore').disabled=op>=ost.length-1};
+  const oRec=()=>{clearTimeout(otm);if(!$('oun'))return;sync();const v=get();if(op>=0&&key(ost[op])===key(v))return oBtns();ost.length=op+1;ost.push(v);if(ost.length>100)ost.shift();op=ost.length-1;oBtns()};
+  const oLater=()=>{clearTimeout(otm);otm=setTimeout(oRec,500)};
+  const oGo=k=>{oRec();const j=op+k;if(j<0||j>=ost.length)return toast(k<0?'Нечего отменять':'Нечего возвращать');op=j;const v=ost[j];
+    if(o){const eb=$('oeok');if(eb&&!$('oebar').hidden)eb.click();o.lines.length=0;v.forEach(l=>o.lines.push({...l}));if(tab==='L'){lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg();lay.querySelectorAll('.ol').forEach(d=>{if(o.lines[+d.dataset.i].ed)d.classList.add('oled')})}else tx.value=lines().join('\n')}
+    else tx.value=v;oBtns()};
+  $('oun').onclick=()=>oGo(-1);$('ore').onclick=()=>oGo(1);
+  lay.addEventListener('input',oLater);tx.addEventListener('input',oLater);if($('oein'))$('oein').addEventListener('input',oLater);oRec();
   if(!p.txt.trim()&&p.ocrErr)$('tn').textContent='Текст не распознан. Причина: '+p.ocrErr+'. Нажмите «Распознать заново»; если не поможет — пришлите снимок этого окна.';
   else if(!p.txt.trim())$('tn').textContent='Текст не распознан. Распознавание работает в офлайн-версии: языковые модули лежат внутри приложения. На тестовой странице они недоступны.';
   $('ts').onclick=()=>{save();toast('Текст сохранён, по нему работает поиск')};

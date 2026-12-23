@@ -1,0 +1,35 @@
+// Скан пользователя: лист был согнут, левые вертикали таблицы кривые. После распознавания (вид «ровный лист»)
+// все линии таблицы — прямые и сплошные, текст стоит ровными строками с одинаковыми отступами; сам скан остаётся как был.
+const L=require('./lib'),cp=require('child_process'),fs=require('fs'),os=require('os');
+if(!fs.existsSync(L.path.join(__dirname,'real_fold_scan.jpg'))){console.log('SKIP: нет скана пользователя tests/real_fold_scan.jpg (личный файл, в репозиторий не кладётся)');process.exit(0)}
+try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console.log('SKIP: нет tesseract');process.exit(0)}
+(async()=>{const{page,ok,done}=await L.open({viewport:{width:1000,height:1500},init:()=>{Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>8})}});
+ let n=0;await page.exposeFunction('cliOcr',async(u,psm)=>{const f=L.path.join(os.tmpdir(),'fband'+(n++)+'.png');fs.writeFileSync(f,Buffer.from(u.split(',')[1],'base64'));
+   const tsv=cp.execFileSync('tesseract',[f,'stdout','-l','rus+spa+eng','--psm',String(psm||3),'tsv'],{maxBuffer:1e8,stdio:['ignore','pipe','ignore']}).toString().split('\n').slice(1).map(l=>l.split('\t')).filter(r=>r[0]==='5'&&r[11]&&r[11].trim());
+   const g={};for(const r of tsv){const k=r[2]+'_'+r[3]+'_'+r[4];(g[k]=g[k]||[]).push({text:r[11],confidence:+r[10],bbox:{x0:+r[6],y0:+r[7],x1:+r[6]+ +r[8],y1:+r[7]+ +r[9]}})}
+   const lines=Object.values(g).map(W=>({text:W.map(w=>w.text).join(' ')+'\n',confidence:W.reduce((s,w)=>s+w.confidence,0)/W.length,bbox:{x0:Math.min(...W.map(w=>w.bbox.x0)),y0:Math.min(...W.map(w=>w.bbox.y0)),x1:Math.max(...W.map(w=>w.bbox.x1)),y1:Math.max(...W.map(w=>w.bbox.y1))},words:W}));
+   return{lines,text:lines.map(l=>l.text).join('')}});
+ await page.evaluate(()=>{window.Tesseract={createWorker:async()=>{const w={psm:3,setParameters:async p=>{if(p.tessedit_pageseg_mode)w.psm=+p.tessedit_pageseg_mode},terminate(){},recognize:async u=>({data:await cliOcr(u,w.psm)})};return w}}});
+ const src='data:image/jpeg;base64,'+fs.readFileSync(L.path.join(__dirname,'real_fold_scan.jpg')).toString('base64');
+ await page.evaluate(async s=>{const d=newDoc([s]);d.pages[0].view=s;d.pages[0].src=s;docs.unshift(d);openEd(d)},src);await page.waitForTimeout(600);
+ await page.evaluate(()=>ocr(true));await page.waitForTimeout(500);
+ const G=await page.evaluate(()=>{const o=ed.pages[0].ocr;return{W:o.W,H:o.H,rules:o.rules,lines:o.lines.map(l=>({t:l.t,x:l.x,base:l.base,fs:l.fs,w:l.w}))}});
+ if(process.env.DBG)fs.writeFileSync('/tmp/fold_lines.json',JSON.stringify(G));const V=G.rules.filter(r=>r.x0===r.x1),Hh=G.rules.filter(r=>r.y0===r.y1);
+ ok('все линии таблицы прямые (строго вертикальные или горизонтальные)',G.rules.every(r=>r.x0===r.x1||r.y0===r.y1));
+ const left=V.filter(v=>v.x0<G.W*.15);
+ ok('кривые левые вертикали у сгиба стали двумя сплошными прямыми',left.length===2&&left.every(v=>v.y1-v.y0>G.H*.45),left.map(v=>[v.x0,v.y0,v.y1].map(Math.round).join('/')).join(' '));
+ ok('каждая колонка таблицы — одна сплошная линия (6 вертикалей)',V.length===6,String(V.length));
+ const tbl=Hh.filter(h=>h.x1-h.x0>G.W*.7);ok('строки таблицы разделены прямыми линиями во всю ширину',tbl.length>=14,String(tbl.length));
+ // ровные отступы: строки, начинающиеся в одной колонке, стоят на одном x
+ const col=G.lines.filter(l=>l.x>G.W*.12&&l.x<G.W*.2&&l.t.trim().length>3).map(l=>l.x),sp=col.length?Math.max(...col)-Math.min(...col):999;
+ ok('текст колонки «Товар» с одинаковым отступом от линии',col.length>=15&&sp<=G.W*.004,col.length+' строк, разброс '+Math.round(sp)+' px');
+ const ref=G.lines.filter(l=>/^\d{8}$/.test(l.t.trim()));const bs=ref.map(r=>{const m=G.lines.filter(l=>l!==r&&Math.abs(l.base-r.base)<r.fs*.5&&l.x<r.x);return m.length?Math.min(...m.map(l=>Math.abs(l.base-r.base))):0});
+ ok('артикулы стоят на одной линии с названием товара (±15% высоты буквы)',ref.length>=6&&bs.every((d,i)=>d<=ref[i].fs*.15),ref.length+' / '+bs.map(Math.round).join(','));
+ const gr=await page.evaluate(()=>ocrGrid(ed.pages[0].ocr).rows.map(r=>r.map(c=>c.t)));const row=gr.find(r=>r.some(c=>/25031223/.test(c)))||[];
+ ok('Excel: строка таблицы разложена по ячейкам (товар | Ref. | кол-во | цена)',row.length>=5&&/Placa/.test(row.find(c=>/Placa/.test(c))||'')&&row.some(c=>/^7 placas/.test(c))&&row.some(c=>/151,55/.test(c)),JSON.stringify(row).slice(0,140));
+ await page.evaluate(()=>{$('oshow').checked=false;$('oshow').onchange()});await page.waitForTimeout(400);
+ await page.locator('#olay').screenshot({path:L.path.join(L.DATA,'fold_render.png')});
+ ok('вид «ровный лист»: фон с прямыми линиями, текст поверх',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].ocr.bg));
+ await page.evaluate(()=>{$('oshow').checked=true;$('oshow').onchange()});
+ ok('«как оригинал» показывает сам скан без изменений',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].view));
+ await done()})();

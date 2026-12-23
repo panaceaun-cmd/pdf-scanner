@@ -6,3 +6,4 @@ android/build/
 android/app/build/
 android/*.log
 android/app/src/main/assets/
+tests/real_*.jpg

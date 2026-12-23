@@ -427,5 +427,9 @@
 "Нажмите кнопку и в окне Android выберите Super PDF Scanner → «Всегда».": "Tap the button and in the Android window choose Super PDF Scanner → «Always».",
 "Сейчас PDF открывает «": "PDFs are now opened by «",
 "». Нажмите кнопку: откроются настройки этой программы — «Открывать по умолчанию» → «Сбросить». Затем нажмите кнопку ещё раз.": "». Tap the button: that app's settings will open — «Open by default» → «Clear defaults». Then tap the button again.",
-"Текст взят из PDF:": "Text taken from the PDF:"
+"Текст взят из PDF:": "Text taken from the PDF:",
+"Вернуть": "Redo",
+"Нечего возвращать": "Nothing to redo",
+"↶ Отменено": "↶ Undone",
+"↷ Возвращено": "↷ Redone"
 }

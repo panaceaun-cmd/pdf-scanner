@@ -1662,10 +1662,10 @@ function fileDlg(getBytes,name){
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
 function showOcr(p,opt){opt=opt||{};
   const o=p.ocr,old=o&&!o.fit;if(old)try{ocrFit(o)}catch(e){}let tab=o?'L':'T';
-  sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oshow" checked> как оригинал</label></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
+  sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oalign" checked> <span id="oalt">Выравнивание</span></label><input type="checkbox" id="oshow" hidden></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
-  const setBg=()=>{const im=lay.querySelector('.oimg');if(!im)return;const orig=$('oshow').checked;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig);requestAnimationFrame(()=>{try{domFit(lay,o)}catch(e){}})};
+  const setBg=()=>{const orig=$('oshow').checked;$('oalign').checked=!orig;$('oalt').textContent=orig?'Оригинал':'Выравнивание';const im=lay.querySelector('.oimg');if(!im)return;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv2',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig);requestAnimationFrame(()=>{try{domFit(lay,o)}catch(e){}})};
   if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
   /* удобная правка: нажатая строка открывается в большом поле над листом; что пишете — сразу встаёт на место */
   if(o){const bar=document.createElement('div');bar.id='oebar';bar.hidden=true;bar.innerHTML='<input id="oein" type="text" class="fld" style="flex:1;font-size:17px" aria-label="Правка строки"><button class="done" id="oeok" type="button">✓</button>';lay.parentNode.insertBefore(bar,lay);
@@ -1680,7 +1680,7 @@ function showOcr(p,opt){opt=opt||{};
     dbCnt();
     inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('oeok').click()}};
     $('oeok').onclick=()=>{if(cur)cur.classList.remove('sel');cur=null;bar.hidden=true;inp.blur()}}
-  else{lay.hidden=true;$('vl').hidden=true;$('vt').hidden=true;$('oshow').parentNode.hidden=true}
+  else{lay.hidden=true;$('vl').hidden=true;$('vt').hidden=true;$('oalign').parentNode.hidden=true}
   const lines=()=>o?o.lines.map(l=>l.t):tx.value.split('\n');
   const fromLay=()=>{lay.querySelectorAll('.ol').forEach(d=>{const L=o.lines[+d.dataset.i],t=d.innerText.replace(/\n+$/,'');if(t!==L.t){L.lw=null;L.ed=1}L.t=t})};
   const fromTxt=()=>{const ls=tx.value.split('\n');
@@ -1690,8 +1690,9 @@ function showOcr(p,opt){opt=opt||{};
       $('vl').className='done'+(t==='L'?'':' g');$('vt').className='done'+(t==='T'?'':' g')}};
   if(o)$('vl').onclick=()=>view('L'),$('vt').onclick=()=>view('T');
   else{tx.hidden=false;tx.value=p.txt||''}
-  try{if(localStorage.getItem('pdfs.ocrv')==='r')$('oshow').checked=false}catch(e){}setBg();
-  $('oshow').onchange=setBg;
+  /* галочка «Выравнивание»: поставлена — ровный лист (выровненная таблица и текст), снята — «Оригинал» (сам снимок) */
+  try{$('oshow').checked=localStorage.getItem('pdfs.ocrv2')==='o'}catch(e){}setBg();
+  $('oshow').onchange=setBg;$('oalign').onchange=()=>{$('oshow').checked=!$('oalign').checked;setBg()};
   if(old&&!opt.tr)ocrUpgrade(p,o).then(ok=>{if(ok&&lay.isConnected&&tab==='L'){lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg();if(docs.includes(ed))persist()}}).catch(()=>{});
   {let rt=0;const ro=new ResizeObserver(()=>{if(!lay.isConnected)return ro.disconnect();clearTimeout(rt);rt=setTimeout(()=>{try{domFit(lay,o)}catch(e){}},120)});ro.observe(lay)}
   const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(opt.tr&&opt.base.ocrTr){opt.base.ocrTr.ocr=p.ocr;opt.base.ocrTr.txt=p.txt}if(docs.includes(ed))persist();if(!opt.tr&&ed&&ed.pages.includes(p))histRec()};
@@ -1757,7 +1758,33 @@ async function smallPass(pu,sc,lines,orig,rules){if(window.__noSmall)return line
     const nl=ocrLinesFrom({lines:(L||[]).filter(l=>l.bbox).map(l=>({...l,bbox:sh(l.bbox),words:(l.words||[]).filter(w=>w.bbox).map(w=>({...w,bbox:sh(w.bbox)}))}))},sc*j.k,rules);
     for(const n of nl){const hit=out.filter(o=>ov(o,n)>.35);if(hit.some(o=>o.c>=n.c+8&&o.h*sc>=24))continue;out=out.filter(o=>!hit.includes(o));out.push(n)}}
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
+/* лист снят боком или вверх ногами: сколько раз повернуть на 90° по часовой, чтобы строки шли нормально (0–3).
+   Сначала по рисунку строк — горизонтальные они или вертикальные, затем распознаём середину листа в двух положениях и берём то, где больше уверенно прочитанных букв */
+async function pageOrient(url){const im=await loadImg(url),k=Math.min(1,900/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+  const D=x.getImageData(0,0,w,h).data,ink=new Uint8Array(w*h);let n=0;for(let i=0;i<w*h;i++){const v=(D[i*4]*77+D[i*4+1]*150+D[i*4+2]*29)>>8;if(v<130){ink[i]=1;n++}}if(n<300)return 0;
+  /* длинные линии таблиц не учитываем — только буквы */
+  const runs=(get,A,B)=>{for(let a=0;a<A;a++){let st=-1;for(let b=0;b<=B;b++){const on=b<B&&get(a,b);if(on&&st<0)st=b;if(!on&&st>=0){if(b-st>Math.max(w,h)*.06)for(let z=st;z<b;z++)ink[get.idx(a,z)]=0;st=-1}}}};
+  const gr=(y,X)=>ink[y*w+X];gr.idx=(y,X)=>y*w+X;runs(gr,h,w);const gc=(X,y)=>ink[y*w+X];gc.idx=(X,y)=>y*w+X;runs(gc,w,h);
+  const R=new Float64Array(h),C=new Float64Array(w);for(let y=0;y<h;y++)for(let X=0;X<w;X++)if(ink[y*w+X]){R[y]++;C[X]++}
+  /* у строк текста профиль поперёк строк «полосатый»: резкие перепады между соседними рядами */
+  const jag=P=>{let s2=0,t=0;for(let i=1;i<P.length;i++){s2+=Math.abs(P[i]-P[i-1]);t+=P[i]}return t?s2/t:0};
+  const side=jag(C)>jag(R)*1.15;/* строки вертикальные — лист повёрнут на 90° */
+  const ws=await getWs();if(!ws||!ws.length)return side?1:0;
+  const cand=side?[1,3]:[0,2];
+  const one=async(q,wk)=>{const cw=q%2?h:w,ch=q%2?w:h,c2=cv(cw,ch),x2=c2.getContext('2d');x2.translate(cw/2,ch/2);x2.rotate(q*Math.PI/2);x2.drawImage(c,-w/2,-h/2);
+    /* середина листа, увеличенная для распознавания */
+    const cx0=Math.round(cw*.08),cy0=Math.round(ch*.25),cww=Math.round(cw*.84),chh=Math.round(ch*.22),f=Math.min(2,1100/cww),c3=cv(Math.round(cww*f),Math.round(chh*f)),x3=c3.getContext('2d');
+    x3.fillStyle='#fff';x3.fillRect(0,0,c3.width,c3.height);x3.drawImage(c2,cx0,cy0,cww,chh,0,0,c3.width,c3.height);
+    let d=null;try{d=(await tmo(wk.recognize(c3.toDataURL('image/jpeg',.9)),60000)).data}catch(e){}
+    const words=d?(d.words&&d.words.length?d.words:(d.lines||[]).flatMap(l=>l.words||[])):[];
+    return words.reduce((s2,wd)=>s2+((wd.confidence||0)>=60?(wd.text||'').replace(/[^\p{L}\p{N}]/gu,'').length:0),0)};
+  /* два распознавателя — оба положения сразу; один — сначала обычное, и если оно читается уверенно, второе не проверяем */
+  let a,b;if(ws.length>1)[a,b]=await Promise.all([one(cand[0],ws[0]),one(cand[1],ws[1])]);else{a=await one(cand[0],ws[0]);window.__orSc=[a];if(a>=250&&!window.__orBoth)return cand[0];b=await one(cand[1],ws[0])}
+  window.__orSc=[a,b];return b>a*1.3+5?cand[1]:cand[0]}
 async function ocrPage(p){
+  /* сначала ставим лист как надо, если он снят боком или вверх ногами: страница поворачивается и в документе */
+  try{const k=window.__noOrient?0:await pageOrient(p.view);if(k){if(p.orig&&p.q){for(let i=0;i<k;i++){p.orig=await rotImg(p.orig);p.q=ordQ(p.q.map(a=>[1-a[1],a[0]]))}await build(p)}else for(let i=0;i<k;i++)p.view=await rotImg(p.view);
+    p.ocr=null;p.rotAuto=k;try{if(ed&&ed.pages.includes(p)&&!$('ed').hidden)renderEd()}catch(e){}}}catch(e){}
   let lines=[],plain='';const t0=performance.now();p.ocrErr='';
   /* выпрямляем лист: наклон по строкам текста и линиям, всё дальше — в выпрямленных координатах */
   const imV=await loadImg(p.view),ang=skewAngle(imV),srcU=ang?rotUrl(imV,ang):p.view,im0=ang?await loadImg(srcU):imV,W=im0.width,H=im0.height,rules0=pageRules(im0),rules=tidyRules(rules0,W,H);

@@ -24,4 +24,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(APP,decodeURIComponent(q.u
  ok('большой снимок: 6 вертикалей таблицы, все от шапки до нижней линии',r2.V.length===6&&r2.V.every(v=>Math.abs(v[2]-bot)<3)&&(V=>{const xs=V.map(v=>v[0]),i=V.filter(v=>v[0]>Math.min(...xs)+5&&v[0]<Math.max(...xs)-5);return i.length===4&&i.every(v=>Math.abs(v[1]-i[0][1])<3)})(r2.V),JSON.stringify(r2.V.map(v=>v.map(Math.round))));
  ok('большой снимок: в таблице один размер шрифта',r2.fs.length>40&&Math.max(...r2.fs)/Math.min(...r2.fs)<1.05,r2.fs.length+' строк, '+Math.round(Math.min(...r2.fs))+'–'+Math.round(Math.max(...r2.fs)));
  ok('большой снимок: «TOTAL / ИТОГО» распознана',r2.tot);
+ // лист снят боком (повёрнут на 90°) и вверх ногами: программа сама ставит его как надо и распознаёт
+ for(const q of[1,2]){const r3=await page.evaluate(async([s,q])=>{let u=s;for(let i=0;i<q;i++)u=await rotImg(u);const p=mkPage(u);p.view=u;p.src=u;await ocrPage(p);return{k:p.rotAuto||0,tot:p.ocr&&p.ocr.lines.some(l=>/TOTAL\s*\/\s*ИТОГО/.test(l.t)),n:p.ocr?p.ocr.lines.length:0}},[src,q]);
+   ok('лист повёрнут на '+q*90+'°: выровнен автоматически и распознан',r3.k===(4-q)%4&&r3.tot&&r3.n>70,JSON.stringify(r3))}
  await done();srv.close()})();

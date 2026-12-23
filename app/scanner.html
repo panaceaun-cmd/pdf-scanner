@@ -1343,7 +1343,21 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
   H2=H2.filter(h=>{const vs=V2.filter(v=>h.y>v.y0+tol&&h.y<v.y1-tol);if(vs.length<3)return true;const L0=Math.min(...vs.map(v=>v.x)),R0=Math.max(...vs.map(v=>v.x));
     if(h.x0<L0-tol||h.x1>R0+tol)return true;const touch=vs.some(v=>Math.abs(v.x-h.x0)<=tol*2.5||Math.abs(v.x-h.x1)<=tol*2.5);return touch||h.x1-h.x0>=(R0-L0)*.35});
   const tm=a=>{const t=a.map(r=>r.t).sort((p,q)=>p-q);return t[t.length>>1]||1},th=tm(H2),tv=tm(V2);
-  return H2.map(h=>({x0:h.x0,y0:h.y,x1:h.x1,y1:h.y,t:Math.abs(h.t-th)<th*.6?th:h.t})).concat(V2.map(v=>({x0:v.x,y0:v.y0,x1:v.x,y1:v.y1,t:Math.abs(v.t-tv)<tv*.6?tv:v.t})))}
+  return ruleStyle(H2.map(h=>({x0:h.x0,y0:h.y,x1:h.x1,y1:h.y,t:h.t})).concat(V2.map(v=>({x0:v.x,y0:v.y0,x1:v.x,y1:v.y1,t:v.t}))),W,H)}
+/* толщина линий как в аккуратной таблице: все внутренние линии одинаковые тонкие,
+   рамка таблицы (периметр) и строка заголовка колонок — в два раза толще */
+function ruleStyle(R,W,H){if(!R||!R.length)return R||[];const ts=R.map(r=>r.t||1).sort((a,b)=>a-b),thin=Math.max(1.5,Math.min(ts[ts.length>>1],Math.max(W,H)*.0016),Math.max(W,H)*.0008),thick=thin*2,tol=Math.max(4,Math.max(W,H)*.005);
+  const V=R.filter(r=>r.x0===r.x1),Hs=R.filter(r=>r.y0===r.y1);for(const r of R)r.t=thin;
+  /* таблицы: группы вертикалей, перекрывающихся по высоте */
+  const tabs=[];for(const v of V.slice().sort((a,b)=>a.y0-b.y0)){let t=tabs.find(t=>v.y0<t.y1-tol&&v.y1>t.y0+tol);if(!t)tabs.push(t={y0:v.y0,y1:v.y1,vs:[]});t.vs.push(v);t.y0=Math.min(t.y0,v.y0);t.y1=Math.max(t.y1,v.y1)}
+  for(const t of tabs){if(t.vs.length<2)continue;const L0=Math.min(...t.vs.map(v=>v.x0)),R0=Math.max(...t.vs.map(v=>v.x0)),near=(a,b)=>Math.abs(a-b)<=tol;
+    const hs=Hs.filter(h=>h.y0>=t.y0-tol&&h.y0<=t.y1+tol&&h.x0<=L0+tol&&h.x1>=R0-tol).sort((a,b)=>a.y0-b.y0);
+    for(const v of t.vs)if(near(v.x0,L0)||near(v.x0,R0))v.t=thick;
+    if(hs.length){hs[0].t=thick;hs[hs.length-1].t=thick}
+    /* заголовок колонок: строка, с которой начинаются внутренние колонки (или первая строка таблицы) */
+    const inner=t.vs.filter(v=>!near(v.x0,L0)&&!near(v.x0,R0));if(inner.length&&hs.length>1){const y=Math.min(...inner.map(v=>v.y0)),i=hs.findIndex(h=>near(h.y0,y));
+      const k=i>=0?i:0;hs[k].t=thick;if(hs[k+1])hs[k+1].t=thick}else if(hs[1])hs[1].t=thick}
+  return R}
 /* текст в таблице: одинаковые отступы от линий ячейки, строки одного ряда — на одной линии */
 function tidyText(L,rules){if(!L.length)return L;
   /* общая линия строки: надписи одного ряда (разные ячейки) стоят ровно на одной высоте */

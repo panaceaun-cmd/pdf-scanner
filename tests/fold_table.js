@@ -16,6 +16,8 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
  const G=await page.evaluate(()=>{const o=ed.pages[0].ocr;return{W:o.W,H:o.H,rules:o.rules,lines:o.lines.map(l=>({t:l.t,x:l.x,base:l.base,fs:l.fs,w:l.w}))}});
  if(process.env.DBG)fs.writeFileSync('/tmp/fold_lines.json',JSON.stringify(G));const V=G.rules.filter(r=>r.x0===r.x1),Hh=G.rules.filter(r=>r.y0===r.y1);
  ok('все линии таблицы прямые (строго вертикальные или горизонтальные)',G.rules.every(r=>r.x0===r.x1||r.y0===r.y1));
+ {const ts=[...new Set(G.rules.map(r=>+r.t.toFixed(2)))].sort((a,b)=>a-b),xs=V.map(v=>v.x0),edge=V.filter(v=>v.x0===Math.min(...xs)||v.x0===Math.max(...xs)),inner=V.filter(v=>!edge.includes(v));
+  ok('линии таблицы двух толщин: внутренние одинаковые тонкие, рамка и заголовок вдвое толще',ts.length===2&&Math.abs(ts[1]/ts[0]-2)<.01&&edge.every(v=>v.t===ts[1])&&inner.every(v=>v.t===ts[0])&&Hh.filter(h=>h.t===ts[1]).length>=3,JSON.stringify(ts))}
  const left=V.filter(v=>v.x0<G.W*.15);
  ok('кривые левые вертикали у сгиба стали двумя сплошными прямыми',left.length===2&&left.every(v=>v.y1-v.y0>G.H*.45),left.map(v=>[v.x0,v.y0,v.y1].map(Math.round).join('/')).join(' '));
  ok('каждая колонка таблицы — одна сплошная линия (6 вертикалей)',V.length===6,String(V.length));

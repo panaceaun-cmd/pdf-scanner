@@ -846,7 +846,7 @@ async function openCam(keepDoc){
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();camOn=true;camLoop()}
 function camLoop(){
   const v=$('vid'),dc=cv(240,180),dx=dc.getContext('2d',{willReadFrequently:true}),sc=cv(480,360),sx=sc.getContext('2d',{willReadFrequently:true}),tx=cv(24,18).getContext('2d',{willReadFrequently:true});
-  let prev=null,stab=0,maxS=0,lost=0,armed=true,capT=0,thumb=null,busy=false,tF=0,alOk=false;
+  let prev=null,stab=0,maxS=0,lost=0,armed=true,capT=0,thumb=null,busy=false,tF=0,alOk=false,qSm=null,qMiss=0,qLost=0;
   const draw=q=>{const o=$('ov2'),w=o.clientWidth,h=o.clientHeight;o.width=w;o.height=h;const x=o.getContext('2d');if(!q||!v.videoWidth)return;
     const s=Math.min(w/v.videoWidth,h/v.videoHeight),ox=(w-v.videoWidth*s)/2,oy=(h-v.videoHeight*s)/2,P=q.map(p=>[ox+p[0]*v.videoWidth*s,oy+p[1]*v.videoHeight*s]);
     x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fillStyle=alOk?'rgba(46,230,166,.25)':'rgba(25,188,170,.12)';x.fill();
@@ -855,20 +855,24 @@ function camLoop(){
     if(!camOn)return;
     try{if(v.videoWidth&&!busy){
       {const k=176/Math.max(v.videoWidth,v.videoHeight);dc.width=Math.round(v.videoWidth*k);dc.height=Math.round(v.videoHeight*k)}dx.drawImage(v,0,0,dc.width,dc.height);
-      const q=detect(dx.getImageData(0,0,dc.width,dc.height).data,dc.width,dc.height,true);lastQ=q;
+      /* рамка сглаживается от кадра к кадру: дрожание в 1–3% не сбрасывает «держите ровно», и автоснимок срабатывает */
+      const q0=detect(dx.getImageData(0,0,dc.width,dc.height).data,dc.width,dc.height,true);
+      if(q0){if(!q0.every((p,i)=>Math.hypot(p[0]-(qSm?qSm[i][0]:9),p[1]-(qSm?qSm[i][1]:9))<.05)){qMiss=(qMiss||0)+1;if(!qSm||qMiss>2){qSm=q0;qMiss=0}}else{qMiss=0;qSm=qSm.map((p,i)=>[p[0]*.55+q0[i][0]*.45,p[1]*.55+q0[i][1]*.45])}}
+      else if(++qLost>3){qSm=null}
+      if(q0)qLost=0;const q=q0?qSm:(qLost<=3?qSm:null);lastQ=q;
       tx.drawImage(v,0,0,24,18);const td=tx.getImageData(0,0,24,18).data;let mad=0;if(thumb){for(let i=0;i<td.length;i+=4)mad+=Math.abs(td[i]-thumb[i]);mad/=432}
       if(q)lost=0;else lost++;if(q){if(!tF)tF=Date.now()}else if(lost>4)tF=0;alOk=!!q&&alignOk(q,v.videoWidth,v.videoHeight);
       if(!armed&&Date.now()-capT>1200&&(lost>5||mad>16)){armed=true;stab=0;maxS=0;tF=0}
-      if(q&&prev&&q.every((p,i)=>Math.hypot(p[0]-prev[i][0],p[1]-prev[i][1])<.025))stab++;else stab=0;prev=q;
+      if(q&&prev&&q.every((p,i)=>Math.hypot(p[0]-prev[i][0],p[1]-prev[i][1])<.03))stab++;else stab=0;prev=q&&q.map(p=>p.slice());
       let sh=0;
       if(q&&stab>=2){const W=480,H=Math.round(480*v.videoHeight/v.videoWidth);sc.height=H;sx.drawImage(v,0,0,W,H);const d2=sx.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);
         for(let i=0;i<W*H;i++)g[i]=(d2[i*4]*77+d2[i*4+1]*150+d2[i*4+2]*29)>>8;
         const xs=q.map(p=>p[0]*W),ys=q.map(p=>p[1]*H);sh=lapVar(g,W,Math.max(1,Math.min(...xs)|0),Math.max(1,Math.min(...ys)|0),Math.min(W-1,Math.max(...xs)|0),Math.min(H-1,Math.max(...ys)|0));maxS=Math.max(maxS*.97,sh)}
       draw(q);
-      const shapeOk=!q||ratioMode==='free'||paperLike(q,v.videoWidth,v.videoHeight),el=tF?Date.now()-tF:0,sOk=(sh>=30&&sh>=.8*maxS)||(stab>=14&&sh>=8),late=el>3000;
-      $('cst').textContent=!auto?'Ручной режим: нажмите кнопку':!q?'Наведите на документ':!shapeOk?'Нужен лист формата A4 целиком':!armed?'Сохранено. Покажите следующую страницу':alOk?(stab<6?'Держите ровно…':'Снимаю…'):late?'Снимаю и выравниваю лист…':'Выровняйте телефон над листом… '+Math.max(1,Math.ceil((3000-el)/1000))+' с';
+      const shapeOk=!q||ratioMode==='free'||paperLike(q,v.videoWidth,v.videoHeight),el=tF?Date.now()-tF:0,sOk=(sh>=30&&sh>=.8*maxS)||(stab>=14&&sh>=8)||(el>6000&&stab>=8),late=el>3000;
+      $('cst').textContent=!auto?'Ручной режим: нажмите кнопку':!q?'Наведите на документ':!shapeOk?'Нужен лист формата A4 целиком':!armed?'Сохранено. Покажите следующую страницу':alOk?(stab<6?'Держите ровно…':'Снимаю…'):late?(stab>=6&&sOk?'Снимаю и выравниваю лист…':'Держите ровно…'):'Выровняйте телефон над листом… '+Math.max(1,Math.ceil((3000-el)/1000))+' с';
       if(auto&&armed&&q&&shapeOk&&stab>=6&&sOk&&(alOk||late)){armed=false;capT=Date.now();tF=0;thumb=new Uint8ClampedArray(td);busy=true;await capture(q);busy=false}
-    }}catch(e){busy=false}
+    }}catch(e){busy=false;armed=true;toast('Не получилось: '+(e&&e.message||e))}
     setTimeout(step,150)};
   step()}
 $('shut').onclick=()=>{if(sysCam)return sysShot();if($('vid').videoWidth)capture(lastQ)};$('sysb').onclick=sysShot;

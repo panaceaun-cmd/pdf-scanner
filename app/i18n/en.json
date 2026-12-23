@@ -433,5 +433,9 @@
 "↶ Отменено": "↶ Undone",
 "↷ Возвращено": "↷ Redone",
 "Выравнивание": "Alignment",
-"Оригинал": "Original"
+"Оригинал": "Original",
+"Подождите, идёт распознавание текста…": "Please wait, text recognition in progress…",
+"⚖️ Сравнить с оригиналом": "⚖️ Compare with the original",
+"⚖️ Сравнение с оригиналом": "⚖️ Comparison with the original",
+"✕ Закрыть": "✕ Close"
 }

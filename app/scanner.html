@@ -94,6 +94,13 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .ozw{position:relative;overflow:hidden;touch-action:none;border-radius:4px}.ozw>.ocr{transform-origin:0 0}
 .ozb{position:absolute;right:6px;bottom:6px;display:flex;align-items:center;gap:2px;background:#000a;color:#fff;border-radius:18px;padding:2px;z-index:5;font-size:13px}
 .ozb button{width:34px;height:34px;border-radius:50%;color:#fff;font-size:20px;font-weight:700}.ozb span{min-width:44px;text-align:center}
+#owait{position:fixed;inset:0;z-index:60;background:#0006;display:flex;align-items:center;justify-content:center}#owait[hidden]{display:none}
+.owb{background:var(--card);color:var(--tx);border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;align-items:center;gap:10px;max-width:82%;text-align:center;box-shadow:0 8px 30px #0006}.owb b{font-size:17px}.owb small{color:var(--mu)}
+.osp{width:42px;height:42px;border-radius:50%;border:5px solid var(--ln);border-top-color:var(--ac);animation:osp 1s linear infinite}@keyframes osp{to{transform:rotate(360deg)}}
+#ocmp{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}:root.napp #ocmp{padding:0}
+.cmh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--ln)}.cmh b{flex:1;font-size:15px}
+.cmp{flex:1;min-height:0;position:relative;border-bottom:3px solid var(--ac)}.cmc{position:absolute;inset:0;overflow:hidden;touch-action:none;background:#7a7f84}
+.cmpg{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}.cmpg .oimg{opacity:1}.cml{position:absolute;left:8px;top:8px;z-index:4;background:#000a;color:#fff;font-size:12px;padding:3px 10px;border-radius:12px;pointer-events:none}
 .ib.ur{width:34px;font-size:22px;font-weight:700;flex:0 0 auto}.ib.ur:disabled{opacity:.3;cursor:default}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 :root{--ac2:#19bcaa;--glow:rgba(0,0,0,.18);--hd:var(--card);--bgi:none}
@@ -1776,7 +1783,7 @@ function fileDlg(getBytes,name){
 function showOcr(p,opt){opt=opt||{};
   const o=p.ocr,old=o&&!o.fit;if(old)try{ocrFit(o)}catch(e){}let tab=o?'L':'T';
   sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oalign" checked> <span id="oalt">Выравнивание</span></label><input type="checkbox" id="oshow" hidden></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
-   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button><button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
+   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button>'+(o?'<button class="done" id="tcmp" type="button">⚖️ Сравнить с оригиналом</button>':'')+'<button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');
   const setBg=()=>{const orig=$('oshow').checked;$('oalign').checked=!orig;$('oalt').textContent=orig?'Оригинал':'Выравнивание';const im=lay.querySelector('.oimg');if(!im)return;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv2',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig);requestAnimationFrame(()=>{try{domFit(lay,o)}catch(e){}})};
   if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
@@ -1824,6 +1831,7 @@ function showOcr(p,opt){opt=opt||{};
   else if(!p.txt.trim())$('tn').textContent='Текст не распознан. Распознавание работает в офлайн-версии: языковые модули лежат внутри приложения. На тестовой странице они недоступны.';
   $('ts').onclick=()=>{save();toast('Текст сохранён, по нему работает поиск')};
   $('tc').onclick=async()=>{save();try{await navigator.clipboard.writeText(p.txt);toast('Скопировано')}catch(e){toast('Не удалось скопировать')}};
+  if($('tcmp'))$('tcmp').onclick=()=>{sync();ocrCompare(p,o)};
   $('tx2').onclick=()=>{save();ocrExport(opt.tr?[p]:null,opt.tr?' ('+trName(opt.base.ocrTr.tgt)+')':'')};
   $('ttl').onclick=()=>{save();ocrTranslate(opt.tr?opt.base:p)};
   if(opt.tr)$('tbk').onclick=()=>showOcr(opt.base);else $('tr').onclick=()=>{p.ocr=null;p.txt='';p.ocrTr=null;ocr(true)}}
@@ -1922,11 +1930,40 @@ function ocrPlain(o){const L=o.lines.slice().sort((a,b)=>a.y-b.y||a.x-b.x),rows=
 let bgQ=Promise.resolve();
 function bgOcr(d){const todo=d.pages.filter(p=>!p.ocr&&!(p.txt||'').trim()&&!p.ocrP);if(!todo.length)return;toast('Текст распознаётся в фоне…');
   for(const p of todo){p.ocrP=bgQ=bgQ.then(()=>p.ocr?null:ocrPage(p)).then(()=>{if(docs.includes(d))persist()}).catch(()=>{}).finally(()=>{delete p.ocrP})}}
+/* сравнение с оригиналом: экран пополам — сверху выровненная распознанная страница, снизу снимок.
+   Увеличение/перемещение двумя пальцами или одним (и кнопками) на любой половине повторяется на другой: виден один и тот же участок */
+function ocrCompare(p,o){let w=$('ocmp');if(w)w.remove();w=document.createElement('div');w.id='ocmp';
+  const ar=o.W+' / '+o.H,tr=o.ang?'transform:rotate('+(-o.ang)+'deg);':'';
+  w.innerHTML='<div class="cmh"><b>⚖️ Сравнение с оригиналом</b><button class="done" type="button" id="cmx">✕ Закрыть</button></div>'
+   +'<div class="cmp" data-k="0"><span class="cml">Выравнивание</span><div class="cmc"><div class="ocr cmpg" style="aspect-ratio:'+ar+'"><img class="oimg" alt="" style="opacity:'+(o.bg?1:0)+'" src="'+(o.bg||p.view)+'">'+ocrHtml(o)+'</div></div></div>'
+   +'<div class="cmp" data-k="1"><span class="cml">Оригинал</span><div class="cmc"><div class="ocr cmpg" style="aspect-ratio:'+ar+'"><img class="oimg" alt="" style="opacity:1;'+tr+'" src="'+p.view+'"></div></div></div>';
+  document.body.appendChild(w);w.querySelectorAll('.ol').forEach(d=>{d.contentEditable='false';d.classList.remove('ow')});
+  const panes=[...w.querySelectorAll('.cmp')],pg=panes.map(x=>x.querySelector('.cmpg'));let z=1,tx=0,ty=0;
+  const clamp=()=>{const W2=panes[0].clientWidth,Hv=Math.min(panes[0].clientHeight,panes[1].clientHeight),Hp=pg[0].offsetHeight;z=Math.max(1,Math.min(8,z));
+    tx=Math.min(0,Math.max(W2-W2*z,tx));const minY=Math.min(0,Hv-Hp*z);ty=Math.min(0,Math.max(minY,ty))};
+  const apply=()=>{clamp();for(const e of pg)e.style.transform='translate('+tx+'px,'+ty+'px) scale('+z+')';w.querySelectorAll('.cmz').forEach(s2=>s2.textContent=Math.round(z*100)+'%')};
+  w._st=()=>({z,tx,ty});
+  for(const pn of panes){const zb=document.createElement('div');zb.className='ozb';zb.innerHTML='<button type="button" data-z="-">−</button><span class="cmz">100%</span><button type="button" data-z="+">+</button>';pn.appendChild(zb);
+    const zoomAt=(nz,cx,cy)=>{const r=pn.querySelector('.cmc').getBoundingClientRect(),x=cx-r.left,y=cy-r.top;nz=Math.max(1,Math.min(8,nz));tx=x-(x-tx)*nz/z;ty=y-(y-ty)*nz/z;z=nz;apply()};
+    zb.onclick=e=>{const b=e.target.closest('button');if(!b)return;const r=pn.getBoundingClientRect();zoomAt(z*(b.dataset.z==='+'?1.5:1/1.5),r.left+r.width/2,r.top+r.height/2)};
+    const P=new Map();let st=null,last=0,mv=false;const mid=()=>{const a=[...P.values()];return a.length>1?{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}:{x:a[0].x,y:a[0].y,d:0}};
+    const cmc=pn.querySelector('.cmc');
+    cmc.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===1)mv=false;st={...mid(),z,tx,ty}});
+    cmc.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!st)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const m=mid(),dx=m.x-st.x,dy=m.y-st.y;if(!mv&&Math.hypot(dx,dy)<6&&P.size<2)return;mv=true;
+      if(P.size>=2&&st.d>0){const nz=Math.max(1,Math.min(8,st.z*m.d/st.d)),r=cmc.getBoundingClientRect(),x0=st.x-r.left,y0=st.y-r.top;z=nz;tx=x0-(x0-st.tx)*nz/st.z+dx;ty=y0-(y0-st.ty)*nz/st.z+dy}else{tx=st.tx+dx;ty=st.ty+dy}apply()});
+    const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size)st={...mid(),z,tx,ty};else{st=null;if(!mv&&e.type==='pointerup'){const t=Date.now();if(t-last<300){zoomAt(z>1?1:2.5,e.clientX,e.clientY);last=0}else last=t}}};
+    cmc.addEventListener('pointerup',up);cmc.addEventListener('pointercancel',up);
+    cmc.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey)zoomAt(z*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);else{ty-=e.deltaY;tx-=e.deltaX;apply()}},{passive:false})}
+  $('cmx').onclick=()=>w.remove();requestAnimationFrame(apply);new ResizeObserver(()=>{if(w.isConnected)apply()}).observe(w)}
+/* окно ожидания поверх экрана: пока идёт распознавание */
+function waitOn(msg){let w=$('owait');if(!w){w=document.createElement('div');w.id='owait';w.innerHTML='<div class="owb"><i class="osp"></i><b></b><small></small></div>';document.body.appendChild(w)}
+  w.querySelector('b').textContent=msg;w.hidden=false;const t0=Date.now();clearInterval(w._t);w._t=setInterval(()=>{const s2=Math.round((Date.now()-t0)/1000);w.querySelector('small').textContent=s2+' с'},500)}
+function waitOff(){const w=$('owait');if(w){w.hidden=true;clearInterval(w._t)}}
 async function ocr(force){
   const p=ed.pages[pi];if(!p)return;
   if(!force&&(p.ocr||p.txt))return showOcr(p);
-  toast(ows?'Распознаю текст…':'Готовлю распознавание и распознаю текст…');
-  if(p.ocrP&&!force)await p.ocrP;else await ocrPage(p);if(docs.includes(ed))persist();if(p.ocrMs)toast('Распознано за '+(p.ocrMs/1000).toFixed(1)+' с');
+  waitOn('Подождите, идёт распознавание текста…');
+  try{if(p.ocrP&&!force)await p.ocrP;else await ocrPage(p)}finally{waitOff()}if(docs.includes(ed))persist();if(p.ocrMs)toast('Распознано за '+(p.ocrMs/1000).toFixed(1)+' с');
   showOcr(p)}
 
 /* экспорт и сохранение: каждый раз спрашиваем имя и папку */
@@ -2239,6 +2276,7 @@ function backClose(){
   if(!$('ed').hidden){if(document.querySelector('.ov')){renderEd();return}if(selMode){selMode=false;sel.clear();renderEd();return}$('eb').click()}}
 /* кнопка «Назад» в Android-приложении: окно → закрыть; любой экран → главный экран; на главном — выход только двойным нажатием */
 window.appBack=()=>{
+  if($('ocmp')){$('ocmp').remove();return'ok'}
   if(!$('sheet').hidden){$('sheet').hidden=true;padNext=null;return'ok'}
   if($('home').hidden){backClose();if($('home').hidden&&$('ed').hidden&&$('cam').hidden&&$('qr').hidden&&$('pdf').hidden)goHome();return'ok'}
   {const on=document.querySelector('nav button.on');if(on&&on.dataset.t!=='docs'){document.querySelector('nav button[data-t="docs"]').click();return'ok'}}
@@ -2247,6 +2285,7 @@ window.appBack=()=>{
 try{history.pushState({g:1},'')}catch(e){}
 addEventListener('popstate',()=>{
   const keepGuard=()=>{try{history.pushState({g:1},'')}catch(e){}};
+  if($('ocmp')){$('ocmp').remove();keepGuard();return}
   if(!$('sheet').hidden){$('sheet').hidden=true;padNext=null;keepGuard();return}
   if($('home').hidden){backClose();keepGuard();return}
   if(Date.now()-lastBack<2000){history.back();return}

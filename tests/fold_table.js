@@ -18,6 +18,12 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
  ok('все линии таблицы прямые (строго вертикальные или горизонтальные)',G.rules.every(r=>r.x0===r.x1||r.y0===r.y1));
  {const ts=[...new Set(G.rules.map(r=>+r.t.toFixed(2)))].sort((a,b)=>a-b),xs=V.map(v=>v.x0),edge=V.filter(v=>v.x0===Math.min(...xs)||v.x0===Math.max(...xs)),inner=V.filter(v=>!edge.includes(v));
   ok('линии таблицы двух толщин: внутренние одинаковые тонкие, рамка и заголовок вдвое толще',ts.length===2&&Math.abs(ts[1]/ts[0]-2)<.01&&edge.every(v=>Math.abs(v.t-ts[1])<.02)&&inner.every(v=>Math.abs(v.t-ts[0])<.02)&&Hh.filter(h=>Math.abs(h.t-ts[1])<.02).length>=3,JSON.stringify(ts))}
+ {const r=await page.evaluate(async s=>{const im=await loadImg(s),c=cv(im.width,im.height),x=c.getContext('2d');x.drawImage(im,0,0);x.fillStyle='#fff';
+   /* на снимке пропали куски правого края и верхней линии у правого угла */
+   x.fillRect(im.width*.88,im.height*.08,im.width*.04,im.height*.17);x.fillRect(im.width*.75,im.height*.085,im.width*.17,im.height*.01);
+   const i2=await loadImg(c.toDataURL('image/jpeg',.92)),R=tidyRules(pageRules(i2),i2.width,i2.height),V=R.filter(q=>q.x0===q.x1),H=R.filter(q=>q.y0===q.y1),xs=V.map(v=>v.x0),L=Math.min(...xs),Rx=Math.max(...xs),re=V.find(v=>v.x0===Rx),le=V.find(v=>v.x0===L);
+   return{same:Math.abs(re.y0-le.y0)<3&&Math.abs(re.y1-le.y1)<3,top:H.some(h=>Math.abs(h.y0-le.y0)<3&&h.x0<=L+3&&h.x1>=Rx-3)}},'data:image/jpeg;base64,'+fs.readFileSync(L.path.join(__dirname,'real_fold_scan.jpg')).toString('base64'));
+  ok('пропали куски края на снимке — рамка таблицы всё равно замкнута',r.same&&r.top,JSON.stringify(r))}
  const left=V.filter(v=>v.x0<G.W*.15);
  ok('кривые левые вертикали у сгиба стали двумя сплошными прямыми',left.length===2&&left.every(v=>v.y1-v.y0>G.H*.45),left.map(v=>[v.x0,v.y0,v.y1].map(Math.round).join('/')).join(' '));
  ok('каждая колонка таблицы — одна сплошная линия (6 вертикалей)',V.length===6,String(V.length));
@@ -29,7 +35,7 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
  ok('артикулы стоят на одной линии с названием товара (±15% высоты буквы)',ref.length>=6&&bs.every((d,i)=>d<=ref[i].fs*.15),ref.length+' / '+bs.map(Math.round).join(','));
  const gr=await page.evaluate(()=>ocrGrid(ed.pages[0].ocr).rows.map(r=>r.map(c=>c.t)));const row=gr.find(r=>r.some(c=>/25031223/.test(c)))||[];
  ok('Excel: строка таблицы разложена по ячейкам (товар | Ref. | кол-во | цена)',row.length>=5&&/Placa/.test(row.find(c=>/Placa/.test(c))||'')&&row.some(c=>/^7 placas/.test(c))&&row.some(c=>/151,55/.test(c)),JSON.stringify(row).slice(0,140));
- const chk=async big=>page.evaluate(big=>{let o=ed.pages[0].ocr;if(big){o=JSON.parse(JSON.stringify(o));o.lines.forEach(l=>{l.fs*=1.3;l.sx*=1.15;l.base+=l.fs*.1});o.fit=0;ocrFit(o)}
+ const chk=async big=>page.evaluate(big=>{let o=ed.pages[0].ocr;if(big){o=JSON.parse(JSON.stringify(o));o.lines.forEach((l,i)=>{l.fs*=1.3;l.sx*=1.15;l.base+=l.fs*.1;if(i%2)l.x-=l.fs*.45;else l.base-=l.fs*.35});o.fit=0;ocrFit(o)}
    const c=document.createElement('canvas').getContext('2d'),B=ocrBox(o),bad=[],cells={};
    for(const l of o.lines){if(!l.t.trim())continue;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8||!C.ra)continue;c.font=(l.b?'700 ':'')+'100px '+OFNT;const m=c.measureText(l.t),w=(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100*l.fs*l.sx;
      const r={t:l.t,x0:l.x,x1:l.x+w,y0:l.base-l.fs*.8,y1:l.base+l.fs*.24};if(r.x0<C.a+1||r.x1>C.b-1||r.y0<C.t+.5||r.y1>C.u-.5)bad.push(l.t.slice(0,25));

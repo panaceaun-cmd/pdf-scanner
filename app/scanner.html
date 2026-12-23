@@ -1389,7 +1389,12 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
   /* угол таблицы: вертикаль чуть не дошла до горизонтали, а горизонталь чуть не дошла до вертикали — соединяем (рамка замкнута) */
   const corner=()=>{for(const v of V2)for(const e of['y0','y1']){const hs=H2.filter(h=>Math.abs(h.y-v[e])<H*.03&&h.x1-h.x0>W*.25&&(h.x1>=v.x-W*.25&&h.x0<=v.x+W*.25));
      const h=hs.sort((a,b)=>Math.abs(a.y-v[e])-Math.abs(b.y-v[e]))[0];if(!h)continue;if(h.x1<v.x&&v.x-h.x1<W*.25)h.x1=v.x;if(h.x0>v.x&&h.x0-v.x<W*.25)h.x0=v.x;if(h.x0<=v.x+tol&&h.x1>=v.x-tol)v[e]=h.y}};
-  for(let k=0;k<2;k++){corner();synth();extV();V2=join(V2,'x','y0','y1',tol,.5,brV);extH();H2=join(H2,'y','x0','x1',tol,.5)}
+  /* оба края таблицы одной высоты: если у одного края верх (низ) — на линии таблицы почти во всю ширину, другой край доходит до неё же */
+  const edges=()=>{const done=new Set();for(const v of V2){if(done.has(v))continue;const g=V2.filter(u=>u.y0<v.y1&&u.y1>v.y0);g.forEach(u=>done.add(u));if(g.length<2)continue;
+     const L=g.reduce((m,u)=>u.x<m.x?u:m),R=g.reduce((m,u)=>u.x>m.x?u:m),tw=R.x-L.x;if(tw<W*.2)continue;
+     for(const[e,f]of[['y0',Math.min],['y1',Math.max]]){const y=f(L[e],R[e]);if(Math.abs(L[e]-R[e])<=tol)continue;const src=L[e]===y?L:R,dst=src===L?R:L;
+       const h=H2.find(h=>Math.abs(h.y-y)<=tol*2&&Math.min(h.x1,R.x)-Math.max(h.x0,L.x)>=tw*.5);if(!h)continue;dst[e]=y;if(h.x0>L.x)h.x0=L.x;if(h.x1<R.x)h.x1=R.x}}};
+  for(let k=0;k<2;k++){edges();corner();synth();extV();V2=join(V2,'x','y0','y1',tol,.5,brV);extH();H2=join(H2,'y','x0','x1',tol,.5)}
   /* короткий отрезок внутри таблицы, не касающийся ни одной колонки (подчёркивание, грязь на снимке), — не линия строки */
   H2=H2.filter(h=>{const vs=V2.filter(v=>h.y>v.y0+tol&&h.y<v.y1-tol);if(vs.length<3)return true;const L0=Math.min(...vs.map(v=>v.x)),R0=Math.max(...vs.map(v=>v.x));
     if(h.x0<L0-tol||h.x1>R0+tol)return true;const touch=vs.some(v=>Math.abs(v.x-h.x0)<=tol*2.5||Math.abs(v.x-h.x1)<=tol*2.5);return touch||h.x1-h.x0>=(R0-L0)*.35});
@@ -1415,7 +1420,7 @@ function tidyText(L,rules){if(!L.length)return L;
   const S=L.slice().sort((a,b)=>a.base-b.base);let g=[];const fl=()=>{if(g.length>1){const ok=g.every((a,i)=>g.every((b,j)=>i>=j||a.x+a.w<=b.x||b.x+b.w<=a.x));if(ok){const bs=g.map(v=>v.base).sort((a,b)=>a-b),m=bs[bs.length>>1];for(const v of g)v.base=m}}g=[]};
   for(const l of S){if(g.length&&l.base-g[0].base>Math.min(l.fs,g[0].fs)*.3)fl();g.push(l)}fl();
   const V=(rules||[]).filter(r=>r.x0===r.x1).map(r=>({x:r.x0,y0:r.y0,y1:r.y1}));if(!V.length)return L;
-  const cell=l=>{const ym=l.base-l.fs*.3;let a=null,b=null;for(const v of V){if(ym<v.y0||ym>v.y1)continue;if(v.x<=l.x+1&&(!a||v.x>a.x))a=v;if(v.x>=l.x+l.w-1&&(!b||v.x<b.x))b=v}return[a,b]};
+  const cell=l=>{const ym=l.base-l.fs*.3;let a=null,b=null;for(const v of V){if(ym<v.y0||ym>v.y1)continue;if(v.x<=l.x+l.fs*1.1&&(!a||v.x>a.x))a=v}for(const v of V){if(ym<v.y0||ym>v.y1)continue;if(v.x>=l.x+l.fs*1.2&&(!a||v.x>a.x+l.fs)&&(!b||v.x<b.x))b=v}return[a,b]}; /* надпись, начавшаяся чуть левее линии колонки (снимок), всё равно в своей ячейке */
   const grp={};for(const l of L){const[a,b]=cell(l);if(!a)continue;l._a=a.x;l._b=b?b.x:null;(grp[Math.round(a.x)]=grp[Math.round(a.x)]||[]).push(l)}
   const spread=v=>{if(v.length<2)return 1e9;const s2=v.slice().sort((a,b)=>a-b),m=s2[s2.length>>1];return v.reduce((s3,x)=>s3+Math.abs(x-m),0)/v.length};
   for(const k in grp){const G=grp[k];
@@ -1493,7 +1498,7 @@ let fs=l.fsh;
    (по ширине — сжимаем буквы, затем шрифт; по высоте — строки ячейки идут ровно друг под другом, при нехватке места шрифт ячейки уменьшается) */
 function ocrBox(o){const R=o.rules||[];return{V:R.filter(r=>r.x0===r.x1).map(r=>({x:r.x0,y0:Math.min(r.y0,r.y1),y1:Math.max(r.y0,r.y1)})),HR:R.filter(r=>r.y0===r.y1).map(r=>({x0:Math.min(r.x0,r.x1),x1:Math.max(r.x0,r.x1),y:r.y0}))}}
 function ocrCell(o,l,B){B=B||ocrBox(o);const ym=l.base-l.fs*.35,cov=B.V.filter(v=>ym>v.y0&&ym<v.y1),pad=Math.max(2,l.fs*.2),
-    av=cov.filter(v=>v.x<=l.x+l.fs*.3).sort((p,q)=>q.x-p.x)[0],bv=cov.filter(v=>v.x>=l.x+l.fs*.8).sort((p,q)=>p.x-q.x)[0],
+    av=cov.filter(v=>v.x<=l.x+l.fs*1.1).sort((p,q)=>q.x-p.x)[0],bv=cov.filter(v=>v.x>=l.x+l.fs*1.2&&(!av||v.x>av.x+l.fs)).sort((p,q)=>p.x-q.x)[0],
     a=av?av.x:0,b=bv?bv.x:o.W,hs=B.HR.filter(h=>h.x0<Math.min(b,l.x+l.w)-1&&h.x1>Math.max(a,l.x)+1),
     t=hs.filter(h=>h.y<=l.base-l.fs*.5).reduce((m,h)=>Math.max(m,h.y),-1e9),u=hs.filter(h=>h.y>l.base-l.fs*.5).reduce((m,h)=>Math.min(m,h.y),1e9);
   return{a,b,ra:!!av,t,u,pad}}

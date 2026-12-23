@@ -22,5 +22,13 @@ const L=require('./lib');
  const t2=await g();ok('перемещение нижней — верхняя двигается так же',t2[0]!==t[0]&&t2[0]===t2[1],t2.join(' | '));
  for(let i=0;i<5;i++)await page.locator('#ocmp .cmp[data-k="1"] .ozb button[data-z="-"]').click();
  const t3=await g();ok('кнопки − на нижней уменьшают обе',t3[0]===t3[1]&&/scale\(1\)/.test(t3[0]),t3[0]);
+ // правка на распознанной странице прямо при сравнении
+ const lr=await page.evaluate(()=>{const d=document.querySelector('#ocmp .cmp[data-k="0"] .ol');const b=d.getBoundingClientRect();return{x:b.left+Math.min(20,b.width/2),y:b.top+b.height/2}});
+ await pe(0,'pointerdown',1,lr.x,lr.y);await pe(0,'pointerup',1,lr.x,lr.y);await page.waitForTimeout(200);
+ ok('касание строки сверху открывает её на правку',await page.evaluate(()=>!$('cme').hidden&&$('cmin').value==='Первая строка'));
+ await page.locator('#cmin').fill('Исправленная строка');
+ ok('исправление сразу видно на распознанной странице',await page.evaluate(()=>document.querySelector('#ocmp .cmp[data-k="0"] .ol').textContent==='Исправленная строка'));
+ await page.locator('#cmok').click();
  ok('«Назад» закрывает сравнение',await page.evaluate(()=>appBack()==='ok'&&!$('ocmp')&&!$('sheet').hidden));
+ ok('правка сохранена: видна в окне текста и в документе',await page.evaluate(()=>[...document.querySelectorAll('#olay .ol')].some(d=>d.textContent==='Исправленная строка')&&ed.pages[0].txt.includes('Исправленная строка')));
  await done()})();

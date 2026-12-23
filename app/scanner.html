@@ -99,6 +99,8 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .osp{width:42px;height:42px;border-radius:50%;border:5px solid var(--ln);border-top-color:var(--ac);animation:osp 1s linear infinite}@keyframes osp{to{transform:rotate(360deg)}}
 #ocmp{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}:root.napp #ocmp{padding:0}
 .cmh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--ln)}.cmh b{flex:1;font-size:15px}
+.cme{display:flex;gap:6px;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--ln)}.cme[hidden]{display:none}.cme input{flex:1;font-size:17px;margin:0}.cmt{margin:0;padding:4px 12px;font-size:12px;color:var(--mu);background:var(--card)}.cmt[hidden]{display:none}
+#ocmp .ol.sel{background:rgba(25,188,170,.25);outline:2px solid var(--ac)}
 .cmp{flex:1;min-height:0;position:relative;border-bottom:3px solid var(--ac)}.cmc{position:absolute;inset:0;overflow:hidden;touch-action:none;background:#7a7f84}
 .cmpg{position:absolute;left:0;top:0;width:100%;transform-origin:0 0}.cmpg .oimg{opacity:1}.cml{position:absolute;left:8px;top:8px;z-index:4;background:#000a;color:#fff;font-size:12px;padding:3px 10px;border-radius:12px;pointer-events:none}
 .ib.ur{width:34px;font-size:22px;font-weight:700;flex:0 0 auto}.ib.ur:disabled{opacity:.3;cursor:default}
@@ -1843,7 +1845,7 @@ function showOcr(p,opt){opt=opt||{};
   else if(!p.txt.trim())$('tn').textContent='Текст не распознан. Распознавание работает в офлайн-версии: языковые модули лежат внутри приложения. На тестовой странице они недоступны.';
   $('ts').onclick=()=>{save();toast('Текст сохранён, по нему работает поиск')};
   $('tc').onclick=async()=>{save();try{await navigator.clipboard.writeText(p.txt);toast('Скопировано')}catch(e){toast('Не удалось скопировать')}};
-  if($('tcmp'))$('tcmp').onclick=()=>{sync();ocrCompare(p,o)};
+  if($('tcmp'))$('tcmp').onclick=()=>{sync();ocrCompare(p,o,ed2=>{if(!ed2)return;if(tab==='L'){lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}else tx.value=lines().join('\n');save();try{oRec()}catch(e){}toast('Правки сохранены')})};
   $('tx2').onclick=()=>{save();ocrExport(opt.tr?[p]:null,opt.tr?' ('+trName(opt.base.ocrTr.tgt)+')':'')};
   $('ttl').onclick=()=>{save();ocrTranslate(opt.tr?opt.base:p)};
   if(opt.tr)$('tbk').onclick=()=>showOcr(opt.base);else $('tr').onclick=()=>{p.ocr=null;p.txt='';p.ocrTr=null;ocr(true)}}
@@ -1944,12 +1946,19 @@ function bgOcr(d){const todo=d.pages.filter(p=>!p.ocr&&!(p.txt||'').trim()&&!p.o
   for(const p of todo){p.ocrP=bgQ=bgQ.then(()=>p.ocr?null:ocrPage(p)).then(()=>{if(docs.includes(d))persist()}).catch(()=>{}).finally(()=>{delete p.ocrP})}}
 /* сравнение с оригиналом: экран пополам — сверху выровненная распознанная страница, снизу снимок.
    Увеличение/перемещение двумя пальцами или одним (и кнопками) на любой половине повторяется на другой: виден один и тот же участок */
-function ocrCompare(p,o){let w=$('ocmp');if(w)w.remove();w=document.createElement('div');w.id='ocmp';
+function ocrCompare(p,o,onClose){let w=$('ocmp');if(w)w.remove();w=document.createElement('div');w.id='ocmp';
   const ar=o.W+' / '+o.H,tr=o.ang?'transform:rotate('+(-o.ang)+'deg);':'';
   w.innerHTML='<div class="cmh"><b>⚖️ Сравнение с оригиналом</b><button class="done" type="button" id="cmx">✕ Закрыть</button></div>'
+   +'<div class="cme" id="cme" hidden><input id="cmin" type="text" class="fld" aria-label="Правка строки"><button class="done" id="cmok" type="button">✓</button></div><p class="cmt" id="cmt">✏️ Нажмите на строку сверху, чтобы исправить её</p>'
    +'<div class="cmp" data-k="0"><span class="cml">Выравнивание</span><div class="cmc"><div class="ocr cmpg" style="aspect-ratio:'+ar+'"><img class="oimg" alt="" style="opacity:'+(o.bg?1:0)+'" src="'+(o.bg||p.view)+'">'+ocrHtml(o)+'</div></div></div>'
    +'<div class="cmp" data-k="1"><span class="cml">Оригинал</span><div class="cmc"><div class="ocr cmpg" style="aspect-ratio:'+ar+'"><img class="oimg" alt="" style="opacity:1;'+tr+'" src="'+p.view+'"></div></div></div>';
   document.body.appendChild(w);w.querySelectorAll('.ol').forEach(d=>{d.contentEditable='false';d.classList.remove('ow')});
+  /* правка распознанной страницы прямо при сравнении: нажатая строка открывается в поле сверху, что пишете — сразу на листе */
+  let cur=null,edited=false;const inp=w.querySelector('#cmin'),bar=w.querySelector('#cme'),hint=w.querySelector('#cmt');
+  const pick=d=>{w.querySelectorAll('.cmp .ol.sel').forEach(x=>x.classList.remove('sel'));cur=d;if(!d){bar.hidden=true;hint.hidden=false;return}d.classList.add('sel');inp.value=o.lines[+d.dataset.i].t;bar.hidden=false;hint.hidden=true;setTimeout(()=>{try{inp.focus()}catch(e){}},30)};
+  inp.oninput=()=>{if(!cur)return;const L=o.lines[+cur.dataset.i];L.t=inp.value;L.lw=null;L.ed=1;cur.textContent=inp.value;cur.classList.add('oled');edited=true};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();pick(null);inp.blur()}};w.querySelector('#cmok').onclick=()=>{pick(null);inp.blur()};
+  w._pick=pick;
   const panes=[...w.querySelectorAll('.cmp')],pg=panes.map(x=>x.querySelector('.cmpg'));let z=1,tx=0,ty=0;
   const clamp=()=>{const W2=panes[0].clientWidth,Hv=Math.min(panes[0].clientHeight,panes[1].clientHeight),Hp=pg[0].offsetHeight;z=Math.max(1,Math.min(8,z));
     tx=Math.min(0,Math.max(W2-W2*z,tx));const minY=Math.min(0,Hv-Hp*z);ty=Math.min(0,Math.max(minY,ty))};
@@ -1963,10 +1972,12 @@ function ocrCompare(p,o){let w=$('ocmp');if(w)w.remove();w=document.createElemen
     cmc.addEventListener('pointerdown',e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===1)mv=false;st={...mid(),z,tx,ty}});
     cmc.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!st)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const m=mid(),dx=m.x-st.x,dy=m.y-st.y;if(!mv&&Math.hypot(dx,dy)<6&&P.size<2)return;mv=true;
       if(P.size>=2&&st.d>0){const nz=Math.max(1,Math.min(8,st.z*m.d/st.d)),r=cmc.getBoundingClientRect(),x0=st.x-r.left,y0=st.y-r.top;z=nz;tx=x0-(x0-st.tx)*nz/st.z+dx;ty=y0-(y0-st.ty)*nz/st.z+dy}else{tx=st.tx+dx;ty=st.ty+dy}apply()});
-    const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size)st={...mid(),z,tx,ty};else{st=null;if(!mv&&e.type==='pointerup'){const t=Date.now();if(t-last<300){zoomAt(z>1?1:2.5,e.clientX,e.clientY);last=0}else last=t}}};
+    const up=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size)st={...mid(),z,tx,ty};else{st=null;if(!mv&&e.type==='pointerup'){
+        const hitL=pn.dataset.k==='0'&&(document.elementFromPoint(e.clientX,e.clientY)||e.target).closest&&(document.elementFromPoint(e.clientX,e.clientY)||e.target).closest('.ol');if(hitL){w._pick(hitL);last=0;return}
+        const t=Date.now();if(t-last<300){zoomAt(z>1?1:2.5,e.clientX,e.clientY);last=0}else last=t}}};
     cmc.addEventListener('pointerup',up);cmc.addEventListener('pointercancel',up);
     cmc.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey)zoomAt(z*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);else{ty-=e.deltaY;tx-=e.deltaX;apply()}},{passive:false})}
-  $('cmx').onclick=()=>w.remove();requestAnimationFrame(apply);new ResizeObserver(()=>{if(w.isConnected)apply()}).observe(w)}
+  w._close=()=>{w.remove();if(onClose)onClose(edited)};$('cmx').onclick=()=>w._close();requestAnimationFrame(apply);new ResizeObserver(()=>{if(w.isConnected)apply()}).observe(w)}
 /* окно ожидания поверх экрана: пока идёт распознавание */
 function waitOn(msg){let w=$('owait');if(!w){w=document.createElement('div');w.id='owait';w.innerHTML='<div class="owb"><i class="osp"></i><b></b><small></small></div>';document.body.appendChild(w)}
   w.querySelector('b').textContent=msg;w.hidden=false;const t0=Date.now();clearInterval(w._t);w._t=setInterval(()=>{const s2=Math.round((Date.now()-t0)/1000);w.querySelector('small').textContent=s2+' с'},500)}
@@ -2288,7 +2299,7 @@ function backClose(){
   if(!$('ed').hidden){if(document.querySelector('.ov')){renderEd();return}if(selMode){selMode=false;sel.clear();renderEd();return}$('eb').click()}}
 /* кнопка «Назад» в Android-приложении: окно → закрыть; любой экран → главный экран; на главном — выход только двойным нажатием */
 window.appBack=()=>{
-  if($('ocmp')){$('ocmp').remove();return'ok'}
+  if($('ocmp')){const w=$('ocmp');w._close?w._close():w.remove();return'ok'}
   if(!$('sheet').hidden){$('sheet').hidden=true;padNext=null;return'ok'}
   if($('home').hidden){backClose();if($('home').hidden&&$('ed').hidden&&$('cam').hidden&&$('qr').hidden&&$('pdf').hidden)goHome();return'ok'}
   {const on=document.querySelector('nav button.on');if(on&&on.dataset.t!=='docs'){document.querySelector('nav button[data-t="docs"]').click();return'ok'}}
@@ -2297,7 +2308,7 @@ window.appBack=()=>{
 try{history.pushState({g:1},'')}catch(e){}
 addEventListener('popstate',()=>{
   const keepGuard=()=>{try{history.pushState({g:1},'')}catch(e){}};
-  if($('ocmp')){$('ocmp').remove();keepGuard();return}
+  if($('ocmp')){const w=$('ocmp');w._close?w._close():w.remove();keepGuard();return}
   if(!$('sheet').hidden){$('sheet').hidden=true;padNext=null;keepGuard();return}
   if($('home').hidden){backClose();keepGuard();return}
   if(Date.now()-lastBack<2000){history.back();return}

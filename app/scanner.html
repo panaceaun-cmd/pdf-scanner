@@ -85,6 +85,11 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}.fmts .act{display:flex;align-items:center;gap:10px;text-align:left;width:100%}.fmts .act small{font-weight:500;opacity:.75;font-size:12px}.fmts .act.on{border-color:#f5a300;background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00}.opatch{position:absolute;display:none;pointer-events:none}.origv .opatch.on{display:block}.origv .ol{color:transparent!important;caret-color:#111;background:rgba(40,120,255,.10);box-shadow:inset 0 -2px 0 rgba(40,120,255,.55);border-radius:2px}.origv .ol.oled{color:#111!important;background:none;box-shadow:none}.origv .ol::selection,.origv .ol *::selection{background:rgba(25,140,255,.35)}.ocr .ol:focus{background:#ffeb3b55;outline:1px dashed #f5a300}
 .ol{position:absolute;white-space:pre;line-height:1;transform-origin:0 0;font-family:"Roboto","DejaVu Sans",Arial,sans-serif;color:#111;outline:none;padding:0;margin:0}
 .ow{text-decoration:underline wavy #f08c00;text-decoration-thickness:1.5px;text-underline-offset:2px;background:rgba(255,170,0,.16)}.origv .ow{background:none}#odb{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 6px;color:#8a5a00}.ol:focus,.ol.sel{background:rgba(25,188,170,.22);outline:1px solid #19bcaa}#oebar{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:6px 0}
+:root.napp{padding-top:0!important;padding-bottom:0!important}
+/* инструменты в два ряда — видны все сразу, листать не нужно */
+.tb.tb2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible}
+.tb.tb2 button{min-width:0;padding:6px 2px;line-height:1.15;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.tb.tb2 button .e{font-size:20px}
 .ib.ur{width:34px;font-size:22px;font-weight:700;flex:0 0 auto}.ib.ur:disabled{opacity:.3;cursor:default}
 .orules{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 :root{--ac2:#19bcaa;--glow:rgba(0,0,0,.18);--hd:var(--card);--bgi:none}
@@ -159,7 +164,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
 #home>nav button .e{font-size:24px;line-height:1.1;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 #home>nav button.on{margin-top:0;transform:translateY(4px);padding:10px 2px 12px;z-index:3;border-color:#f5a300;background:linear-gradient(180deg,#fff9c4 0%,#ffe066 60%,#ffd54f 100%);color:#3b2a00;box-shadow:0 -3px 8px rgba(120,80,0,.3),inset 0 1px 0 #fff}
 </style>
-<script>try{var s=localStorage.getItem('pdfs.style')||'panacea',t=localStorage.getItem('pdfs.theme');document.documentElement.dataset.style=s;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{if(window.PanaceaApp)document.documentElement.classList.add('napp')}catch(e){}try{var s=localStorage.getItem('pdfs.style')||'panacea',t=localStorage.getItem('pdfs.theme');document.documentElement.dataset.style=s;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <div id="home" class="scr">
@@ -223,7 +228,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
   </header>
   <div id="stage"><img id="pv" alt=""><span id="cnt"></span></div>
   <div id="thumbs"></div>
-  <div class="tb">
+  <div class="tb tb2" id="etb">
     <button id="addc"><span class="e">➕</span>Добавить</button>
     <button id="crop"><span class="e">✂️</span>Края</button>
     <button id="rot"><span class="e">🔄</span>Повернуть</button>
@@ -249,7 +254,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
   </header>
   <div id="pdw"><div id="pdv"><div id="pdp"></div></div><span id="pgn"></span></div>
   <div class="tb" id="pdc" hidden><button data-c="#d00000" class="on" style="color:#d00000">⬤</button><button data-c="#1a4fd8" style="color:#1a4fd8">⬤</button><button data-c="#0a8a3a" style="color:#0a8a3a">⬤</button><button data-c="#111111" style="color:#111111">⬤</button></div>
-  <div class="tb" id="pdt">
+  <div class="tb tb2" id="pdt">
     <button data-t="hand" class="on"><span class="e">✋</span>Просмотр</button>
     <button data-t="hl"><span class="e">🖍</span>Выделить</button>
     <button data-t="ink"><span class="e">✏️</span>Рисовать</button>
@@ -1207,10 +1212,21 @@ function inkFit(lines,im,rules){const W=im.width,H=im.height,c=cv(W,H),x=c.getCo
     const xh=b1-b0+1;
     return{...l,x:nx0,w:nx1-nx0,y:ny0,h:ny1-ny0,xh:xh>=3?xh:0,bl:Y0+b1+1,y0:l.y,h0:l.h}})}
 /* одна и та же надпись, найденная дважды (основной проход и проход мелкого шрифта), остаётся один раз */
+/* смешение алфавитов: латинское слово, прочитанное русскими буквами-двойниками («Тасо» вместо «Taco») в испанской/английской строке, и наоборот;
+   одинокая кавычка в начале строки без пары убирается */
+const CY2LA={'А':'A','В':'B','С':'C','Е':'E','Н':'H','К':'K','М':'M','О':'O','Р':'P','Т':'T','Х':'X','а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','і':'i'},LA2CY=Object.fromEntries(Object.entries(CY2LA).map(([c,l])=>[l,c]));
+function fixMix(t){if(!t)return t;const ws=t.split(' '),cy=w=>(w.match(/[\u0400-\u04ff]/g)||[]).length,la=w=>(w.match(/[A-Za-z\u00c0-\u024f]/g)||[]).length;
+  const C=ws.reduce((s2,w)=>s2+cy(w),0),Lt=ws.reduce((s2,w)=>s2+la(w),0);
+  const conv=(w,M)=>{const core=w.replace(/[^\p{L}]/gu,'');return core.length>=2&&[...core].every(ch=>M[ch])?[...w].map(ch=>M[ch]||ch).join(''):w};
+  let out=ws;if(Lt>C*2)out=ws.map(w=>cy(w)&&!la(w)?conv(w,CY2LA):w);else if(C>Lt*2)out=ws.map(w=>la(w)&&!cy(w)&&!/\d/.test(w)&&/[a-z]/.test(w)?conv(w,LA2CY):w);
+  t=out.join(' ');if(/^['"«‘’“]\p{L}/u.test(t)&&!/['"»’”]/.test(t.slice(1)))t=t.slice(1);return t}
 function ocrDedupe(L){const n=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),out=[];
   for(const l of L.slice().sort((a,b)=>b.t.length*(b.c||80)-a.t.length*(a.c||80))){
     const hit=out.find(o=>{const ix=Math.min(o.x+o.w,l.x+l.w)-Math.max(o.x,l.x),iy=Math.min(o.y+o.h,l.y+l.h)-Math.max(o.y,l.y);return ix>0&&iy>0&&ix*iy>.45*Math.min(o.w*o.h,l.w*l.h)});
-    if(hit){const a=n(l.t),b=n(hit.t);if(!a||b.includes(a)||(l.c||80)<(hit.c||80)-5||a.length<=2)continue}
+    /* повтор — только если это тот же текст (или мусор); другая уверенно распознанная надпись остаётся:
+       у соседней строки бывает слишком высокая рамка, и тогда терялась, например, нижняя строка таблицы «TOTAL / ИТОГО» */
+    if(hit){const a=n(l.t),b=n(hit.t);let m=0;const B2=b.split('');for(const ch of a){const i=B2.indexOf(ch);if(i>=0){m++;B2.splice(i,1)}}const sim=a&&b?2*m/(a.length+b.length):0;
+      if(!a||b.includes(a)||a.length<=2||((l.c||80)<(hit.c||80)-5&&(sim>=.5||(l.c||80)<60)))continue}
     out.push(l)}
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
 /* наклон листа (градусы): угол, при котором строки текста и линии дают самые «резкие» ряды */
@@ -1726,7 +1742,7 @@ async function ocrPage(p){
   try{const pu=await prep(srcU,rules0),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc,rules);
     try{lines=await smallPass(pu,sc,lines,srcU,rules0)}catch(e){}}catch(e){ows=null;owsP=null;p.ocrErr=String(e&&e.message||e||'нет ответа')}
   if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
-  if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines)}
+  if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines);lines.forEach(l=>{l.t=fixMix(l.t)})}
   p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;
   if(p.ocr){await ocrDecor(p,p.ocr,srcU,rules0);ocrFit(p.ocr)}
   p.txt=p.ocr?ocrPlain(p.ocr):plain.trim();p.ocrMs=Math.round(performance.now()-t0);return p.ocr}

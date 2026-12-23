@@ -1132,10 +1132,14 @@ let prepS=1;
 const OFNT='"Roboto","DejaVu Sans",Arial,sans-serif';
 function findRules(d,W,H){
   const dark=new Uint8Array(W*H);for(let i=0;i<W*H;i++)dark[i]=d[i*4]<155?1:0;
+  /* тонкая бледная линия (размытый снимок с телефона) светлее порога, но темнее бумаги по обе стороны — тоже линия */
+  /* (только для вертикальных линий: их на снимке находит хуже всего; горизонтальные строки текста так за линии не примем) */
+  const darkV=dark.slice(),dark2=dark.slice();if(!window.__noRidge){const g=i=>d[i*4],R=3,dv=+window.__ridge||22;for(let y=R;y<H-R;y++)for(let X=R;X<W-R;X++){const i=y*W+X;if(dark[i])continue;const v=g(i);if(v>215)continue;
+    if(v<g(i-R)-dv&&v<g(i+R)-dv)darkV[i]=1;if(v<g(i-R*W)-dv*(+window.__ridgeH||1.6)&&v<g(i+R*W)-dv*(+window.__ridgeH||1.6))dark2[i]=1}}
   const res=[];
   for(const vert of[0,1]){
     const A=vert?H:W,B=vert?W:H,minL=vert?Math.max(30,Math.round(A*.045)):Math.max(40,Math.round(A*.1)),maxT=Math.max(6,Math.round(B*.012)),
-      at=(a,b)=>b<0||b>=B?0:(vert?dark[a*W+b]:dark[b*W+a]);
+      at=(a,b)=>b<0||b>=B?0:(vert?darkV[a*W+b]:dark2[b*W+a]);
     let act=[];
     for(let b=0;b<=B;b++){
       const segs=[];
@@ -1169,14 +1173,16 @@ const WL_CY='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ�
 /* строки с сомнительными словами или низкой уверенностью: строка целиком вырезается, увеличивается до высоты ~64 px
    и распознаётся ещё раз (контекст всей строки помогает словарю); берётся более уверенное чтение */
 async function linePass(pu,sc,lines){if(window.__noLinePass)return lines;const ws=await getWs();if(!ws||!ws.length)return lines;
-  const im=await loadImg(pu),jobs=lines.filter(l=>(l.lw||l.c<(+window.__lpC||82))&&l.w>0&&l.h>0).slice(0,160);if(!jobs.length)return lines;
+  const im=await loadImg(pu),hs=lines.map(l=>l.h).sort((a,b)=>a-b),mh=hs[hs.length>>1]||1,
+    jobs=lines.filter(l=>(l.lw||l.c<(+window.__lpC||82))&&l.w>0&&l.h>0&&l.h<mh*1.8).slice(0,160);if(!jobs.length)return lines;
   const one=async(wk,l)=>{const h=l.h*sc,m=Math.max(4,h*.3),x0=Math.max(0,l.x*sc-m),y0=Math.max(0,l.y*sc-m),x1=Math.min(im.width,(l.x+l.w)*sc+m),y1=Math.min(im.height,(l.y+l.h)*sc+m);
     if(x1-x0<4||y1-y0<4)return;const f=Math.max(1,Math.min(3.5,(+window.__lpH||64)/Math.max(1,h))),pd=20,c=cv(Math.round((x1-x0)*f)+2*pd,Math.round((y1-y0)*f)+2*pd),x=c.getContext('2d');
     x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,x1-x0,y1-y0,pd,pd,c.width-2*pd,c.height-2*pd);
     let d=null;try{d=(await tmo(wk.recognize(c.toDataURL('image/png')),30000)).data}catch(e){return}
     const wd=(d.words&&d.words.length?d.words:(d.lines||[]).flatMap(q=>q.words||[])).filter(q=>q.text&&q.text.trim());if(!wd.length)return;
+    const yc=wd.map(q=>(q.bbox.y0+q.bbox.y1)/2),wh=wd.map(q=>q.bbox.y1-q.bbox.y0).sort((a,b)=>a-b)[wd.length>>1]||1;if(Math.max(...yc)-Math.min(...yc)>wh*.8)return; /* в вырезке оказалось две строки — не трогаем */
     const c2=wd.reduce((s2,q)=>s2+(q.confidence||0),0)/wd.length,t2=wd.map(q=>q.text.trim()).join(' ');
-    const n=t=>t.replace(/[^\p{L}\p{N}]/gu,'').length;if(c2<l.c+3||n(t2)<n(l.t)*.6||n(t2)>n(l.t)*1.5+3)return;
+    const n=t=>t.replace(/[^\p{L}\p{N}]/gu,'').length;if(c2<l.c+3||n(t2)<n(l.t)*(l.c<50?.6:.85)||n(t2)>n(l.t)*1.5+3)return;
     l.t=t2;l.c=c2;const lw=wd.map(q=>wDoubt(q.text.trim(),q.confidence));l.lw=lw.some(Boolean)?lw:null;
     /* рамки слов — в координатах страницы */
     l.wb=wd.map(q=>({x0:(q.bbox.x0-pd)/f/sc+x0/sc,x1:(q.bbox.x1-pd)/f/sc+x0/sc,y0:(q.bbox.y0-pd)/f/sc+y0/sc,y1:(q.bbox.y1-pd)/f/sc+y0/sc,c:q.confidence||0}))};
@@ -1315,12 +1321,12 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
   for(const v of V2){for(const e of['y0','y1']){let bst=null,bd=tol*2.5;for(const h of H2){const dd=Math.abs(h.y-v[e]);if(dd<bd&&v.x>=h.x0-tol*2.5&&v.x<=h.x1+tol*2.5){bd=dd;bst=h}}if(bst)v[e]=bst.y}}
   /* внутренняя вертикаль, не дошедшая до общей верхней или нижней линии таблицы (кусок у сгиба не найден), продлевается до неё */
   const extV=()=>{for(const v of V2)for(const[e,sg]of[['y0',-1],['y1',1]]){const og=V2.filter(u=>u!==v&&u.y0<v.y1&&u.y1>v.y0),xs=og.map(u=>u.x).concat(v.x),mn=Math.min(...xs),mx=Math.max(...xs),ends=og.filter(u=>u.x>mn+tol&&u.x<mx-tol).map(u=>u[e]);
-    const h=H2.filter(h=>h.x0<v.x-tol&&h.x1>v.x+tol&&(h.y-v[e])*sg>tol&&(h.y-v[e])*sg<H*.5&&ends.filter(y=>Math.abs(y-h.y)<=tol).length>=Math.min(2,Math.max(1,ends.length))&&((h.y-v[e])*sg<H*.12||(G=>G.length>0&&G.every(g=>g.x0<v.x-tol&&g.x1>v.x+tol))(H2.filter(g=>(g.y-v[e])*sg>tol&&(h.y-g.y)*sg>tol&&g.x1-g.x0>(h.x1-h.x0)*.6)))).sort((p,q)=>(p.y-q.y)*sg)[0];if(h)v[e]=h.y}};extV();
+    const h=H2.filter(h=>h.x0<v.x-tol&&h.x1>v.x+tol&&(h.y-v[e])*sg>tol&&(h.y-v[e])*sg<H*.5&&ends.filter(y=>Math.abs(y-h.y)<=tol).length>=Math.min(2,Math.max(1,ends.length))&&((h.y-v[e])*sg<H*.12||(v.y1-v.y0)>=Math.abs(h.y-v[e])*.5&&(G=>G.length>0&&G.every(g=>g.x0<v.x-tol&&g.x1>v.x+tol))(H2.filter(g=>(g.y-v[e])*sg>tol&&(h.y-g.y)*sg>tol&&g.x1-g.x0>(h.x1-h.x0)*.6)))).sort((p,q)=>(p.y-q.y)*sg)[0];if(h)v[e]=h.y}};extV();
   /* горизонталь, прошедшая бо́льшую часть таблицы, доводится до её краёв (кусок у края не нашёлся) */
   const extH=()=>{for(const h of H2){const vs=V2.filter(v=>h.y>=v.y0-tol&&h.y<=v.y1+tol);if(vs.length<3)continue;const L0=Math.min(...vs.map(v=>v.x)),R0=Math.max(...vs.map(v=>v.x));
     /* конец линии строки повис внутри таблицы (не у колонки), а почти все строки таблицы во всю ширину — значит, кусок на снимке не нашёлся */
     {const at=x=>vs.some(v=>Math.abs(v.x-x)<=tol*2.5),T2=H2.filter(g=>g.y>=Math.max(...vs.map(v=>v.y0))-tol&&g.y<=Math.min(...vs.map(v=>v.y1))+tol),full=T2.filter(g=>g.x1-g.x0>=(R0-L0)*.9).length;
-     if(T2.length>=4&&full>=T2.length*.6){if(!at(h.x0)&&h.x0>L0)h.x0=L0;if(!at(h.x1)&&h.x1<R0)h.x1=R0}}
+     if(T2.length>=4&&full>=T2.length*.6&&(at(h.x0)||at(h.x1))){if(!at(h.x0)&&h.x0>L0)h.x0=L0;if(!at(h.x1)&&h.x1<R0)h.x1=R0}}
     if(h.x0>L0-tol*2&&h.x1<R0+tol*2&&h.x1-h.x0>=(R0-L0)*.6){h.x0=Math.min(h.x0,L0);h.x1=Math.max(h.x1,R0)}}};extH();
   /* край таблицы на снимке почти не виден, но много линий строк кончаются на одной вертикали — рисуем край по ним */
   const synth=()=>{const tv0=(V2.map(v=>v.t).sort((a,b)=>a-b)[V2.length>>1])||2;for(const sd of['x0','x1']){const E=H2.filter(h=>h.x1-h.x0>W*.3).sort((a,b)=>a[sd]-b[sd]);let g=[];
@@ -1328,7 +1334,14 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
        let v=V2.find(v=>Math.abs(v.x-x)<=tol*3&&v.y0<y1&&v.y1>y0);if(v){v.y0=Math.min(v.y0,y0);v.y1=Math.max(v.y1,y1)}else V2.push(v={x,y0,y1,t:tv0});
        for(const h of g)h[sd]=v.x;for(const u of V2.filter(u=>u!==v&&Math.abs(u.x-v.x)<=tol*3&&u.y0>=v.y0-tol&&u.y1<=v.y1+tol))u.dead=1;V2=V2.filter(u=>!u.dead)}g=[]};
      for(const h of E){if(g.length&&h[sd]-g[0][sd]>tol*3)fl();g.push(h)}fl()}};
+  /* короткий «столбик» внутри таблицы (ровные края букв, косая черта), не идущий от линии до линии, — не линия таблицы */
+  {const hy=v=>e=>H2.some(h=>Math.abs(h.y-v[e])<=tol*2&&h.x0<=v.x+tol&&h.x1>=v.x-tol);
+   V2=V2.filter(v=>{const og=V2.filter(u=>u!==v&&u.y0<v.y1+H*.05&&u.y1>v.y0-H*.05);if(og.length<2)return true;const xs=og.map(u=>u.x),inner=v.x>Math.min(...xs)+tol&&v.x<Math.max(...xs)-tol;
+     const th=Math.max(...og.map(u=>u.y1))-Math.min(...og.map(u=>u.y0));return !inner||(v.y1-v.y0)>=th*.15||(hy(v)('y0')&&hy(v)('y1'))})}
   for(let k=0;k<2;k++){synth();extV();V2=join(V2,'x','y0','y1',tol,.5,brV);extH();H2=join(H2,'y','x0','x1',tol,.5)}
+  /* короткий отрезок внутри таблицы, не касающийся ни одной колонки (подчёркивание, грязь на снимке), — не линия строки */
+  H2=H2.filter(h=>{const vs=V2.filter(v=>h.y>v.y0+tol&&h.y<v.y1-tol);if(vs.length<3)return true;const L0=Math.min(...vs.map(v=>v.x)),R0=Math.max(...vs.map(v=>v.x));
+    if(h.x0<L0-tol||h.x1>R0+tol)return true;const touch=vs.some(v=>Math.abs(v.x-h.x0)<=tol*2.5||Math.abs(v.x-h.x1)<=tol*2.5);return touch||h.x1-h.x0>=(R0-L0)*.35});
   const tm=a=>{const t=a.map(r=>r.t).sort((p,q)=>p-q);return t[t.length>>1]||1},th=tm(H2),tv=tm(V2);
   return H2.map(h=>({x0:h.x0,y0:h.y,x1:h.x1,y1:h.y,t:Math.abs(h.t-th)<th*.6?th:h.t})).concat(V2.map(v=>({x0:v.x,y0:v.y0,x1:v.x,y1:v.y1,t:Math.abs(v.t-tv)<tv*.6?tv:v.t})))}
 /* текст в таблице: одинаковые отступы от линий ячейки, строки одного ряда — на одной линии */
@@ -1362,7 +1375,7 @@ function tidyText(L,rules){if(!L.length)return L;
     if(over>0){const room=G[0].base-G[0].fs*.86-(top+2),sh=Math.min(over,Math.max(0,room));for(const l of G)l.base-=sh;
       const o2=last.base+last.fs*.26-(bt-2);if(o2>0&&G.length>1){const b0=G[0].base,st=(last.base-o2-b0)/(G.length-1);G.forEach((l,i)=>l.base=b0+st*i)}}}
   /* узкая первая колонка с квадратиками-флажками: вместо «OJ», «00», «ГО)» — знак ☐ */
-  for(const l of L){if(l._a==null||l._b==null)continue;const t=l.t.trim();if(t.length&&t.replace(/\s/g,'').length<=3&&l._b-l._a<(l.fs||l.h)*3.5&&!/^\d+[.)]?$/.test(t)){l.t='☐';l.lw=null}}
+  for(const l of L){if(l._a==null||l._b==null)continue;const t=l.t.trim();if(t.length&&t.replace(/\s/g,'').length<=3&&l._b-l._a<(l.fs||l.h)*3.5&&!/^\d+[.)]?$/.test(t)&&!/[✓✔√vV]/.test(t)){l.t='☐';l.lw=null}}
   /* колонка цен «95,85»: число, где распознаватель потерял запятую («9585»), получает её как у соседей */
   {const cols={};for(const l of L)if(l._a!=null)(cols[Math.round(l._a)]=cols[Math.round(l._a)]||[]).push(l);
    for(const k in cols){const G=cols[k],m=G.filter(l=>/^\d{1,5},\d{2}$/.test(l.t.trim())).length;if(m<3||m<G.length*.5)continue;
@@ -1424,7 +1437,7 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
   const L=o.lines.filter(l=>l.t&&l.t.trim()&&l.fs>0);
   /* один размер шрифта во всей таблице: близкие размеры (0,6–1,6 от среднего) сводятся к общему, ширина букв — почти как напечатано */
   const TL=L.filter(l=>{const C=ocrCell(o,l,B);return C.ra&&C.t>-1e8&&C.u<1e8&&C.b-C.a<o.W*.7}),tset=new Set(TL);{if(TL.length>=6){const fz=TL.map(l=>l.fs).sort((a,b)=>a-b),m=fz[fz.length>>1];
-    for(const l of TL)if(l.fs>m*.6){const w=iw(l)*l.fs*l.sx;l.fs=m;l.sx=Math.max(.85,Math.min(1.1,w/(iw(l)*m)))}}}
+    for(const l of TL)if(l.fs>m*.4){const w=iw(l)*l.fs*l.sx;l.fs=m;l.sx=Math.max(.85,Math.min(1.1,w/(iw(l)*m)))}}}
   for(const l of L){const C=ocrCell(o,l,B);if(C.ra&&l.x<C.a+C.pad)l.x=C.a+C.pad;const lim=C.b-C.pad-l.x,w=iw(l)*l.fs*l.sx;
     if(w>lim&&lim>l.fs){let sx=l.sx*lim/w;if(sx<.7){l.fs*=sx/.7;sx=.7}l.sx=sx}l._w=iw(l)*l.fs*l.sx}
   const up=.82,dn=.24,gp=1.12,cg={};
@@ -1442,6 +1455,17 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
     let y=Math.max(G[0].base,top+G[0].fs*up);G[0].base=y;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?Math.max(l.base,G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp):Math.max(l.base,top+l.fs*up)}
     const over=Math.max(...G.map(l=>l.base+l.fs*dn))-bot;if(over>0){const room=Math.min(...G.map(l=>l.base-l.fs*up))-top,sh=Math.min(over,Math.max(0,room));for(const l of G)l.base-=sh;
       if(Math.max(...G.map(l=>l.base+l.fs*dn))>bot+.1){G[0].base=top+G[0].fs*up;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp:top+l.fs*up}}}}
+  /* последняя проверка по всему листу: две надписи не лежат друг на друге.
+     Повтор (одна содержит другую) — убирается повторённая часть; разные строки — нижняя сдвигается ниже или обе чуть уменьшаются */
+  {const nn=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),bx=l=>({x0:l.x,x1:l.x+l._w,y0:l.base-l.fs*up,y1:l.base+l.fs*dn});const dead=new Set();
+   for(let pass=0;pass<3;pass++){const S=L.filter(l=>!dead.has(l)).sort((a,b)=>a.base-b.base);let ch=false;
+     for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const a=S[i],b=S[j];if(dead.has(a)||dead.has(b))continue;const A=bx(a),Bb=bx(b),ix=Math.min(A.x1,Bb.x1)-Math.max(A.x0,Bb.x0),iy=Math.min(A.y1,Bb.y1)-Math.max(A.y0,Bb.y0);
+       if(ix<=Math.min(a.fs,b.fs)*.3||iy<=Math.min(a.fs,b.fs)*.15)continue;const na=nn(a.t),nb=nn(b.t);
+       if(na&&nb&&(na.includes(nb)||nb.includes(na))){const[lo,sh]=na.length>=nb.length?[a,b]:[b,a];if(nn(lo.t)===nn(sh.t)){dead.add((lo.c||80)>=(sh.c||80)?sh:lo)}else{const k2=lo.t.lastIndexOf(sh.t.trim());if(k2>0){lo.t=lo.t.slice(0,k2).trim();lo._w*=lo.t.length/(lo.t.length+sh.t.length)}else dead.add(sh)}ch=true;continue}
+       const lowr=a.base<=b.base?b:a,upr=lowr===a?b:a,nb2=upr.base+Math.max(a.fs,b.fs)*gp;const C=lowr._c||ocrCell(o,lowr,B);
+       if(nb2+lowr.fs*dn<=(C&&C.u<1e8?C.u-2:o.H)){lowr.base=nb2}else{for(const l of[a,b]){l.fs*=.85;l._w*=.85}lowr.base=upr.base+Math.max(a.fs,b.fs)*gp}ch=true}
+     if(!ch)break}
+   if(dead.size)o.lines=o.lines.filter(l=>!dead.has(l))}
   for(const l of L){delete l._c;delete l._w}
   o.fit=1;return o}
 /* увеличение листа с распознанным текстом: два пальца — увеличить/уменьшить и двигать, один палец — двигать увеличенный лист
@@ -1832,7 +1856,9 @@ async function smallPass(pu,sc,lines,orig,rules){if(window.__noSmall)return line
   for(const it of res){if(!it)continue;const{r,j}=it,sh=b=>({x0:b.x0+j.cx*j.k,x1:b.x1+j.cx*j.k,y0:b.y0+j.cy*j.k,y1:b.y1+j.cy*j.k});
     let L=r.data.lines;if(!L&&r.data.blocks){L=[];for(const b of r.data.blocks)for(const q of b.paragraphs||[])for(const l of q.lines||[])L.push(l)}
     const nl=ocrLinesFrom({lines:(L||[]).filter(l=>l.bbox).map(l=>({...l,bbox:sh(l.bbox),words:(l.words||[]).filter(w=>w.bbox).map(w=>({...w,bbox:sh(w.bbox)}))}))},sc*j.k,rules);
-    for(const n of nl){const hit=out.filter(o=>ov(o,n)>.35);if(hit.some(o=>o.c>=n.c+8&&o.h*sc>=24))continue;out=out.filter(o=>!hit.includes(o));out.push(n)}}
+    for(const n of nl){const hit=out.filter(o=>ov(o,n)>.35);if(hit.some(o=>o.c>=n.c+8&&o.h*sc>=24))continue;
+      /* более короткое чтение (вырезка обрезала конец строки) не заменяет полную строку */
+      {const al=t=>(t.match(/[\p{L}\p{N}]/gu)||[]).length;if(hit.some(o=>o.c>=50&&al(n.t)<al(o.t)*.85&&n.w<o.w*.9))continue}out=out.filter(o=>!hit.includes(o));out.push(n)}}
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
 /* лист снят боком или вверх ногами: сколько раз повернуть на 90° по часовой, чтобы строки шли нормально (0–3).
    Сначала по рисунку строк — горизонтальные они или вертикальные, затем распознаём середину листа в двух положениях и берём то, где больше уверенно прочитанных букв */

@@ -18,4 +18,5 @@ const L=require('./lib');
  await page.evaluate(()=>{$('sheet').hidden=true;const p=ed.pages[0];p.ocr.fit=0;p.ocr.src='pdf';showOcr(p)});await page.waitForTimeout(800);
  const cb=await page.evaluate(()=>{const o=ed.pages[0].ocr,C=o.lines.filter(l=>l.t==='☐');return{n:C.length,fs:[...new Set(C.map(l=>Math.round(l.fs*10)))],xs:[...new Set(C.map(l=>Math.round(l.x)))]}});
  ok('все флажки одинаковые ☐ одного размера и в одном месте колонки',cb.n===4&&cb.fs.length===1&&cb.xs.length===1,JSON.stringify(cb));
+ ok('размер текста задан без cqw (работает и в старом Android WebView): px = размер строки × масштаб листа',await page.evaluate(()=>{const o=ed.pages[0].ocr,lay=$('olay'),k=lay.clientWidth/o.W;return[...lay.querySelectorAll('.ol')].every(d=>{const l=o.lines[+d.dataset.i];return !/cqw/.test(d.getAttribute('style'))&&Math.abs(parseFloat(getComputedStyle(d).fontSize)-l.fs*k)<.6})}));
  await done()})();

@@ -195,7 +195,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div style="flex:1"></div>
     <div id="ulog" aria-live="polite"></div>
     <button class="big" id="upd" style="margin:0">⟳ Обновить программу</button>
-    <button class="done g" id="ulc" type="button" style="margin-top:6px">📋 Скопировать журнал обновления</button>
+    <button class="done g" id="ulc" type="button" style="margin-top:6px">📋 Скопировать журнал (обновление и ошибки)</button>
   </main>
   <button id="fab" aria-label="Сканировать">📷</button>
 </div>
@@ -286,6 +286,17 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
 <script>
 const $=i=>document.getElementById(i);
+/* любая ошибка программы записывается (последние 30) и показывается — её можно скопировать в Настройках */
+const errLog=m=>{try{const a=JSON.parse(localStorage.getItem('pdfs.errlog')||'[]');a.push(new Date().toLocaleString('ru-RU')+'  '+m);localStorage.setItem('pdfs.errlog',JSON.stringify(a.slice(-30)))}catch(e){}};
+addEventListener('error',e=>{errLog((e.message||'ошибка')+' @'+(e.lineno||'?')+':'+(e.colno||'?'));try{toast('⚠ Ошибка программы: '+(e.message||''))}catch(x){}});
+addEventListener('unhandledrejection',e=>{const r=e.reason;errLog('promise: '+(r&&(r.message||r))||'')});
+const safe=(name,f)=>{try{f()}catch(e){errLog(name+': '+(e&&e.message||e));console.warn(name,e)}};
+/* сообщения об обновлении от Android-части (в том числе когда обновление запущено из окна «Доступна новая версия») */
+window.nativeLog=t=>{const L=document.getElementById('ulog'),line=new Date().toLocaleTimeString('ru-RU')+'  '+t;if(L){const d=document.createElement('div');d.textContent=line;L.append(d)}
+  try{const a=JSON.parse(localStorage.getItem('pdfs.ulog')||'[]');a.push(line);localStorage.setItem('pdfs.ulog',JSON.stringify(a.slice(-60)))}catch(e){}
+  if(/Скачано 50%|Скачано и проверено|Нажмите «Обновить»|не установлено|Не удалось|Мало свободного|разрешить/i.test(t))try{toast(t)}catch(e){}};
+/* кнопки обновления привязаны в самом начале: даже если что-то ниже сломается, обновиться можно всегда */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#upd,#ulc');if(!b)return;e.stopImmediatePropagation();b.id==='upd'?updateApp():copyULog()},true);
 /* ===== меню на всех языках: словари лежат внутри приложения (lib/i18n), перевод интерфейса без интернета ===== */
 const UI_LANGS=['ru','en','es','af','ar','az','be','bg','bn','bs','ca','cs','da','de','el','et','eu','fa','fi','fr','gl','gu','he','hi','hr','hu','id','is','it','kn','lt','lv','ml','mr','ms','nb','nl','pl','pt','ro','sk','sl','sq','sr','sv','ta','te','th','tl','tr','ug','uk','ur','vi'];
 let UIL='ru',I18=null,I18re=null;
@@ -1412,13 +1423,13 @@ async function ocrDocx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&
     ...media.map(m=>[m[0],m[1]])];
   return zipStore(files)}
 /* ===== перевод распознанного текста: на телефоне, без интернета (движок и модели Mozilla) ===== */
-{const u=$('uil'),cur=(()=>{try{return localStorage.getItem('pdfs.ui')||'auto'}catch(e){return'auto'}})();
+safe('uil',()=>{const u=$('uil'),cur=(()=>{try{return localStorage.getItem('pdfs.ui')||'auto'}catch(e){return'auto'}})();
   u.innerHTML='<option value="auto">🔍 Auto ('+(langName(UIL,UIL)||UIL)+')</option>'+UI_LANGS.map(c=>[c,langName(c,c)||TRL[c]||c]).sort((a,b)=>a[1].localeCompare(b[1])).map(([c,n])=>'<option value="'+c+'">'+n+(c==='en'||c==='es'||c==='ru'?'':' ·')+'</option>').join('');
-  u.value=cur;u.onchange=()=>{try{localStorage.setItem('pdfs.ui',u.value)}catch(e){}location.reload()}}
+  u.value=cur;u.onchange=()=>{try{localStorage.setItem('pdfs.ui',u.value)}catch(e){}location.reload()}});
 /* PDF по умолчанию: Android не даёт приложению назначить себя самому — показываем состояние и помогаем выбрать «Всегда» */
-{const A=window.PanaceaApp;if(A&&A.pdfDefault){$('pdfdef').hidden=false;
+safe('pdfdef',()=>{const A=window.PanaceaApp;if(A&&A.pdfDefault){$('pdfdef').hidden=false;
   const upd=()=>{const st=A.pdfDefault()||'';$('pdfds').textContent=st==='ours'?'✅ PDF-файлы открываются в этой программе по умолчанию.':st.startsWith('other:')?'Сейчас PDF открывает «'+st.split(':')[1]+'». Нажмите кнопку: откроются настройки этой программы — «Открывать по умолчанию» → «Сбросить». Затем нажмите кнопку ещё раз.':'Нажмите кнопку и в окне Android выберите Super PDF Scanner → «Всегда».'};
-  upd();window.nativeResumeHooks=(window.nativeResumeHooks||[]).concat(upd);$('pdfdb').onclick=()=>{A.askPdfDefault();setTimeout(upd,1500)}}}
+  upd();window.nativeResumeHooks=(window.nativeResumeHooks||[]).concat(upd);$('pdfdb').onclick=()=>{A.askPdfDefault();setTimeout(upd,1500)}}});
 /* ===== лицензии и авторы: всё, что входит в приложение, с полными текстами лицензий (лежат внутри приложения) ===== */
 const LIC=[['app','Super PDF Scanner Panacea','собственный код приложения, товарные знаки, формат .docx/.xlsx','© Panacea Universal'],
  ['tesseract.js','Tesseract.js 5.1.1','распознавание текста','Apache 2.0 · Jerome Wu, Guillermo Webster и др.','https://github.com/naptha/tesseract.js'],
@@ -1486,14 +1497,14 @@ async function trLines(lines,src,tgt,id){await trLoadReg();if(!trReg)throw new E
   await trEnsure(pairs,id);const bt=await trEngine();
   const out=await Promise.all(lines.map(x=>x.trim()?bt.translate({from:s2,to:tgt,text:x,html:false}).then(r=>r.target.text):Promise.resolve(x)));return{lines:out,det:s2}}
 window.nativeTrMsg=(id,m)=>{if(/^d/.test(id))$('trst').textContent=m;toast(m)};
-{trLoadReg();
+safe('tr',()=>{trLoadReg();
   /* пакет скачивается автоматически, но только после ручного выбора языка (не при запуске и не для «Авто») */
   const trGet=async c=>{if(c==='auto'||c==='en')return;await trLoadReg();if(!trReg)return;const pairs=['en'+c,c+'en'].filter(k=>trReg.models[k]),have=trHave();
     if(pairs.every(k=>have.has(k))){$('trst').textContent='✅ '+trName(c)+' — внутри приложения, работает без интернета';return}
     if(!window.PanaceaApp||!PanaceaApp.tmGet){$('trst').textContent='Этот язык скачивается в приложении для Android';return}
     $('trst').textContent='⏳ Скачиваю язык: '+trName(c)+'…';try{await trEnsure(pairs,'d'+Date.now());$('trst').textContent='✅ '+trName(c)+' скачан — перевод работает без интернета'}catch(e){$('trst').textContent='⚠ '+(e.message||e)}};
   $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык оригинала: '+trName(trSrc));trGet(trSrc)};
-  $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt));trGet(trTgt)}}
+  $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt));trGet(trTgt)}});
 /* переведённая строка встаёт на место исходной: ширина подгоняется сжатием, слишком длинная — уменьшается шрифт */
 function fitLine(l){const c=document.createElement('canvas').getContext('2d');c.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;const w=Math.max(1,c.measureText(l.t).width);let sx=l.w/w;if(sx<.62){l.fs*=sx/.62;sx=.62}l.sx=Math.min(1.12,sx);l.ink0=0;return l}
 async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return toast('Сначала распознайте текст');
@@ -1717,11 +1728,11 @@ try{const v=localStorage.getItem('pdfs.ocrlang');if(OL[v])ocrLang=v}catch(e){}
 const syncOl=()=>{$('sol').textContent=OL[ocrLang]};syncOl();
 $('sol').onclick=()=>{const k=Object.keys(OL);ocrLang=k[(k.indexOf(ocrLang)+1)%k.length];try{localStorage.setItem('pdfs.ocrlang',ocrLang)}catch(e){}if(ow){try{ow.terminate()}catch(e){}ow=null}syncOl();toast('Язык распознавания: '+OL[ocrLang])};
 $('srt').onclick=()=>{const k=Object.keys(RT);ratioMode=k[(k.indexOf(ratioMode)+1)%k.length];try{localStorage.setItem('pdfs.ratio',ratioMode)}catch(e){}syncRatio();toast('Пропорции: '+RT[ratioMode][1]+'. Для новых снимков, «Края» и «Перспектива»')};
-let ulog=null;
+var ulog=null;
 if(OFFLINE&&'serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(ulog&&e.data&&e.data.t==='dl')ulog('Скачано '+e.data.i+' из '+e.data.n+': '+e.data.u)});
 {const L=$('ulog');try{const a=JSON.parse(localStorage.getItem('pdfs.ulog')||'[]');if(L&&a.length&&!L.textContent.trim())L.innerHTML=a.map(t=>'<div>'+escH(t)+'</div>').join('')}catch(e){}}
-$('ulc').onclick=async()=>{let t='';try{t=JSON.parse(localStorage.getItem('pdfs.ulog')||'[]').join('\n')}catch(e){}t=(window.PanaceaApp?'Приложение '+PanaceaApp.version()+'\n':'')+(t||'журнал пуст');
-  try{await navigator.clipboard.writeText(t);toast('Журнал скопирован — вставьте его в сообщение')}catch(e){prompt('Скопируйте журнал:',t)}};
+async function copyULog(){let t='';try{t=JSON.parse(localStorage.getItem('pdfs.ulog')||'[]').join('\n')+'\n--- ошибки программы ---\n'+JSON.parse(localStorage.getItem('pdfs.errlog')||'[]').join('\n')}catch(e){}t=(window.PanaceaApp?'Приложение '+PanaceaApp.version()+'\n':'')+(t||'журнал пуст');
+  try{await navigator.clipboard.writeText(t);toast('Журнал скопирован — вставьте его в сообщение')}catch(e){prompt('Скопируйте журнал:',t)}}
 async function updateApp(){
   const L=$('ulog'),b=$('upd');
   const log=t=>{const d=document.createElement('div'),line=new Date().toLocaleTimeString('ru-RU')+'  '+t;d.textContent=line;L.append(d);L.scrollTop=L.scrollHeight;
@@ -1730,7 +1741,7 @@ async function updateApp(){
   b.disabled=true;b.textContent='Обновляю…';L.innerHTML='';ulog=log;try{localStorage.setItem('pdfs.ulog','[]')}catch(e){}
   try{
     log('Запуск обновления. Установленная сборка: '+APP_BUILD+'.');
-    if(window.PanaceaApp){log('Установлено приложение '+PanaceaApp.version()+(PanaceaApp.selfUpdate&&!PanaceaApp.selfUpdate()?'.':'. Проверяю новую сборку на GitHub…'));window.nativeLog=t=>log(t);PanaceaApp.checkUpdate();return}
+    if(window.PanaceaApp){log('Установлено приложение '+PanaceaApp.version()+(PanaceaApp.selfUpdate&&!PanaceaApp.selfUpdate()?'.':'. Проверяю новую сборку на GitHub…'));PanaceaApp.checkUpdate();return}
     if(!OFFLINE||!('serviceWorker' in navigator)){log('Это онлайн-версия: она обновляется при каждой загрузке страницы. Перезагружаю…');setTimeout(()=>location.reload(),1500);return}
     if(!navigator.onLine){log('Нет интернета. Включите Wi-Fi или мобильные данные и нажмите кнопку ещё раз.');return}
     log('Интернет есть. Спрашиваю у сайта, какая версия последняя…');
@@ -1754,7 +1765,7 @@ async function updateApp(){
     setTimeout(()=>location.reload(),1600);
   }catch(e){log('Ошибка: '+(e.message||e)+'.')}
   finally{ulog=null;b.disabled=false;b.textContent='⟳ Обновить программу'}}
-$('upd').onclick=updateApp;
+/* кнопки #upd и #ulc обрабатываются в начале программы */
 
 /* PDF: открыть и править */
 const PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';

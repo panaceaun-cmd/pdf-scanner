@@ -163,6 +163,7 @@ public class MainActivity extends Activity {
 
         if (b != null) web.restoreState(b); else web.loadUrl(START);
         handleIntent(getIntent());
+        autoUpdateCheck();
 
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -491,6 +492,30 @@ public class MainActivity extends Activity {
             /* окно Android «Открыть с помощью»: выберите Super PDF Scanner и «Всегда» */
             startActivity(pdfView());
         } catch (Exception e) { toast("Не удалось открыть выбор программы: " + why(e)); }
+    }
+
+    /* при запуске приложение само (без окна программы) проверяет новую сборку и предлагает обновиться —
+       так обновление работает, даже если что-то в окне программы не отвечает */
+    void autoUpdateCheck() {
+        if (!BuildConfig.SELF_UPDATE) return;
+        android.content.SharedPreferences sp = getSharedPreferences("app", MODE_PRIVATE);
+        if (System.currentTimeMillis() - sp.getLong("updLater", 0) < 6 * 3600_000L) return;
+        new Thread(() -> {
+            try {
+                JSONObject v = new JSONObject(readText(REL_DL + "version.json"));
+                int latest = v.optInt("run"), mine = installedRun();
+                if (latest <= mine) return;
+                runOnUiThread(() -> {
+                    if (isFinishing()) return;
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("Доступна новая версия")
+                        .setMessage("Сборка " + latest + " (у вас " + mine + "). Обновить сейчас? Документы сохранятся.")
+                        .setPositiveButton("Обновить", (d, w) -> { toast("Скачиваю обновление… Ход загрузки — в Настройках под кнопкой «Обновить программу»"); checkUpdate(); })
+                        .setNegativeButton("Позже", (d, w) -> sp.edit().putLong("updLater", System.currentTimeMillis()).apply())
+                        .show();
+                });
+            } catch (Exception ignore) { }
+        }).start();
     }
 
     void installApk(File f) {

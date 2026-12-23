@@ -176,3 +176,7 @@
 - Манифест: VIEW для application/pdf (content/file, BROWSABLE) + для octet-stream с именем *.pdf; `<queries>` для VIEW pdf.
 - Java: `pdfDefault()` (ours / none / other:имя:пакет через resolveActivity), `askPdfDefault()` (открывает окно выбора Android на маленьком PDF из кэша; если по умолчанию другая программа — её настройки «Открывать по умолчанию»). Настройки → «📄 PDF по умолчанию» с состоянием (`nativeResumeHooks`).
 - `openIncoming` для PDF: первым «🔤 Читать, распознать и править текст» → `importAsDoc(fs,true)`: текстовый слой PDF (`pdfTextLines`, pdf.js getTextContent) сразу становится `p.ocr` (src:'pdf', ocrLayout + tidyText + ocrDecor), страницы без текста — `bgOcr`; окно текста открывается сразу. Тест `tests/pdf_read.js`.
+
+## Сборка 31 — обновление не зависит от окна программы
+- Android сам при запуске читает `version.json` и показывает окно «Доступна новая версия» (Обновить / Позже — 6 ч), обновление идёт тем же `checkUpdate`.
+- JS: кнопки `#upd`/`#ulc` обрабатываются перехватчиком кликов в самом начале скрипта (функции подняты), `ulog` — var; `window.nativeLog` определён сразу (журнал + важные шаги всплывают сообщением). Ошибки программы пишутся в `pdfs.errlog` (window error / unhandledrejection) и копируются вместе с журналом. Блоки настроек (язык меню, PDF по умолчанию, перевод) обёрнуты в `safe()`.

@@ -1117,7 +1117,7 @@ async function ocrOld(){
   const p=ed.pages[pi];if(!p)return;toast('Распознаю текст…');let txt='';
   try{if('TextDetector' in window){const im=await loadImg(p.view),r=await new TextDetector().detect(im);txt=r.map(a=>a.rawValue).join('\n')}}catch(e){}
   if(!txt){try{const w=await tmo(Tesseract.createWorker('rus+eng'),25000),r=await tmo(w.recognize(p.view),60000);txt=r.data.text;w.terminate()}catch(e){}}
-  sheet('<h3 style="margin:0 0 10px">Распознанный текст</h3><textarea id="tx"></textarea><div style="display:flex;gap:8px;margin-top:12px"><button class="done" id="tc">Копировать</button><button class="done" id="tt">Скачать .txt</button></div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
+  sheet('<h3 style="margin:0 0 10px">Распознанный текст</h3><textarea id="tx"></textarea><div style="display:flex;gap:8px;margin-top:12px"><button class="done" id="tc">Копировать</button><button class="done" id="tt">Скачать .txt</button></div><p id="tn" style="color:var(--mu);font-size:13px"></p><p style="color:var(--mu);font-size:11px;text-align:right;margin:4px 0 0" data-noi18n>build '+APP_BUILD+'</p>');
   $('tx').value=txt.trim();
   if(!txt.trim())$('tn').textContent='Текст не распознан. В этой версии страницы модуль распознавания не загрузился: он требует доступ к языковым данным в интернете. В самостоятельно размещённой копии он работает.';
   $('tc').onclick=async()=>{try{await navigator.clipboard.writeText($('tx').value);toast('Скопировано')}catch(e){$('tx').select();toast('Выделено, скопируйте вручную')}};
@@ -1504,6 +1504,8 @@ function ocrCell(o,l,B){B=B||ocrBox(o);const ym=l.base-l.fs*.35,cov=B.V.filter(v
   return{a,b,ra:!!av,t,u,pad}}
 function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canvas').getContext('2d'),B=ocrBox(o);
   const iw=l=>{c.font=(l.b?'700 ':'')+'100px '+OFNT;const m=c.measureText(l.t);return Math.max(.1,(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100)};
+  /* все квадратики-флажки одинаковые: один знак ☐ */
+  for(const l of o.lines)if(l.t&&/^\s*[□☐▢■◻◽❑❒⬜▭]\s*$/.test(l.t)){l.t='☐';l.lw=null}
   const L=o.lines.filter(l=>l.t&&l.t.trim()&&l.fs>0);
   /* один размер шрифта во всей таблице: близкие размеры (0,6–1,6 от среднего) сводятся к общему, ширина букв — почти как напечатано */
   const TL=L.filter(l=>{const C=ocrCell(o,l,B);return C.ra&&C.t>-1e8&&C.u<1e8&&C.b-C.a<o.W*.7}),tset=new Set(TL);{if(TL.length>=6){const fz=TL.map(l=>l.fs).sort((a,b)=>a-b),m=fz[fz.length>>1];
@@ -1536,10 +1538,14 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
        if(nb2+lowr.fs*dn<=(C&&C.u<1e8?C.u-2:o.H)){lowr.base=nb2}else{for(const l of[a,b]){l.fs*=.85;l._w*=.85}lowr.base=upr.base+Math.max(a.fs,b.fs)*gp}ch=true}
      if(!ch)break}
    if(dead.size)o.lines=o.lines.filter(l=>!dead.has(l))}
+  /* флажок ☐ — на высоте первой строки своего ряда таблицы, по центру своей колонки */
+  {const B2=ocrBox(o);for(const l of o.lines){if(l.t!=='☐')continue;const C=ocrCell(o,l,B2);if(C.t<-1e8||C.u>1e8)continue;
+    const row=o.lines.filter(q=>q!==l&&q.t!=='☐'&&q.t.trim()&&q.base>C.t&&q.base<C.u+q.fs*.2);if(row.length){const f=row.reduce((m,q)=>q.base<m.base?q:m);l.fs=f.fs;l.base=f.base}
+    if(C.ra&&C.b<o.W){c.font='100px '+OFNT;const mm=c.measureText('☐'),w=Math.max(.1,(mm.actualBoundingBoxRight+mm.actualBoundingBoxLeft)/100)*l.fs;l.sx=1;l.x=(C.a+C.b)/2-w/2-(l.ink0||0)*l.fs}}}
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRFITV=51;
+const OCRFITV=52;
 function ocrErr(where,e){const m='Распознавание, '+where+': '+(e&&e.message||e)+(e&&e.stack?' | '+String(e.stack).split('\n').slice(0,3).join(' / '):'');try{errLog(m)}catch(e2){}try{console.error(m)}catch(e2){}}
 /* увеличение листа с распознанным текстом: два пальца — увеличить/уменьшить и двигать, один палец — двигать увеличенный лист
    (на неувеличенном листе один палец прокручивает окно), двойное касание — увеличить ×2,5 / вернуть; короткое касание — правка строки */
@@ -1566,13 +1572,26 @@ function ocrZoom(lay){if(!lay||lay.parentNode.classList.contains('ozw'))return;c
   new ResizeObserver(()=>{if(wr.isConnected)apply()}).observe(wr)}
 /* подгонка по тому, как строка реально нарисована на экране (шрифт телефона бывает шире расчётного):
    правый край надписи не заходит за линию своей ячейки, левый — не прилипает к линии */
-function domFit(lay,o){if(!o||!lay||!lay.isConnected)return 0;const lr=lay.getBoundingClientRect(),k=lr.width/o.W;if(!(k>0))return 0;const B=ocrBox(o);let n=0;
+function domFit(lay,o){if(!o||!lay||!lay.isConnected)return 0;lay._o=o;const lr=lay.getBoundingClientRect(),k=lr.width/o.W;if(!(k>0))return 0;const B=ocrBox(o);let n=0;
   lay.querySelectorAll('.ol').forEach(d=>{const l=o.lines[+d.dataset.i];if(!l||!l.t.trim())return;const C=ocrCell(o,l,B),r=d.getBoundingClientRect();if(!r.width)return;
     let x0=(r.left-lr.left)/k,x1=(r.right-lr.left)/k,ch=0;
     if(C.ra&&x0<C.a+C.pad*.6){const dx=C.a+C.pad*.6-x0;l.x+=dx;x0+=dx;x1+=dx;ch=1}
     const lim=C.b-C.pad*.6;if(x1>lim&&lim-x0>l.fs*.5){let sx=l.sx*(lim-x0)/(x1-x0);if(sx<.7){l.fs*=sx/.7;sx=.7}l.sx=sx;ch=1}
-    if(ch){n++;d.style.left=((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%';d.style.top=((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%';d.style.fontSize=(l.fs/o.W*100).toFixed(3)+'cqw';d.style.transform='scaleX('+l.sx.toFixed(3)+')'}});
+    if(ch){n++;sty(d,l)}});
+  /* по высоте — по тому, как строки реально нарисованы: в каждой ячейке строки идут друг под другом с промежутком, не касаются линий;
+     не хватает места — шрифт этой ячейки уменьшается (страховка, даже если расчётная подгонка не сработала) */
+  {const rt=Math.max(1,...(o.rules||[]).map(r=>r.t||1))/2,G={};
+   lay.querySelectorAll('.ol').forEach(d=>{const l=o.lines[+d.dataset.i];if(!l||!l.t.trim())return;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)return;const key=Math.round(C.a)+'|'+Math.round(C.t);(G[key]=G[key]||{C,it:[]}).it.push({d,l})});
+   for(const key in G){const{C,it}=G[key];const box=x=>{const r=x.d.getBoundingClientRect();return{t:(r.top-lr.top)/k,b:(r.bottom-lr.top)/k,l:(r.left-lr.left)/k,r:(r.right-lr.left)/k}};
+     for(let pass=0;pass<3;pass++){it.sort((a2,b2)=>a2.l.base-b2.l.base);const gap=Math.max(1.5,Math.min(...it.map(x=>x.l.fs))*.1),top=C.t+rt+gap,bot=C.u-rt-gap;let y=top,bad=false;
+       const placed=[];for(const x of it){const bx=box(x);let lim=top;for(const q of placed)if(bx.l<q.r-1&&q.l<bx.r-1)lim=Math.max(lim,q.b+gap);const need=lim-bx.t;if(need>.3){x.l.base+=need;sty(x.d,x.l);bad=true}placed.push(box(x))}
+       const over=Math.max(...it.map(x=>box(x).b))-bot;if(over>.3){const tot=Math.max(...it.map(x=>box(x).b))-Math.min(...it.map(x=>box(x).t)),av=bot-top;
+         if(tot>av){const f=Math.max(.5,av/tot*.98);for(const x of it){x.l.fs*=f}}else for(const x of it)x.l.base-=over;
+         const pl2=[];for(const x of it){sty(x.d,x.l);const bx=box(x);let lim=top;for(const q of pl2)if(bx.l<q.r-1&&q.l<bx.r-1)lim=Math.max(lim,q.b+gap);x.l.base+=lim-bx.t;sty(x.d,x.l);pl2.push(box(x))}bad=true}
+       if(!bad)break;n++}}}
   return n}
+function sty(d,l){const o=d.closest('.ocr')&&d.closest('.ocr')._o;const W=o?o.W:+d.parentNode.dataset.w,H=o?o.H:+d.parentNode.dataset.h;if(!W||!H)return;
+  d.style.left=((l.x+(l.ink0||0)*l.fs*l.sx)/W*100).toFixed(3)+'%';d.style.top=((l.base-l.off*l.fs)/H*100).toFixed(3)+'%';d.style.fontSize=(l.fs/W*100).toFixed(3)+'cqw';d.style.transform='scaleX('+l.sx.toFixed(3)+')'}
 /* документы, распознанные старыми версиями: линии таблицы и фон пересчитываются заново (кривые линии — прямыми), текст подгоняется */
 async function ocrUpgrade(p,o){if(o.src==='pdf'||!p.view)return false;const imV=await loadImg(p.view),srcU=o.ang?rotUrl(imV,o.ang):p.view,im0=o.ang?await loadImg(srcU):imV;
   if(Math.abs(im0.width-o.W)>2||Math.abs(im0.height-o.H)>2)return false;const raw=pageRules(im0);o.rules=tidyRules(raw,o.W,o.H);try{tidyText(o.lines,o.rules)}catch(e){ocrErr('выравнивание',e)}try{await ocrDecor(p,o,srcU,raw)}catch(e){ocrErr('фон',e)}try{ocrFit(o)}catch(e){ocrErr('подгонка',e)}return true}
@@ -1875,7 +1894,7 @@ function fileDlg(getBytes,name){
 function showOcr(p,opt){opt=opt||{};
   const o=p.ocr,old=o&&o.fit!==OCRFITV;if(old)try{ocrFit(o)}catch(e){ocrErr('подгонка',e)}let tab=o?'L':'T';
   sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oalign" checked> <span id="oalt">Выравнивание</span></label><input type="checkbox" id="oshow" hidden></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
-   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button>'+(o?'<button class="done" id="tcmp" type="button">⚖️ Сравнить с оригиналом</button>':'')+'<button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
+   +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button>'+(o?'<button class="done" id="tcmp" type="button">⚖️ Сравнить с оригиналом</button>':'')+'<button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p><p style="color:var(--mu);font-size:11px;text-align:right;margin:4px 0 0" data-noi18n>build '+APP_BUILD+'</p>');
   const lay=$('olay'),tx=$('tx');
   const setBg=()=>{const orig=$('oshow').checked;$('oalign').checked=!orig;$('oalt').textContent=orig?'Оригинал':'Выравнивание';const im=lay.querySelector('.oimg');if(!im)return;im.src=orig||!o.bg?p.view:o.bg;im.style.opacity=orig||o.bg?1:0;im.style.transform=(orig||!o.bg)&&o.ang?'rotate('+(-o.ang)+'deg)':'';try{localStorage.setItem('pdfs.ocrv2',orig?'o':'r')}catch(e){}lay.classList.toggle('origv',orig);requestAnimationFrame(()=>{try{domFit(lay,o)}catch(e){}})};
   if(o){lay.style.aspectRatio=o.W+' / '+o.H;lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg()}
@@ -2060,6 +2079,7 @@ function ocrCompare(p,o,onClose){let w=$('ocmp');if(w)w.remove();w=document.crea
         const t=Date.now();if(t-last<300){zoomAt(z>1?1:2.5,e.clientX,e.clientY);last=0}else last=t}}};
     cmc.addEventListener('pointerup',up);cmc.addEventListener('pointercancel',up);
     cmc.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey)zoomAt(z*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);else{ty-=e.deltaY;tx-=e.deltaX;apply()}},{passive:false})}
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(domFit(pg[0],o))edited=true}catch(e){}}));
   w._close=()=>{w._fin();w.remove();if(onClose)onClose(edited)};$('cmx').onclick=()=>w._close();requestAnimationFrame(apply);new ResizeObserver(()=>{if(w.isConnected)apply()}).observe(w)}
 /* окно ожидания поверх экрана: пока идёт распознавание */
 function waitOn(msg){let w=$('owait');if(!w){w=document.createElement('div');w.id='owait';w.innerHTML='<div class="owb"><i class="osp"></i><b></b><small></small></div>';document.body.appendChild(w)}

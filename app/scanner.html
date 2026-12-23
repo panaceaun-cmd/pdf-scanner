@@ -1386,7 +1386,10 @@ function tidyRules(R,W,H){if(!R||!R.length)return[];const tol=Math.max(4,Math.ma
   {const hy=v=>e=>H2.some(h=>Math.abs(h.y-v[e])<=tol*2&&h.x0<=v.x+tol&&h.x1>=v.x-tol);
    V2=V2.filter(v=>{const og=V2.filter(u=>u!==v&&u.y0<v.y1+H*.05&&u.y1>v.y0-H*.05);if(og.length<2)return true;const xs=og.map(u=>u.x),inner=v.x>Math.min(...xs)+tol&&v.x<Math.max(...xs)-tol;
      const th=Math.max(...og.map(u=>u.y1))-Math.min(...og.map(u=>u.y0));return !inner||(v.y1-v.y0)>=th*.15||(hy(v)('y0')&&hy(v)('y1'))})}
-  for(let k=0;k<2;k++){synth();extV();V2=join(V2,'x','y0','y1',tol,.5,brV);extH();H2=join(H2,'y','x0','x1',tol,.5)}
+  /* угол таблицы: вертикаль чуть не дошла до горизонтали, а горизонталь чуть не дошла до вертикали — соединяем (рамка замкнута) */
+  const corner=()=>{for(const v of V2)for(const e of['y0','y1']){const hs=H2.filter(h=>Math.abs(h.y-v[e])<H*.03&&h.x1-h.x0>W*.25&&(h.x1>=v.x-W*.25&&h.x0<=v.x+W*.25));
+     const h=hs.sort((a,b)=>Math.abs(a.y-v[e])-Math.abs(b.y-v[e]))[0];if(!h)continue;if(h.x1<v.x&&v.x-h.x1<W*.25)h.x1=v.x;if(h.x0>v.x&&h.x0-v.x<W*.25)h.x0=v.x;if(h.x0<=v.x+tol&&h.x1>=v.x-tol)v[e]=h.y}};
+  for(let k=0;k<2;k++){corner();synth();extV();V2=join(V2,'x','y0','y1',tol,.5,brV);extH();H2=join(H2,'y','x0','x1',tol,.5)}
   /* короткий отрезок внутри таблицы, не касающийся ни одной колонки (подчёркивание, грязь на снимке), — не линия строки */
   H2=H2.filter(h=>{const vs=V2.filter(v=>h.y>v.y0+tol&&h.y<v.y1-tol);if(vs.length<3)return true;const L0=Math.min(...vs.map(v=>v.x)),R0=Math.max(...vs.map(v=>v.x));
     if(h.x0<L0-tol||h.x1>R0+tol)return true;const touch=vs.some(v=>Math.abs(v.x-h.x0)<=tol*2.5||Math.abs(v.x-h.x1)<=tol*2.5);return touch||h.x1-h.x0>=(R0-L0)*.35});
@@ -1502,14 +1505,14 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
     for(const l of TL)if(l.fs>m*.4){const w=iw(l)*l.fs*l.sx;l.fs=m;l.sx=Math.max(.85,Math.min(1.1,w/(iw(l)*m)))}}}
   for(const l of L){const C=ocrCell(o,l,B);if(C.ra&&l.x<C.a+C.pad)l.x=C.a+C.pad;const lim=C.b-C.pad-l.x,w=iw(l)*l.fs*l.sx;
     if(w>lim&&lim>l.fs){let sx=l.sx*lim/w;if(sx<.7){l.fs*=sx/.7;sx=.7}l.sx=sx}l._w=iw(l)*l.fs*l.sx}
-  const up=.82,dn=.24,gp=1.12,cg={};
+  const up=.82,dn=.24,gp=1.12,cg={},rt=Math.max(1,...(o.rules||[]).map(r=>r.t||1))/2+1; /* зазор от линии учитывает её толщину (рамка вдвое толще) */
   for(const l of L){const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)continue;l._c=C;const k=Math.round(C.a)+'|'+Math.round(C.t);(cg[k]=cg[k]||[]).push(l)}
   /* не хватает высоты в ячейках таблицы — шрифт всей таблицы уменьшается одинаково, а не в одной ячейке */
-  {let f=1;for(const k in cg){const G=cg[k].slice().sort((p,q)=>p.base-q.base);if(!G.every(l=>tset.has(l)))continue;const C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.15),
+  {let f=1;for(const k in cg){const G=cg[k].slice().sort((p,q)=>p.base-q.base);if(!G.every(l=>tset.has(l)))continue;const C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.15)+rt,
      ovl=(p,q)=>q.x<p.x+p._w&&p.x<q.x+q._w,nd=G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ovl(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn,sc=(C.u-C.t-2*pad)/nd;
      if(sc<1&&sc>=.6)f=Math.min(f,sc)}
    if(f<1)for(const l of TL){l.fs*=f;l._w*=f}}
-  for(const k in cg){const G=cg[k].sort((p,q)=>p.base-q.base),C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.15),top=C.t+pad,bot=C.u-pad;
+  for(const k in cg){const G=cg[k].sort((p,q)=>p.base-q.base),C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.15)+rt,top=C.t+pad,bot=C.u-pad;
     const ov=(p,q)=>q.x<p.x+p._w&&p.x<q.x+q._w;let bad=G[0].base-G[0].fs*up<top||G[G.length-1].base+G[G.length-1].fs*dn>bot;
     for(let i=1;i<G.length;i++)if(ov(G[i-1],G[i])&&G[i].base-G[i-1].base<Math.max(G[i].fs,G[i-1].fs)*gp)bad=true;if(!bad)continue;
     const need=()=>G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ov(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn;
@@ -1577,7 +1580,7 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.
       if(cnt>50){let a2=0,p5=0,p95=255;for(let v=0;v<256;v++){a2+=hs[v];if(a2>=cnt*.04){p5=v;break}}a2=0;for(let v=255;v>=0;v--){a2+=hs[v];if(a2>=cnt*.2){p95=v;break}}if(window.__lthr&&p95-p5>40)lthr=(p5+p95)/2}}
     let runs=0;const RL=[];for(let y=y0;y<y1;y++){let prev=0,st=0;for(let X=x0;X<=x1;X++){const ok2=X<x1&&!keep[y*W+X];const i=(y*W+X)*4,L=ok2?(d[i]*77+d[i+1]*150+d[i+2]*29)>>8:255;if(X<x1)k++;const dk=L<lthr;if(dk){n++;R+=d[i];G+=d[i+1];B+=d[i+2];if(!prev){runs++;st=X}}else if(prev)RL.push(X-st);prev=dk}}
     /* жирность — типичная (медианная) толщина штриха относительно размера шрифта: не зависит от длины строки, хвостов букв и линий таблицы */
-    l.dn=runs&&l.h>0?n/runs/l.h:0;if(n){R/=n;G/=n;B/=n;const mx=Math.max(R,G,B),mn=Math.min(R,G,B);l.col=mx-mn>45?hex2(R,G,B):'#111111'}else l.col='#111111';if(l.dn>0)dens.push(l.dn)}
+    l.dn=runs&&l.h>0?n/runs/l.h:0;l.dw=runs&&l.fs>0?n/runs/l.fs:0; /* толщина штриха к размеру шрифта: не зависит от алфавита (у кириллицы меньше выносных элементов) */if(n){R/=n;G/=n;B/=n;const mx=Math.max(R,G,B),mn=Math.min(R,G,B);l.col=mx-mn>45?hex2(R,G,B):'#111111'}else l.col='#111111';if(l.dn>0)dens.push(l.dn)}
   dens.sort((a,b)=>a-b);const md=dens[dens.length>>1]||0;
   /* жирный/обычный: два облака толщины штриха (как порог Оцу по логарифму толщины); если явных двух облаков нет — прежнее правило «толще медианы на 30%» */
   let thr=md*1.3;{const v=dens.filter(x=>x>0).map(Math.log);if(v.length>=6){let best=-1,bt=0;const S=v.slice().sort((a,b)=>a-b);
@@ -1586,17 +1589,27 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.
     const sd=A=>{const m=A.reduce((s2,x)=>s2+x,0)/Math.max(1,A.length);return Math.sqrt(A.reduce((s2,x)=>s2+(x-m)**2,0)/Math.max(1,A.length))},ps=Math.sqrt((sd(lo)**2*lo.length+sd(hi)**2*hi.length)/v.length);
     /* два облака — только если они ясно разделены (разрыв больше 2,5 разброса внутри облаков) */
     if(window.__otsu&&lo.length&&hi.length&&mh-ml>Math.log(1.22)&&mh-ml>2.5*ps)thr=Math.exp(bt)}}
-  o.lines.forEach(l=>{l.b=md>0&&l.dn>thr});
+  /* короткие надписи (одна-две цифры, флажок) по толщине штриха не определить — обычные */
+  const aln=t=>(String(t).match(/[\p{L}\p{N}]/gu)||[]).length;
+  o.lines.forEach(l=>{l.b=md>0&&l.dn>thr&&aln(l.t)>=3});
   /* одна строка таблицы (или одна рамка с текстом, как «IMPORTANTE…»): если почти все надписи жирные — жирные все (так в оригинале шапка целиком жирная) */
-  try{const B=ocrBox(o),G={};for(const l of o.lines){if(!l.t||!l.t.trim()||!l.fs)continue;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)continue;const k=Math.round(C.t)+'|'+Math.round(C.u);(G[k]=G[k]||[]).push({l,a:Math.round(C.a)})}
+  try{const B=ocrBox(o),G={};for(const l of o.lines){if(!l.t||!l.t.trim()||!l.fs)continue;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)continue;const k=Math.round(C.t)+'|'+Math.round(C.u);const ym=l.base-l.fs*.35,av=B.V.filter(v=>ym>v.y0&&ym<v.y1&&v.x<=l.x+l.fs*1.2).reduce((m2,v)=>Math.max(m2,v.x),0);(G[k]=G[k]||[]).push({l,a:Math.round(av)})}
     /* строка заголовка таблицы — первая строка, где есть хотя бы 3 ячейки */
-    const multi=Object.keys(G).filter(k=>new Set(G[k].map(x=>x.a)).size>=3).map(k=>+k.split('|')[0]),hdrT=multi.length?Math.min(...multi):null;
+    const multi=Object.keys(G).filter(k=>new Set(G[k].map(x=>x.a)).size>=2).map(k=>+k.split('|')[0]),hdrT=multi.length?Math.min(...multi):null;
     for(const k in G){const g=G[k];if(g.length<2)continue;const per={};for(const x of g)per[x.a]=(per[x.a]||0)+1;const cells=Object.keys(per).length,maxIn=Math.max(...Object.values(per));
-      if(cells>1&&(maxIn>2||+k.split('|')[0]!==hdrT))continue;const nb=g.filter(x=>x.l.b).length,isH=cells>1;/* заголовок колонок обычно целиком жирный — хватает 40% жирных надписей */if(nb>=g.length*(isH?.4:.6))for(const x of g)x.l.b=true}
+      if(cells>1&&(maxIn>2||+k.split('|')[0]!==hdrT))continue;const nb=g.filter(x=>x.l.b).length,isH=cells>1;/* заголовок колонок обычно целиком жирный — хватает 40% жирных надписей */if(isH?((nb>=2&&nb>=g.length*.3)||(nb>=1&&nb>=g.length*.5)):nb>=g.length*.6)for(const x of g)x.l.b=true}
     /* колонка таблицы: первые строки ячеек (название товара, количество) оформлены одинаково — если почти все жирные, жирные все; остальные строки — если почти все обычные, обычные все */
-    const col={};for(const k in G){if(new Set(G[k].map(x=>x.a)).size<3||+k.split('|')[0]===hdrT)continue;const per={};for(const x of G[k])(per[x.a]=per[x.a]||[]).push(x.l);for(const a2 in per){const ls=per[a2].sort((p2,q)=>p2.base-q.base);(col[a2]=col[a2]||[]).push(ls)}}
+    const col={};{const cells={};let tmin=1e9;const T2=[];for(const l of o.lines){if(!l.t||!l.t.trim()||!l.fs)continue;const C=ocrCell(o,l,B);if(!C.ra||C.b>=o.W||C.t<-1e8||C.u>1e8||C.b-C.a>o.W*.6)continue; /* рамки во всю ширину (как «IMPORTANTE…») — не колонки */
+      const ym=l.base-l.fs*.35,av=B.V.filter(v=>ym>v.y0&&ym<v.y1&&v.x<=l.x+l.fs*1.2).reduce((m2,v)=>Math.max(m2,v.x),0);T2.push({l,a:Math.round(av),t:Math.round(C.t)});tmin=Math.min(tmin,C.t)}
+     /* ячейки таблицы по колонкам, без строки заголовка */
+     for(const x of T2){if(Math.abs(x.t-tmin)<2)continue;const k2=x.a+'|'+x.t;(cells[k2]=cells[k2]||{a:x.a,ls:[]}).ls.push(x.l)}
+     for(const k2 in cells){const c=cells[k2];(col[c.a]=col[c.a]||[]).push(c.ls.sort((p2,q)=>p2.base-q.base))}}
     for(const a2 in col){const cs=col[a2];if(cs.length<3)continue;const first=cs.map(c=>c[0]),rest=cs.flatMap(c=>c.slice(1));
       if(first.filter(l=>l.b).length>=first.length*.7)first.forEach(l=>l.b=true);
+      /* узор колонки: в ячейках первая строка заметно толще остальных (название жирным, перевод обычным) — так и размечаем всю колонку */
+      {const R2=cs.filter(c=>c.length>=2&&c[0].dw&&c[1].dw).map(c=>c[0].dw/(c.slice(1).reduce((s3,l)=>s3+l.dw,0)/(c.length-1)));
+
+       if(R2.length>=3){const so=R2.slice().sort((a3,b3)=>a3-b3),mr=so[so.length>>1];const fm=cs.map(c=>c[0].dn||0).sort((a3,b3)=>a3-b3)[cs.length>>1];if(mr>=1.12&&R2.filter(r3=>r3>1.04).length>=R2.length*.7&&fm>=md*1.08){for(const c of cs){if(aln(c[0].t)>=3)c[0].b=true;for(const l of c.slice(1))l.b=false}continue}}}
       /* в ячейке: строка заметно тоньше жирной первой (перевод мелким обычным шрифтом) — обычная */
       for(const c of cs){const f0=c[0];if(!f0.b||!f0.dn)continue;for(const l of c.slice(1))if(l.b&&l.dn&&l.dn<f0.dn*.93)l.b=false}if(rest.length>=3&&rest.filter(l=>l.b).length<=rest.length*.2)rest.forEach(l=>l.b=false)}}catch(e){window.__bErr=String(e&&e.stack||e)}
   /* стираем распознанный текст цветом бумаги вокруг строки, не трогая линии таблиц */

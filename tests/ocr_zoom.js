@@ -2,7 +2,7 @@
 const L=require('./lib');
 (async()=>{const{page,ok,done}=await L.open({viewport:{width:390,height:800}});
  await page.evaluate(()=>{const c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,800);const u=c.toDataURL('image/jpeg');
-   const d=newDoc([u]);docs.unshift(d);openEd(d);const p=d.pages[0];p.ocr={W:600,H:800,ang:0,bg:null,fit:1,lines:[{t:'Первая строка',x:40,y:40,w:300,h:30,base:64,fs:24,sx:1,off:.9},{t:'Вторая строка',x:40,y:400,w:300,h:30,base:424,fs:24,sx:1,off:.9}]};p.txt='Первая строка\nВторая строка';showOcr(p)});
+   const d=newDoc([u]);docs.unshift(d);openEd(d);const p=d.pages[0];p.ocr={W:600,H:800,ang:0,bg:null,fit:OCRFITV,lines:[{t:'Первая строка',x:40,y:40,w:300,h:30,base:64,fs:24,sx:1,off:.9},{t:'Вторая строка',x:40,y:400,w:300,h:30,base:424,fs:24,sx:1,off:.9}]};p.txt='Первая строка\nВторая строка';showOcr(p)});
  await page.waitForTimeout(400);
  const st=()=>page.evaluate(()=>{const w=document.querySelector('.ozw'),l=$('olay');return{z:w._zoom.z,tr:l.style.transform,txt:document.querySelector('.ozb span').textContent}});
  ok('лист в окне с увеличением, кнопки − 100% +',await page.evaluate(()=>!!document.querySelector('.ozw #olay')&&document.querySelector('.ozb span').textContent==='100%'));

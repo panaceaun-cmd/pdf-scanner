@@ -3,7 +3,7 @@
 const L=require('./lib');
 (async()=>{const{page,ok,done}=await L.open({viewport:{width:390,height:800}});
  await page.evaluate(()=>{const c=document.createElement('canvas');c.width=600;c.height=800;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,600,800);x.fillStyle='#000';x.fillRect(40,60,300,20);const u=c.toDataURL('image/jpeg');
-   const d=newDoc([u]);docs.unshift(d);openEd(d);const p=d.pages[0];p.ocr={W:600,H:800,ang:0,bg:u,fit:1,lines:[{t:'Первая строка',x:40,y:40,w:300,h:30,base:64,fs:24,sx:1,off:.9}]};p.txt='Первая строка';
+   const d=newDoc([u]);docs.unshift(d);openEd(d);const p=d.pages[0];p.ocr={W:600,H:800,ang:0,bg:u,fit:OCRFITV,lines:[{t:'Первая строка',x:40,y:40,w:300,h:30,base:64,fs:24,sx:1,off:.9}]};p.txt='Первая строка';
    window.__slow=new Promise(r=>window.__go=r);const op=ocrPage;window.ocrPage=async q=>{await window.__slow;q.ocr=p.ocr;q.txt=p.txt}});
  // ожидание
  const pr=page.evaluate(()=>ocr(true));await page.waitForTimeout(300);

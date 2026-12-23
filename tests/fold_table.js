@@ -54,8 +54,8 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
  bd=await scr();ok('на экране с более широким шрифтом: строки не заходят за линии ячеек',!bd.length,bd.slice(0,4).join(' | '));
  // документ, распознанный старой версией (кривые куски линий, без подгонки) — при открытии пересчитывается
  await page.evaluate(async()=>{const p=ed.pages[0],o=p.ocr;const im=await loadImg(o.ang?rotUrl(await loadImg(p.view),o.ang):p.view);o.rules=pageRules(im);delete o.fit;o.lines.forEach(l=>{l.fs*=1.25;l.base+=l.fs*.15});$('sheet').hidden=true;showOcr(p)});
- await page.waitForFunction(()=>ed.pages[0].ocr.fit===1&&ed.pages[0].ocr.rules.every(r=>r.x0===r.x1||r.y0===r.y1),null,{timeout:60000}).catch(()=>{});
- ok('старый документ при открытии: линии таблицы снова прямые, текст подогнан',await page.evaluate(()=>{const o=ed.pages[0].ocr;return o.fit===1&&o.rules.every(r=>r.x0===r.x1||r.y0===r.y1)&&o.rules.filter(r=>r.x0===r.x1).length===6}));
+ await page.waitForFunction(()=>ed.pages[0].ocr.fit===OCRFITV&&ed.pages[0].ocr.rules.every(r=>r.x0===r.x1||r.y0===r.y1),null,{timeout:60000}).catch(()=>{});
+ ok('старый документ при открытии: линии таблицы снова прямые, текст подогнан',await page.evaluate(()=>{const o=ed.pages[0].ocr;return o.fit===OCRFITV&&o.rules.every(r=>r.x0===r.x1||r.y0===r.y1)&&o.rules.filter(r=>r.x0===r.x1).length===6}));
  bd=await chk(false);ok('старый документ: каждая надпись в своей ячейке с зазорами',!bd.length,bd.slice(0,4).join(' | '));
  await page.evaluate(()=>{$('oshow').checked=true;$('oshow').onchange()});
  ok('«как оригинал» показывает сам скан без изменений',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].view));

@@ -1320,7 +1320,7 @@ function fixMix(t){if(!t)return t;const ws=t.split(' '),cy=w=>(w.match(/[\u0400-
   const C=ws.reduce((s2,w)=>s2+cy(w),0),Lt=ws.reduce((s2,w)=>s2+la(w),0);
   const conv=(w,M)=>{const core=w.replace(/[^\p{L}]/gu,'');return core.length>=2&&[...core].every(ch=>M[ch])?[...w].map(ch=>M[ch]||ch).join(''):w};
   let out=ws;if(Lt>C*2)out=ws.map(w=>cy(w)&&!la(w)?conv(w,CY2LA):w);else if(C>Lt*2)out=ws.map(w=>la(w)&&!cy(w)&&!/\d/.test(w)&&/[a-z]/.test(w)?conv(w,LA2CY):w);
-  t=out.join(' ').replace(/^[|¦]+\s*/,'').replace(/\s*[|¦]+$/,'');if(/^['"«‘’“]\p{L}/u.test(t)&&!/['"»’”]/.test(t.slice(1)))t=t.slice(1);return t}
+  t=out.join(' ').replace(/^[|¦]+\s*/,'').replace(/\s*[|¦]+$/,'').replace(/\s+[—–_]+$/,''); /* «Кол-во —»: обрывок линии в конце строки */if(/^['"«‘’“]\p{L}/u.test(t)&&!/['"»’”]/.test(t.slice(1)))t=t.slice(1);return t}
 function ocrDedupe(L){const n=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),out=[];
   for(const l of L.slice().sort((a,b)=>b.t.length*(b.c||80)-a.t.length*(a.c||80))){
     const hit=out.find(o=>{const ix=Math.min(o.x+o.w,l.x+l.w)-Math.max(o.x,l.x),iy=Math.min(o.y+o.h,l.y+l.h)-Math.max(o.y,l.y);return ix>0&&iy>0&&ix*iy>.45*Math.min(o.w*o.h,l.w*l.h)});
@@ -1537,7 +1537,9 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
      if(!ch)break}
    if(dead.size)o.lines=o.lines.filter(l=>!dead.has(l))}
   for(const l of L){delete l._c;delete l._w}
-  o.fit=1;return o}
+  o.fit=OCRFITV;return o}
+/* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
+const OCRFITV=50;
 /* увеличение листа с распознанным текстом: два пальца — увеличить/уменьшить и двигать, один палец — двигать увеличенный лист
    (на неувеличенном листе один палец прокручивает окно), двойное касание — увеличить ×2,5 / вернуть; короткое касание — правка строки */
 function ocrZoom(lay){if(!lay||lay.parentNode.classList.contains('ozw'))return;const wr=document.createElement('div');wr.className='ozw';lay.parentNode.insertBefore(wr,lay);wr.appendChild(lay);
@@ -1863,7 +1865,7 @@ function fileDlg(getBytes,name){
       if(b.dataset.a==='phone')await savePhone(f,nm);else await shareFiles([f],nm,b.dataset.a==='drive')}
     catch(err){if(err&&err.name!=='AbortError')toast('Не получилось: '+(err.message||err))}}}
 function showOcr(p,opt){opt=opt||{};
-  const o=p.ocr,old=o&&!o.fit;if(old)try{ocrFit(o)}catch(e){}let tab=o?'L':'T';
+  const o=p.ocr,old=o&&o.fit!==OCRFITV;if(old)try{ocrFit(o)}catch(e){}let tab=o?'L':'T';
   sheet('<div style="display:flex;align-items:center;gap:2px;margin:0 0 6px"><button class="ib ur" id="oun" type="button" aria-label="Отменить" title="Отменить">↶</button><button class="ib ur" id="ore" type="button" aria-label="Вернуть" title="Вернуть">↷</button><h3 style="margin:0 0 0 6px">'+escH(opt.title||'Распознанный текст')+'</h3></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="done" id="vl">Макет</button><button class="done g" id="vt">Текст</button><label style="margin-left:auto;font-size:13px;display:flex;gap:4px;align-items:center"><input type="checkbox" id="oalign" checked> <span id="oalt">Выравнивание</span></label><input type="checkbox" id="oshow" hidden></div>'+(o?'<div id="ostat" style="margin:0 0 6px;padding:7px 10px;border-radius:10px;background:rgba(46,200,120,.14);font-size:13px"><b>✅ Текст распознан:</b> '+o.lines.length+' строк, '+o.lines.reduce((s2,l)=>s2+(l.t.trim()?l.t.trim().split(/\s+/).length:0),0)+' слов. Распознанные строки подсвечены синим — нажмите на строку, чтобы исправить.</div>':'')+'<p style="margin:0 0 6px;font-size:12px;color:var(--mu)">Нажмите на текст, чтобы исправить. Выделяйте, копируйте и вставляйте как обычно.</p><div id="olay" class="ocr"></div><textarea id="tx" hidden></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="done" id="tx2">💾 Сохранить / Поделиться</button>'+(o?'<button class="done" id="tcmp" type="button">⚖️ Сравнить с оригиналом</button>':'')+'<button class="done g" id="ts">Сохранить правку</button><button class="done g" id="tc">Копировать всё</button>'+(opt.tr?'<button class="done g" id="tbk">↩ Оригинал</button><button class="done g" id="ttl">🌐 Перевести заново</button>':'<button class="done g" id="ttl">🌐 Перевести</button><button class="done g" id="tr">Распознать заново</button>')+'</div><p id="tn" style="color:var(--mu);font-size:13px"></p>');
   const lay=$('olay'),tx=$('tx');

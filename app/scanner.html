@@ -1375,8 +1375,11 @@ function ocrVocab(L){const core=w=>w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,''),sure=
     const hit=[...sure.keys()].filter(v=>d1(v,lc));if(hit.length!==1)return;let v=hit[0];if(c[0]===c[0].toUpperCase())v=v[0].toUpperCase()+v.slice(1);ws[j]=w.replace(c,v);l.lw[j]=false;ch=true;n++});if(ch)l.t=ws.join(' ')}return n}
 /* словарь слов (русский, испанский) без интернета: отсортированный список, в конце слова — группа частоты (log2) */
 const DICT={};
-async function dictLoad(l){if(DICT[l]!==undefined)return DICT[l];DICT[l]=null;try{const r=await fetch('lib/dict/'+l+'.dic.gz');if(!r.ok||typeof DecompressionStream==='undefined')return null;
-  const t=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text(),off=[0];for(let i=0;i<t.length;i++)if(t.charCodeAt(i)===10)off.push(i+1);DICT[l]={t,off}}catch(e){DICT[l]=null}return DICT[l]}
+/* в приложении для Android файлы .gz при сборке распакованы (lib/dict/ru.dic), в веб-версии — сжаты (ru.dic.gz) */
+async function dictLoad(l){if(DICT[l]!==undefined)return DICT[l];DICT[l]=null;try{let t=null;
+  try{const r0=await fetch('lib/dict/'+l+'.dic');if(r0.ok){const x=await r0.text();if(x&&x.charCodeAt(0)!==0x1f&&/\n/.test(x.slice(0,200)))t=x}}catch(e){}
+  if(t==null){const r=await fetch('lib/dict/'+l+'.dic.gz');if(!r.ok||typeof DecompressionStream==='undefined')return null;t=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()}
+  const off=[0];for(let i=0;i<t.length;i++)if(t.charCodeAt(i)===10)off.push(i+1);DICT[l]={t,off}}catch(e){DICT[l]=null}return DICT[l]}
 /* частота слова (0 — нет в словаре): двоичный поиск по отсортированному списку */
 function dictF(D,w){if(!D)return 0;let lo=0,hi=D.off.length-1;const t=D.t;while(lo<=hi){const m=(lo+hi)>>1,a=D.off[m],b=(m+1<D.off.length?D.off[m+1]-1:t.length)-1,x=t.slice(a,b);if(x===w)return t.charCodeAt(b)-47;if(x<w)lo=m+1;else hi=m-1}return 0}
 /* исправление слов по словарю:

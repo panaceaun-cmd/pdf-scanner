@@ -7,6 +7,7 @@ try{fs.rmSync(B,{recursive:true,force:true});fs.cpSync(path.join(L.ROOT,'app'),B
 const langs=fs.readdirSync(path.join(B,'dist/lib/lang')).filter(f=>f.endsWith('.gz'));if(!langs.length){console.log('SKIP: языковые модели не скачались');process.exit(0)}
 fs.rmSync('/tmp/hf_apk',{recursive:true,force:true});fs.cpSync(path.join(B,'dist'),APK,{recursive:true});
 for(const f of langs){const p=path.join(APK,'lib/lang',f);fs.writeFileSync(p.slice(0,-3),zlib.gunzipSync(fs.readFileSync(p)));fs.unlinkSync(p)}  // как делает сборщик Android
+{const DD=path.join(APK,'lib/dict');if(fs.existsSync(DD))for(const f of fs.readdirSync(DD).filter(f=>f.endsWith('.gz'))){const p=path.join(DD,f);fs.writeFileSync(p.slice(0,-3),zlib.gunzipSync(fs.readFileSync(p)));fs.unlinkSync(p)}}  // словари — так же
 cp.execFileSync('python3',[path.join(__dirname,'ocr_doc_make.py')],{env:{...process.env,TEST_DATA:L.DATA}});
 const T={js:'text/javascript',html:'text/html',json:'application/json',wasm:'application/wasm',ttf:'font/ttf'};
 const srv=http.createServer((q,r)=>{const f=path.join('/tmp/hf_apk',decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':T[f.split('.').pop()]||'application/octet-stream'});r.end(d)})}).listen(0,'127.0.0.1');
@@ -18,4 +19,6 @@ const srv=http.createServer((q,r)=>{const f=path.join('/tmp/hf_apk',decodeURICom
  ok('в раскладке «как в APK» текст распознан (не пустое окно)',r.n>=12&&!r.err);
  ok('распознаны русский, испанский, числа таблицы',['Гипсокартон','Almacén','manipulación','95,85','25.12.2026'].every(w=>r.txt.includes(w)));
  ok('распознавание быстрое (< 30 с на проверочном сервере)',r.ms<30000);
+ const dk=await page.evaluate(async()=>{DICT.ru=undefined;DICT.es=undefined;const R=await dictLoad('ru'),E=await dictLoad('es');return{ru:R?R.off.length:0,es:E?E.off.length:0,f:R?dictF(R,'первый'):0,a:E?dictF(E,'acústica'):0}});
+ ok('словари загружаются из раскладки «как в APK» (распакованные .dic)',dk.ru>500000&&dk.es>500000&&dk.f>0&&dk.a>0,JSON.stringify(dk));
  srv.close();await done()})();

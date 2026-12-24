@@ -1271,6 +1271,22 @@ async function linePass(pu,sc,lines){if(window.__noLinePass)return lines;const w
   try{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'7'})}catch(e){}}let k=0;await Promise.all(ws.map(async wk=>{while(k<jobs.length){const l=jobs[k++];try{await one(wk,l)}catch(e){}}}))}
   finally{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}}}
   return lines}
+/* цены перечитываются отдельно: вся ячейка таблицы от линии до линии (первая цифра могла остаться за рамкой строки),
+   крупно и только цифрами. «‚18» → «9,18»; цена, прочитанная заметно увереннее, заменяет прежнюю */
+async function numPass(src,lines,rules){if(window.__noNumPass)return lines;const ws=await getWs();if(!ws||!ws.length)return lines;
+  const money=/^[,.‚'`]?\s*\d{0,3}(?:[ .]\d{3})*\s*[,.‚]\s*\d{2}$/,part=/^[,.‚'`]\s*\d{2}$/,V=(rules||[]).filter(r=>Math.abs(r.x0-r.x1)<3);
+  const jobs=lines.filter(l=>l.w>0&&l.h>0&&money.test(l.t.trim()));if(!jobs.length)return lines;const im=await loadImg(src);
+  const one=async(wk,l)=>{const ym=l.y+l.h/2,lv=V.filter(v=>Math.min(v.y0,v.y1)<ym&&Math.max(v.y0,v.y1)>ym),L0=lv.filter(v=>v.x0<l.x+2).reduce((m,v)=>Math.max(m,v.x0),-1),R0=lv.filter(v=>v.x0>l.x+l.w-2).reduce((m,v)=>Math.min(m,v.x0),1e9);
+    const x0=Math.max(0,L0>=0?L0+4:l.x-l.h*1.5),x1=Math.min(im.width,R0<1e9?R0-4:l.x+l.w+l.h),m=Math.max(3,l.h*.25),y0=Math.max(0,l.y-m),y1=Math.min(im.height,l.y+l.h+m);if(x1-x0<4||y1-y0<4)return;
+    const f=Math.max(1,Math.min(4,64/Math.max(1,y1-y0))),pd=24,c=cv(Math.round((x1-x0)*f)+2*pd,Math.round((y1-y0)*f)+2*pd),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,x1-x0,y1-y0,pd,pd,c.width-2*pd,c.height-2*pd);
+    let d=null;try{d=(await tmo(wk.recognize(c.toDataURL('image/png')),20000)).data}catch(e){return}
+    const wd=(d.words||[]).filter(q=>q.text&&q.text.trim());if(!wd.length)return;const t2=wd.map(q=>q.text.trim()).join('').replace(/\./g,','),c2=wd.reduce((s2,q)=>s2+(q.confidence||0),0)/wd.length;
+    if(!/^\d{1,4},\d{2}$/.test(t2))return;const t1=l.t.trim(),frag=t1.replace(/[^\d]/g,'');
+    if(part.test(t1)){if(t2.replace(/[^\d]/g,'').endsWith(frag)){l.t=t2;l.c=Math.max(l.c||0,c2);l.lw=null}}
+    else if(t2!==t1&&c2>(l.c||0)+6&&Math.abs(t2.length-t1.replace(/\s/g,'').length)<=1){l.t=t2;l.c=c2;l.lw=null}};
+  try{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789,.'})}catch(e){}}let k=0;await Promise.all(ws.map(async wk=>{while(k<jobs.length){const l=jobs[k++];try{await one(wk,l)}catch(e){}}}))}
+  finally{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''})}catch(e){}}}
+  return lines}
 async function wordPass(pu,sc,lines){if(window.__noWordPass)return lines;const ws=await getWs();if(!ws||!ws.length)return lines;
   const im=await loadImg(pu),cyr=t=>(t.match(/\p{Script=Cyrillic}/gu)||[]).length,lat=t=>(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length,jobs=[];
   for(const l of lines){if(!l.lw||!l.wb)continue;const W2=l.t.split(' ');if(W2.length!==l.wb.length)continue;
@@ -1357,6 +1373,48 @@ function ocrVocab(L){const core=w=>w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,''),sure=
   const d1=(a,b)=>{if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i]&&++n>1)return false;return n===1};
   let n=0;for(const l of L){if(!l.lw)continue;const ws=l.t.split(' ');let ch=false;ws.forEach((w,j)=>{if(!l.lw[j])return;const c=core(w),lc=c.toLowerCase();if(c.length<5||sure.has(lc))return;
     const hit=[...sure.keys()].filter(v=>d1(v,lc));if(hit.length!==1)return;let v=hit[0];if(c[0]===c[0].toUpperCase())v=v[0].toUpperCase()+v.slice(1);ws[j]=w.replace(c,v);l.lw[j]=false;ch=true;n++});if(ch)l.t=ws.join(' ')}return n}
+/* словарь слов (русский, испанский) без интернета: отсортированный список, в конце слова — группа частоты (log2) */
+const DICT={};
+async function dictLoad(l){if(DICT[l]!==undefined)return DICT[l];DICT[l]=null;try{const r=await fetch('lib/dict/'+l+'.dic.gz');if(!r.ok||typeof DecompressionStream==='undefined')return null;
+  const t=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text(),off=[0];for(let i=0;i<t.length;i++)if(t.charCodeAt(i)===10)off.push(i+1);DICT[l]={t,off}}catch(e){DICT[l]=null}return DICT[l]}
+/* частота слова (0 — нет в словаре): двоичный поиск по отсортированному списку */
+function dictF(D,w){if(!D)return 0;let lo=0,hi=D.off.length-1;const t=D.t;while(lo<=hi){const m=(lo+hi)>>1,a=D.off[m],b=(m+1<D.off.length?D.off[m+1]-1:t.length)-1,x=t.slice(a,b);if(x===w)return t.charCodeAt(b)-47;if(x<w)lo=m+1;else hi=m-1}return 0}
+/* исправление слов по словарю:
+   русские — слово, которого нет в словаре, заменяется словом на одну букву отличающимся (самое частое; буквы, которые распознавание путает, — вперёд):
+   «пеовый» → «первый», «Напоавляющий» → «Направляющий»;
+   испанские — недостающие знаки над буквами: «acustica» → «acústica», «Castellon» → «Castellón» */
+const CONF_RU=new Set(['рп','пр','ор','ро','пл','лп','ин','ни','шщ','щш','ес','се','ао','оа','лд','дл','ть','ьт','ъь','ьъ','кх','хк','бв','вб','ис','си','ал','ла','нп','пн','гт','тг','ыь','ьы','зэ','эз','йи','ий','ёе','её','ce','еc']);
+const RU_AB='абвгдеёжзийклмнопрстуфхцчшщъыьэюя',ES_ACC={a:'á',e:'é',i:'í',o:'ó',u:'úü',n:'ñ'};
+function caseLike(src,w){if(src===src.toUpperCase()&&src.length>1)return w.toUpperCase();if(src[0]===src[0].toUpperCase())return w[0].toUpperCase()+w.slice(1);return w}
+function spellRu(D,w,doubt){const lw=w.toLowerCase();if(lw.length<4||!/^[а-яё-]+$/.test(lw)||dictF(D,lw)||dictF(D,lw.replace(/ё/g,'е')))return null;
+  let best=null,bs=0;const tryW=(c,conf)=>{const f=dictF(D,c);if(!f)return;const sc=f+(conf?6:0);if(sc>bs){bs=sc;best=c}};
+  for(let i=0;i<lw.length;i++){for(const ch of RU_AB)if(ch!==lw[i])tryW(lw.slice(0,i)+ch+lw.slice(i+1),CONF_RU.has(lw[i]+ch));if(doubt||lw.length>=7)tryW(lw.slice(0,i)+lw.slice(i+1),false)}
+  if(doubt||lw.length>=7)for(let i=0;i<=lw.length;i++)for(const ch of RU_AB)tryW(lw.slice(0,i)+ch+lw.slice(i),false);
+  /* без явного признака ошибки — только с путаемой буквой */
+  return best&&(doubt||bs>=7)?caseLike(w,best):null}
+/* знак над буквой ставится, только если слово со знаком частое (10+ раз) и хотя бы в 8 раз чаще слова без знака: марка «Placo» не станет «Placó» */
+function spellEs(D,w){const lw=w.toLowerCase();if(lw.length<4||!/^[a-zñáéíóúü]+$/.test(lw)||/[áéíóúñü]/.test(lw))return null;const fu=dictF(D,lw);
+  let best=null,bs=0;for(let i=0;i<lw.length;i++){const A=ES_ACC[lw[i]];if(!A)continue;for(const ch of A){const c=lw.slice(0,i)+ch+lw.slice(i+1),f=dictF(D,c);if(f>bs){bs=f;best=c}}}
+  return best&&bs>=4&&(!fu||bs-fu>=3)?caseLike(w,best):null}
+async function ocrSpell(L){const cyr=t=>(t.match(/[а-яё]/gi)||[]).length,lat=t=>(t.match(/[a-záéíóúñü]/gi)||[]).length;let R=null,E=null,n=0;
+  if(L.some(l=>cyr(l.t)>3))R=await dictLoad('ru');if(L.some(l=>lat(l.t)>3))E=await dictLoad('es');if(!R&&!E)return 0;
+  for(const l of L){const ws=l.t.split(' ');let ch=false;ws.forEach((w,j)=>{const m=w.match(/^([^\p{L}]*)([\p{L}-]+)([^\p{L}]*)$/u);if(!m)return;const core=m[2];let v=null;
+      if(R&&/[а-яё]/i.test(core)&&!/[a-z]/i.test(core))v=spellRu(R,core,!!(l.lw&&l.lw[j]));else if(E&&/^[a-zñáéíóúü]+$/i.test(core)&&lat(l.t)>cyr(l.t))v=spellEs(E,core);
+      if(v&&v!==core){ws[j]=m[1]+v+m[3];if(l.lw)l.lw[j]=false;ch=true;n++}});
+    /* слово из латинских букв, похожих на русские («BCE», «HA», «MM»), среди русских слов — русское, если оно есть в словаре: «ВАЖНО: BCE ЛИСТЫ» → «ВСЕ» */
+    if(R)ws.forEach((w,j)=>{const m=w.match(/^([^\p{L}]*)([A-Za-z]{2,})([^\p{L}]*)$/u);if(!m||![...m[2]].every(c=>LA2CY[c]))return;
+      const wd=x=>/\p{L}/u.test(x)&&!/\d/.test(x),nb=[];for(let k=j-1;k>=0;k--)if(wd(ws[k])){nb.push(ws[k]);break}for(let k=j+1;k<ws.length;k++)if(wd(ws[k])){nb.push(ws[k]);break}
+      if(!nb.length||!nb.every(x=>/[а-яё]/i.test(x)&&!/[a-z]/i.test(x)))return;const cw=[...m[2]].map(c=>LA2CY[c]).join('');if(!dictF(R,cw.toLowerCase()))return;ws[j]=m[1]+cw+m[3];ch=true;n++});
+    if(ch)l.t=ws.join(' ')}return n}
+/* цены в колонке таблицы сходятся с «ИТОГО»: если одна цена прочитана не полностью («‚18» вместо «9,18»), недостающее восстанавливается из итога */
+function ocrSums(o){if(!o||!o.rules||!o.lines)return 0;const B=ocrBox(o),num=t=>{const m=String(t).trim().match(/^(\d{1,3}(?:[ .]\d{3})*|\d+)[,.](\d{2})$/);return m?+(m[1].replace(/[ .]/g,'')+'.'+m[2]):null};
+  const tot=o.lines.find(l=>/(total|итого|сумма|suma)(?!\p{L})/iu.test(l.t));if(!tot)return 0;const Ct=ocrCell(o,tot,B);if(Ct.t<-1e8)return 0;
+  let n=0;const rowL=o.lines.filter(l=>l!==tot&&num(l.t)!=null&&Math.abs(ocrCell(o,l,B).t-Ct.t)<3);
+  for(const tl of rowL){const T=num(tl.t),Cv=ocrCell(o,tl,B),colL=o.lines.filter(l=>l!==tl&&!rowL.includes(l)&&l!==tot&&(()=>{const C=ocrCell(o,l,B);return Math.abs(C.a-Cv.a)<3&&C.t<Ct.t-2})()&&/\d/.test(l.t)&&!/[\p{L}]/u.test(l.t));
+    const good=colL.filter(l=>num(l.t)!=null),bad=colL.filter(l=>num(l.t)==null&&/^\s*[,.‚]?\s*\d{1,3}\s*$|^\s*\d*[,.‚]\d{0,2}\s*$/.test(l.t));
+    const sum=good.reduce((s2,l)=>s2+num(l.t),0),diff=Math.round((T-sum)*100)/100,fmt=v=>v.toFixed(2).replace('.',',');
+    if(bad.length===1&&diff>0){const frag=bad[0].t.replace(/[^\d]/g,''),f2=fmt(diff);if(f2.replace(/[^\d]/g,'').endsWith(frag)){bad[0].t=f2;bad[0].fix=1;n++}}}
+  return n}
 function fixMix(t){if(!t)return t;const ws=t.split(' '),cy=w=>(w.match(/[\u0400-\u04ff]/g)||[]).length,la=w=>(w.match(/[A-Za-z\u00c0-\u024f]/g)||[]).length;
   /* кириллица считается только в словах, где есть буквы, не похожие на латинские («Р1асо» из одних похожих букв — латинское «Placo» с ошибкой) */
   const homo=w=>{const c=w.replace(/[^\p{L}]/gu,'');return c.length>=2&&[...c].every(ch=>CY2LA[ch])},C=ws.reduce((s2,w)=>s2+(homo(w)?0:cy(w)),0),Lt=ws.reduce((s2,w)=>s2+la(w),0);
@@ -1944,6 +2002,7 @@ const LIC=[['app','Super PDF Scanner Panacea','собственный код п�
  ['dejavu-fonts','Шрифты DejaVu 2.37','шрифт в PDF','свободная лицензия Bitstream Vera / DejaVu','https://dejavu-fonts.github.io'],
  ['bergamot','Bergamot Translator 0.4.9','перевод на телефоне без интернета','MPL 2.0 · проект Bergamot, Mozilla','https://github.com/browsermt/bergamot-translator'],
  ['mozilla-translation-models','Модели перевода Mozilla','русский, испанский, английский — внутри приложения','MPL 2.0 · Mozilla','https://github.com/mozilla/translations'],
+  ['frequency-words','Словари слов FrequencyWords','проверка распознанных слов: русский и испанский','CC BY-SA 4.0 · Hermit Dave, OpenSubtitles','https://github.com/hermitdave/FrequencyWords'],
  ['android-libraries','AndroidX, Kotlin','основа Android-приложения','Apache 2.0 · Google LLC, JetBrains','https://developer.android.com/jetpack/androidx']];
 $('slic').onclick=()=>{sheet('<h3 style="margin:0 0 6px">Лицензии и авторы</h3><p style="margin:0 0 10px;font-size:13px;color:var(--mu)">Всё бесплатно, в том числе для коммерческого использования. Все библиотеки, шрифты и модели распознавания находятся внутри приложения и работают без интернета. Нажмите, чтобы прочитать полный текст лицензии.</p><div class="fmts">'
   +LIC.map((l,i)=>'<button class="act" data-l="'+i+'"><span>'+escH(l[1])+'<br><small>'+escH(l[2])+' · '+escH(l[3])+'</small></span></button>').join('')+'</div>');
@@ -2177,11 +2236,12 @@ async function ocrPage(p){
     try{lines=await smallPass(pu,sc,lines,srcU,rules0)}catch(e){}
     /* повторные проходы — по самому снимку (серому, без порога): тонкие мелкие буквы после порога слипаются, а на снимке читаются */
     try{await linePass(window.__lpPu?pu:srcU,window.__lpPu?sc:1,lines)}catch(e){}
-    try{await wordPass(window.__lpPu?pu:srcU,window.__lpPu?sc:1,lines)}catch(e){}}catch(e){ows=null;owsP=null;p.ocrErr=String(e&&e.message||e||'нет ответа')}
+    try{await wordPass(window.__lpPu?pu:srcU,window.__lpPu?sc:1,lines)}catch(e){}
+    try{await numPass(srcU,lines,rules0)}catch(e){}}catch(e){ows=null;owsP=null;p.ocrErr=String(e&&e.message||e||'нет ответа')}
   if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
   if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines);lines.forEach(l=>{l.t=fixMix(l.t)})}
-  try{ocrVocab(lines)}catch(e){ocrErr('словарь',e)}
-  p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;
+  try{ocrVocab(lines)}catch(e){ocrErr('словарь',e)}try{await ocrSpell(lines)}catch(e){ocrErr('словарь',e)}
+  p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;try{if(p.ocr)ocrSums(p.ocr)}catch(e){ocrErr('суммы',e)}
   /* фон/жирный и подгонка — каждая в своей защите: сбой одной (нехватка памяти на телефоне и т.п.) не отменяет другую; причина — в журнал ошибок */
   if(p.ocr){try{await ocrDecor(p,p.ocr,srcU,rules0)}catch(e){ocrErr('фон',e)}try{ocrFit(p.ocr)}catch(e){ocrErr('подгонка',e)}try{await ocrStretch(p.ocr)}catch(e){ocrErr('строки',e)}}
   p.txt=p.ocr?ocrPlain(p.ocr):plain.trim();p.ocrMs=Math.round(performance.now()-t0);return p.ocr}

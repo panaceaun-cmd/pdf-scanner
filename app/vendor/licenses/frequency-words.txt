@@ -1,0 +1,4 @@
+Словари для проверки распознанных слов (app/vendor/dict/ru.dic.gz, es.dic.gz)
+Источник: FrequencyWords — https://github.com/hermitdave/FrequencyWords (Hermit Dave), частоты слов по OpenSubtitles 2018.
+Код проекта — MIT; данные OpenSubtitles — CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
+Изменения: оставлены слова, встретившиеся не менее 2 раз, без цифр; список отсортирован, частота заменена номером группы (log2).

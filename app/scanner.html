@@ -52,6 +52,12 @@ nav button.on{color:var(--ac);font-weight:600}
 .crop i{position:absolute;width:28px;height:28px;background:var(--ac);border-radius:50%;margin:-14px}
 .crop .tl{left:0;top:0}.crop .tr{left:100%;top:0}.crop .bl{left:0;top:100%}.crop .br{left:100%;top:100%}
 .sigo{position:absolute;touch-action:none;outline:2px dashed var(--ac)}
+/* режим подписи: только лист на весь экран и меню подписи снизу (меню не закрывает лист) */
+#ed.sigm>header,#ed.sigm #thumbs,#ed.sigm #etb,#ed.sigm #fbar,#ed.sigm #cnt{display:none!important}
+#ed.sigm #stage{padding-bottom:var(--sgb,200px);box-sizing:border-box}
+#ed.sigm .sigbar{bottom:max(8px,env(safe-area-inset-bottom));width:min(96%,460px);gap:8px;padding:10px 10px 8px;border-radius:20px;box-shadow:0 -2px 14px rgba(0,0,0,.35)}
+.sigbar .r{flex-wrap:nowrap}.sigbar .r .done{white-space:nowrap;padding-left:12px;padding-right:12px}.sigbar .sgok{flex:1 1 auto;font-size:17px;min-height:48px}.sigbar .sgx{flex:0 0 auto;min-height:48px}
+.sigbar .sgh{font-size:11.5px;color:var(--mu);text-align:center;line-height:1.3}
 .ov.ok{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:var(--card);padding:6px 10px;border-radius:26px;white-space:nowrap}
 #thumbs{display:flex;gap:6px;overflow:auto;padding:6px 10px;background:var(--card);min-height:8px}
 .tb{display:flex;overflow:auto;background:var(--card);border-top:1px solid var(--ln)}
@@ -402,7 +408,7 @@ function dl(blob,name){if(window.PanaceaApp){b64of(blob).then(b=>PanaceaApp.save
 const DB=new Promise(r=>{try{const q=indexedDB.open('scanner',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 async function dbget(k){const d=await DB;if(!d)return null;return new Promise(r=>{try{const q=d.transaction('k').objectStore('k').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 async function dbset(k,v){const d=await DB;if(!d)return;return new Promise(r=>{try{const t=d.transaction('k','readwrite');t.objectStore('k').put(v,k);t.oncomplete=()=>r();t.onerror=()=>r()}catch(e){r()}})}
-const persist=()=>{dbset('folders',folders);return dbset('docs',docs.map(d=>({id:d.id,name:d.name,date:d.date,folder:d.folder||'',pages:d.pages.map(p=>({orig:p.orig,q:p.q,view:p.view,f:p.f,txt:p.txt||'',ocr:p.ocr||null}))})))};
+const persist=()=>{dbset('folders',folders);return dbset('docs',docs.map(d=>({id:d.id,name:d.name,date:d.date,folder:d.folder||'',pages:d.pages.map(p=>({orig:p.orig,q:p.q,view:p.view,f:p.f,txt:p.txt||'',ocr:p.ocr||null,sb:p.sb||null}))})))};
 
 /* изображения */
 async function norm(src,mx){const im=await loadImg(src),s=Math.min(1,(mx||3200)/Math.max(im.width,im.height)),c=cv(im.width*s|0,im.height*s|0);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.92)}
@@ -997,7 +1003,7 @@ function histGo(k){const j=eHp+k;if(!ed||j<0||j>=eHist.length)return toast(k<0?'
   pi=Math.min(h.pi,Math.max(0,ed.pages.length-1));if(docs.includes(ed)&&ed.pages.length)persist();
   histOff=true;try{renderEd()}finally{histOff=false}histBtns();toast(k<0?'↶ Отменено':'↷ Возвращено')}
 $('eun').onclick=()=>histGo(-1);$('ere').onclick=()=>histGo(1);
-function clearOv(){document.querySelectorAll('.ov').forEach(n=>n.remove());noZoom=false}
+function clearOv(){document.querySelectorAll('.ov').forEach(n=>n.remove());noZoom=false;const e=$('ed');if(e)e.classList.remove('sigm')}
 function renderEd(){
   clearOv();zoomReset();const p=ed.pages[pi];
   if(p)$('pv').src=p.view;else $('pv').removeAttribute('src');
@@ -1096,30 +1102,47 @@ function openPad(){
   c.onpointerup=()=>dr=false;
   $('pc').onclick=()=>x.clearRect(0,0,640,240);
   $('po').onclick=()=>{sig=c.toDataURL('image/png');try{localStorage.setItem('pdfs.sig',sig)}catch(e){}$('sheet').hidden=true;(padNext?(()=>{const f=padNext;padNext=null;f()}):placeSig)()}}
-function placeSig(){
+/* подпись: лист на весь экран (видно только лист и меню подписи), лист увеличивается двумя пальцами и двигается;
+   «Поставить» или «Назад» — обычное меню. Лист без подписи и место подписи запоминаются (p.sb): повторное нажатие «Подпись» —
+   подпись снова на своём месте, её можно подвинуть, изменить размер или заменить */
+const sbTag=u=>u?u.length+':'+u.slice(-48):'';
+async function placeSig(){
   if(!ed||!ed.pages.length)return;if(!sig)return openPad();clearOv();zoomReset();
-  const st=$('stage'),im=$('pv'),d=document.createElement('img');d.src=sig;d.className='sigo ov';d.alt='Подпись';
-  Object.assign(d.style,{width:im.clientWidth*.4+'px',left:im.offsetLeft+im.clientWidth*.3+'px',top:im.offsetTop+im.clientHeight*.65+'px'});
+  const p=ed.pages[pi];await ensure(p);
+  /* уже подписан и после этого лист не меняли — показываем лист без подписи и подпись на прежнем месте */
+  let sb=p.sb&&p.sb.after===sbTag(p.orig)&&p.sb.src?p.sb:null;if(p.sb&&!sb)p.sb=null;
+  const st=$('stage'),im=$('pv');$('ed').classList.add('sigm');
+  if(sb){im.src=sb.view||await applyF(sb.src,p.f);try{await im.decode()}catch(e){}}
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  const g0=sb&&sb.sig?sb.sig:sig,d=document.createElement('img');d.src=g0;d.className='sigo ov';d.alt='Подпись';let gU=g0;
+  const pos=sb&&sb.pos?sb.pos:{l:.3,t:.65,w:.4};
+  const place=()=>{d.style.width=im.clientWidth*pos.w+'px';d.style.left=im.offsetLeft+im.clientWidth*pos.l+'px';d.style.top=im.offsetTop+im.clientHeight*pos.t+'px'};place();
   d.onpointerdown=e=>{e.preventDefault();e.stopPropagation();d.setPointerCapture(e.pointerId);
     const sx=e.clientX,sy=e.clientY,l0=d.offsetLeft,t0=d.offsetTop;
     d.onpointermove=ev=>{const l=l0+(ev.clientX-sx)/Z.s,t=t0+(ev.clientY-sy)/Z.s;
       d.style.left=Math.min(Math.max(im.offsetLeft,l),im.offsetLeft+im.clientWidth-d.offsetWidth)+'px';
       d.style.top=Math.min(Math.max(im.offsetTop,t),im.offsetTop+im.clientHeight-d.offsetHeight)+'px';zoomApply()};
     d.onpointerup=()=>d.onpointermove=null};
-  const bar=document.createElement('div');bar.className='ov ok col';
-  bar.innerHTML='<div class="r"><span>Подпись</span><button class="done g" data-k="m" aria-label="Меньше">−</button><input type="range" min="10" max="95" value="40" aria-label="Размер подписи"><button class="done g" data-k="p" aria-label="Больше">+</button></div>'
-   +'<div class="r"><span>Страница</span><button class="done g" data-k="zm" aria-label="Отдалить">−</button><button class="done g" data-k="zp" aria-label="Приблизить">+</button><button class="done" data-k="ok">✓ Поставить</button><button class="done g" data-k="new">Новая</button><button class="done g" data-k="x" aria-label="Отмена">✕</button></div>';
+  const bar=document.createElement('div');bar.className='ov ok col sigbar';
+  bar.innerHTML='<div class="r"><span>Подпись</span><button class="done g" data-k="m" aria-label="Меньше">−</button><input type="range" min="10" max="95" value="'+Math.round(pos.w*100)+'" aria-label="Размер подписи"><button class="done g" data-k="p" aria-label="Больше">+</button><button class="done g" data-k="new">✎ Новая</button></div>'
+   +'<div class="r"><span>Лист</span><button class="done g" data-k="zm" aria-label="Отдалить">−</button><button class="done g" data-k="zp" aria-label="Приблизить">+</button><button class="done g" data-k="z1">⤢ Весь</button></div>'
+   +'<div class="r"><button class="done sgok" data-k="ok">✓ Поставить</button><button class="done g sgx" data-k="x" aria-label="Отмена">✕ Отмена</button></div>'
+   +'<div class="sgh">Двумя пальцами — увеличить лист и двигать его; подпись перетаскивайте пальцем</div>';
   const sl=bar.querySelector('input'),setW=v=>{sl.value=Math.min(95,Math.max(10,v));d.style.width=im.clientWidth*sl.value/100+'px';zoomApply()};
   sl.oninput=()=>setW(+sl.value);
+  /* новая подпись рисуется и сразу ставится на то же место */
+  const fr=()=>({l:(d.offsetLeft-im.offsetLeft)/im.clientWidth,t:(d.offsetTop-im.offsetTop)/im.clientHeight,w:d.offsetWidth/im.clientWidth});
   bar.onclick=async e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
     if(k==='m')setW(+sl.value-5);
     else if(k==='p')setW(+sl.value+5);
     else if(k==='zm'||k==='zp'){Z.s=Math.min(6,Math.max(1,Z.s*(k==='zp'?1.3:1/1.3)));if(Z.s<1.03){Z.s=1;Z.x=Z.y=0}zoomApply()}
-    else if(k==='new')openPad();
+    else if(k==='z1')zoomReset();
+    else if(k==='new'){const f=fr();padNext=()=>{Object.assign(pos,f);gU=sig;d.src=sig;$('ed').classList.add('sigm');if(!d.isConnected)st.append(d,bar);place();zoomApply()};openPad()}
     else if(k==='x')renderEd();
-    else if(k==='ok'){const p=ed.pages[pi];await ensure(p);const b0=await loadImg(p.src),g=await loadImg(sig),s=b0.width/im.clientWidth,c=cv(b0.width,b0.height),x=c.getContext('2d');
-      x.drawImage(b0,0,0);x.drawImage(g,(d.offsetLeft-im.offsetLeft)*s,(d.offsetTop-im.offsetTop)*s,d.offsetWidth*s,d.offsetHeight*s);await bake(p,c.toDataURL('image/jpeg',.93))}};
-  st.append(d,bar);zoomApply()}
+    else if(k==='ok'){const f=fr(),src=sb?sb.src:p.src,b0=await loadImg(src),g=await loadImg(gU),c=cv(b0.width,b0.height),x=c.getContext('2d');
+      x.drawImage(b0,0,0);x.drawImage(g,f.l*b0.width,f.t*b0.height,f.w*b0.width,f.w*b0.width*g.height/g.width);
+      const view0=sb?sb.view:p.view,out=c.toDataURL('image/jpeg',.93);await bake(p,out);p.sb={src,view:view0,sig:gU,pos:f,after:sbTag(p.orig)};if(docs.includes(ed))persist();toast('Подпись поставлена. Нажмите «Подпись» ещё раз, чтобы её поправить')}};
+  st.append(bar);st.style.setProperty('--sgb',(bar.offsetHeight+18)+'px');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));place();st.append(d);zoomApply()}
 $('sig').onclick=placeSig;
 
 /* распознавание текста */

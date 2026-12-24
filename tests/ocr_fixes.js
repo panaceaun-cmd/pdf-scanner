@@ -14,12 +14,13 @@ const L=require('./lib'),zlib=require('zlib'),fs=require('fs');
  await page.exposeFunction('dictRead',l=>zlib.gunzipSync(fs.readFileSync(L.path.join(__dirname,'..','app','vendor','dict',l+'.dic.gz'))).toString('utf8'));
  const sp=await page.evaluate(async()=>{for(const l of['ru','es']){const t=await dictRead(l),off=[0];for(let i=0;i<t.length;i++)if(t.charCodeAt(i)===10)off.push(i+1);DICT[l]={t,off}}
    const L2=[{t:'Самопезы 25 мм. пеовый слой'},{t:'Напоавляющий профиль 70 мм (пол и потолок)'},{t:'Шпакпёвка для швов'},{t:'Уплотнительная лента под профиль'},
-     {t:'Placa de yeso laminado acustica Placo PPH'},{t:'Obramat Castellon, Ronda Circunvalacion 8'},{t:'Masilla acrilica para juntas, lapiz'},{t:'Pasta de juntas Placo, Noutac, Ingeperfil'},{t:'TOTAL: 14 PIEZAS. ВАЖНО: BCE ЛИСТЫ'},{t:'ПОРЕЗАТЬ ПОПОЛАМ НА 1250x1200 MM.'},{t:'A 1250x1200 MM. TOTAL'}];await ocrSpell(L2);return L2.map(l=>l.t)});
+     {t:'Placa de yeso laminado acustica Placo PPH'},{t:'Obramat Castellon, Ronda Circunvalacion 8'},{t:'Masilla acrilica para juntas, lapiz'},{t:'Pasta de juntas Placo, Noutac, Ingeperfil'},{t:'TOTAL: 14 PIEZAS. ВАЖНО: BCE ЛИСТЫ'},{t:'ПОРЕЗАТЬ ПОПОЛАМ НА 1250x1200 MM.'},{t:'A 1250x1200 MM. TOTAL'},{t:'Перевод: «Где y вас рабочий стол'},{t:'Voy a cortar y mismo'}];await ocrSpell(L2);return L2.map(l=>l.t)});
  ok('русские слова по словарю: «пеовый» → «первый», «Самопезы» → «Саморезы», «Напоавляющий» → «Направляющий», «Шпакпёвка» → «Шпаклёвка»',sp[0]==='Саморезы 25 мм. первый слой'&&sp[1].startsWith('Направляющий профиль')&&sp[2]==='Шпаклёвка для швов',JSON.stringify(sp.slice(0,3)));
  ok('правильные русские слова не меняются',sp[3]==='Уплотнительная лента под профиль',sp[3]);
  ok('испанские знаки: acústica, Castellón, Circunvalación, acrílica, lápiz',sp[4]==='Placa de yeso laminado acústica Placo PPH'&&sp[5]==='Obramat Castellón, Ronda Circunvalación 8'&&sp[6]==='Masilla acrílica para juntas, lápiz',JSON.stringify(sp.slice(4,7)));
  ok('марки и названия не меняются (Placo, Noutac, Ingeperfil)',sp[7]==='Pasta de juntas Placo, Noutac, Ingeperfil',sp[7]);
  ok('латинские «BCE», «MM» среди русских слов → «ВСЕ», «ММ»; в испанском тексте «MM» остаётся',sp[8]==='TOTAL: 14 PIEZAS. ВАЖНО: ВСЕ ЛИСТЫ'&&sp[9]==='ПОРЕЗАТЬ ПОПОЛАМ НА 1250x1200 ММ.'&&sp[10]==='A 1250x1200 MM. TOTAL',JSON.stringify(sp.slice(8)));
+ ok('одна латинская буква между русскими словами → русская («y вас» → «у вас»), в испанском «y» остаётся',sp[11]==='Перевод: «Где у вас рабочий стол'&&sp[12]==='Voy a cortar y mismo',JSON.stringify(sp.slice(11)));
  // цены сходятся с итогом
  const sm=await page.evaluate(()=>{const R=[];const h=y=>R.push({x0:100,y0:y,x1:900,y1:y,t:2}),v=x=>R.push({x0:x,y0:100,x1:x,y1:500,t:2});[100,180,260,340,420,500].forEach(h);[100,600,900].forEach(v);
    const ln=(t,x,base)=>({t,x,y:base-20,w:t.length*12,h:24,fs:24,base,off:.835,sx:1});

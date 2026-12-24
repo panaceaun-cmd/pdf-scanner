@@ -14,6 +14,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(APP,decodeURIComponent(q.u
  const has=re=>r.some(l=>re.test(l.t));
  ok('нижняя строка «TOTAL / ИТОГО» распознана',has(/TOTAL\s*\/\s*ИТОГО/));
  ok('итог 350,17 распознан',has(/350,17/));
+ /* сомнительные места перечитаны по-крупному, проверены словарём и итогом: всё как на снимке (сумма позиций = 350,17) */
+ {const J=r.map(l=>l.t).join('\n'),need=['Кол-','9,18','9,48','8,95','7,23','1 saco','10 кг','первый','Направляющий','Саморезы 25','Шпаклёвка','acústica','Castellón','Circunvalación','ВСЕ ЛИСТЫ','12 шт','у вас','Placo PPH'],miss=need.filter(w=>!J.includes(w));
+  ok('трудные места распознаны правильно (цены, единицы, слова, знаки над буквами)',!miss.length,'нет: '+miss.join(', '));
+  const pr=r.filter(l=>/^\d{1,3},\d{2}$/.test(l.t.trim())&&l.t.trim()!=='350,17').map(l=>+l.t.replace(',','.'));ok('сумма цен сходится с «ИТОГО» 350,17',Math.abs(pr.reduce((a,b)=>a+b,0)-350.17)<.005,pr.join(' + '))}
  const names=['Placa de yeso','Panel de lana','Montante','Canal','Banda','Taco','Masilla','Pasta','Cinta'];
  const miss=names.filter(n=>!r.some(l=>l.t.includes(n)));ok('все товары таблицы распознаны',!miss.length&&r.filter(l=>/Tornillos/.test(l.t)).length===2,miss.join(', '));
  // тот же лист в большем разрешении (как снимок камеры телефона): линии таблицы все прямые и сплошные, шрифт в таблице один

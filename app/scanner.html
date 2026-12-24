@@ -1278,33 +1278,63 @@ async function numPass(src,lines,rules){if(window.__noNumPass)return lines;const
   const jobs=lines.filter(l=>l.w>0&&l.h>0&&money.test(l.t.trim()));if(!jobs.length)return lines;const im=await loadImg(src);
   const one=async(wk,l)=>{const ym=l.y+l.h/2,lv=V.filter(v=>Math.min(v.y0,v.y1)<ym&&Math.max(v.y0,v.y1)>ym),L0=lv.filter(v=>v.x0<l.x+2).reduce((m,v)=>Math.max(m,v.x0),-1),R0=lv.filter(v=>v.x0>l.x+l.w-2).reduce((m,v)=>Math.min(m,v.x0),1e9);
     const x0=Math.max(0,L0>=0?L0+4:l.x-l.h*1.5),x1=Math.min(im.width,R0<1e9?R0-4:l.x+l.w+l.h),m=Math.max(3,l.h*.25),y0=Math.max(0,l.y-m),y1=Math.min(im.height,l.y+l.h+m);if(x1-x0<4||y1-y0<4)return;
-    const f=Math.max(1,Math.min(4,64/Math.max(1,y1-y0))),pd=24,c=cv(Math.round((x1-x0)*f)+2*pd,Math.round((y1-y0)*f)+2*pd),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,x1-x0,y1-y0,pd,pd,c.width-2*pd,c.height-2*pd);
-    let d=null;try{d=(await tmo(wk.recognize(c.toDataURL('image/png')),20000)).data}catch(e){return}
-    const wd=(d.words||[]).filter(q=>q.text&&q.text.trim());if(!wd.length)return;const t2=wd.map(q=>q.text.trim()).join('').replace(/\./g,','),c2=wd.reduce((s2,q)=>s2+(q.confidence||0),0)/wd.length;
-    if(!/^\d{1,4},\d{2}$/.test(t2))return;const t1=l.t.trim(),frag=t1.replace(/[^\d]/g,'');
-    if(part.test(t1)){if(t2.replace(/[^\d]/g,'').endsWith(frag)){l.t=t2;l.c=Math.max(l.c||0,c2);l.lw=null}}
-    else if(t2!==t1&&c2>(l.c||0)+6&&Math.abs(t2.length-t1.replace(/\s/g,'').length)<=1){l.t=t2;l.c=c2;l.lw=null}};
+    /* шесть чтений: три увеличения × обычная/контрастная картинка; цена — та, что прочитана чаще всех (смазанная «5» не станет «3») */
+    const VV={};for(const hh of[72,48,104])for(const bin of[false,true]){if(Object.values(VV).some(v=>v.n>=4&&v.c>=90))break;let d=null;try{d=(await tmo(wk.recognize(zoomCrop(im,x0,y0,x1,y1,hh,bin)),20000)).data}catch(e){continue}
+      const wd=(d.words||[]).filter(q=>q.text&&q.text.trim());if(!wd.length)continue;const t2=wd.map(q=>q.text.trim()).join('').replace(/\./g,','),c2=wd.reduce((s2,q)=>s2+(q.confidence||0),0)/wd.length;
+      if(!/^\d{1,4},\d{2}$/.test(t2))continue;const v=VV[t2]||(VV[t2]={t:t2,n:0,c:0});v.n++;v.c=Math.max(v.c,c2)}
+    const vs=Object.values(VV).sort((a,b)=>b.n-a.n||b.c-a.c);if(!vs.length)return;const top=vs[0],t1=l.t.trim(),frag=t1.replace(/[^\d]/g,'');
+    if(part.test(t1)){const v=vs.find(v=>v.t.replace(/[^\d]/g,'').endsWith(frag));if(v){l.t=v.t;l.c=Math.max(l.c||0,v.c);l.lw=null}}
+    else if(top.t!==t1&&top.n>=3&&(!VV[t1]||VV[t1].n<top.n)&&Math.abs(top.t.length-t1.replace(/\s/g,'').length)<=1){l.t=top.t;l.c=top.c;l.lw=null}};
   try{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789,.'})}catch(e){}}let k=0;await Promise.all(ws.map(async wk=>{while(k<jobs.length){const l=jobs[k++];try{await one(wk,l)}catch(e){}}}))}
   finally{for(const wk of ws){try{await wk.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''})}catch(e){}}}
   return lines}
+/* вырезка участка снимка, увеличенная до высоты строки hh точек; bin — чёрно-белая по порогу Оцу (смазанные буквы становятся чётче) */
+function zoomCrop(im,x0,y0,x1,y1,hh,bin){const f=Math.max(1,Math.min(6,hh/Math.max(1,y1-y0))),pd=Math.round(hh*.3),c=cv(Math.round((x1-x0)*f)+2*pd,Math.round((y1-y0)*f)+2*pd),x=c.getContext('2d',{willReadFrequently:!!bin});
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,x1-x0,y1-y0,pd,pd,c.width-2*pd,c.height-2*pd);
+  if(bin){const D=x.getImageData(0,0,c.width,c.height),d=D.data,hs=new Uint32Array(256);for(let i=0;i<d.length;i+=4){const g=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;d[i]=g;hs[g]++}
+    const N=d.length/4;let sum=0;for(let v=0;v<256;v++)sum+=v*hs[v];let sB=0,wB=0,best=-1,th=128;for(let v=0;v<256;v++){wB+=hs[v];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=v*hs[v];const mB=sB/wB,mF=(sum-sB)/wF,b=wB*wF*(mB-mF)**2;if(b>best){best=b;th=v}}
+    for(let i=0;i<d.length;i+=4){const v=d[i]<=th?0:255;d[i]=d[i+1]=d[i+2]=v}x.putImageData(D,0,0)}
+  return c.toDataURL('image/png')}
+/* сомнительные места перечитываются по-крупному: каждое слово, которое распознано неуверенно, которого нет в словаре или где буквы смешаны с цифрами
+   («5aco», «kr», «Kon-»), вырезается и читается 12 раз: три увеличения × обычная/контрастная картинка × русские/латинские буквы.
+   Побеждает вариант, который есть в словаре, прочитан увереннее и чаще (голосование) */
 async function wordPass(pu,sc,lines){if(window.__noWordPass)return lines;const ws=await getWs();if(!ws||!ws.length)return lines;
   const im=await loadImg(pu),cyr=t=>(t.match(/\p{Script=Cyrillic}/gu)||[]).length,lat=t=>(t.match(/[A-Za-zÀ-ÿ]/g)||[]).length,jobs=[];
-  for(const l of lines){if(!l.lw||!l.wb)continue;const W2=l.t.split(' ');if(W2.length!==l.wb.length)continue;
-    const rest=W2.filter((w,j)=>!l.lw[j]).join(' '),sCy=cyr(rest),sLa=lat(rest),pref=sCy>sLa*1.5?'c':sLa>sCy*1.5?'l':'';
-    W2.forEach((w,j)=>{if(l.lw[j]&&/\p{L}|\d/u.test(w))jobs.push({l,j,w,b:l.wb[j],pref})})}
-  if(!jobs.length)return lines;jobs.length=Math.min(jobs.length,90);
+  let R=null,E=null;try{R=await dictLoad('ru');E=await dictLoad('es')}catch(e){}
+  const core=w=>w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'');
+  /* насколько слово «словарное»: 0 — нет в словаре; иначе группа частоты (короткие редкие слова вроде «kr» — слабые) */
+  const vsc=w=>{const c=core(w).toLowerCase();if(!c)return 0;if(/^\d+([.,]\d+)*$/.test(c)||/^\d+(x\d+)+$/.test(c)||/^[a-zа-я]{1,3}-?\d+$/i.test(c))return 10;if(/\d/.test(c))return 0;
+    const ws2=c.split('-').filter(Boolean);if(!ws2.length)return 0;let m=99;for(const x of ws2){const f=/[а-яё]/.test(x)&&!/[a-z]/.test(x)?(R?dictF(R,x):0):/^[a-zñáéíóúü]+$/.test(x)?(E?dictF(E,x):0):0;m=Math.min(m,f)}return m===99?0:m},
+    valid=w=>{const v=vsc(w),c=core(w);return v>0&&(c.length>3||v>=9)},
+    UNITS=/^(mm|cm|m|km|kg|g|mg|l|ml|ud|uds|pcs|шт|мм|см|м|км|кг|г|мг|л|мл|т|ч|мин|€|%|x)$/i;
+  /* двуязычные строки «Cantidad / Кол-во»: какой язык обычно после «/» на этом листе */
+  let slashC=0,slashL=0;for(const l of lines){const k=l.t.indexOf(' / ');if(k<0)continue;const a2=l.t.slice(k+3);slashC+=cyr(a2);slashL+=lat(a2)}const afterSlash=slashC>slashL*1.5?'c':slashL>slashC*1.5?'l':'';
+  for(const l of lines){if(!l.wb)continue;const W2=l.t.split(' ');if(W2.length!==l.wb.length)continue;
+    const rest=W2.filter((w,j)=>!(l.lw&&l.lw[j])).join(' '),sCy=cyr(rest),sLa=lat(rest),pref=sCy>sLa*1.5?'c':sLa>sCy*1.5?'l':'';
+    const sl=W2.indexOf('/');
+    W2.forEach((w,j)=>{const c=core(w);if(!/\p{L}|\d/u.test(c))return;const doubt=l.lw&&l.lw[j],mixed=/\d\p{L}|\p{L}\d/u.test(c)&&!valid(w),unk=/\p{L}/u.test(c)&&c.length>=2&&(R||E)&&!valid(w)&&!/^[A-ZА-Я]{2,}$/.test(c)&&!/^[A-Z][a-z]+$/.test(c);
+      const unit=/^\p{L}{1,3}$/u.test(c)&&j>0&&/\d$/.test(W2[j-1])&&!UNITS.test(c),hy=/\p{L}-$/u.test(w),
+        side=sl>=0&&j>sl&&afterSlash?afterSlash:sl>=0&&j<sl&&afterSlash?(afterSlash==='c'?'l':'c'):'',wrongSide=side&&(side==='c'?lat(c)>0&&!cyr(c):cyr(c)>0&&!lat(c));
+      if(doubt||mixed||unk||unit||hy||wrongSide)jobs.push({l,j,w,b:l.wb[j],pref:side||pref,ps:side?16:8})})}
+  if(!jobs.length)return lines;jobs.length=Math.min(jobs.length,+window.__wpMax||80);
   const rec=async(wk,url,wl)=>{try{await wk.setParameters({tessedit_char_whitelist:wl,tessedit_pageseg_mode:'7'});const d=(await tmo(wk.recognize(url),20000)).data;
       const wd=d.words&&d.words.length?d.words:(d.lines||[]).flatMap(q=>q.words||[]);const t=wd.map(q=>q.text).join('').trim()||(d.text||'').trim();
       const c=wd.length?wd.reduce((s2,q)=>s2+(q.confidence||0),0)/wd.length:(d.confidence||0);return{t,c}}catch(e){return{t:'',c:0}}};
   const one=async(wk,J)=>{const b=J.b,h=(b.y1-b.y0)*sc,m=Math.max(4,h*.25),x0=Math.max(0,b.x0*sc-m),y0=Math.max(0,b.y0*sc-m),x1=Math.min(im.width,b.x1*sc+m),y1=Math.min(im.height,b.y1*sc+m);
-    if(x1-x0<3||y1-y0<3)return;const f=Math.max(1,Math.min(4,70/Math.max(1,h))),pd=16,c=cv(Math.round((x1-x0)*f)+2*pd,Math.round((y1-y0)*f)+2*pd),x=c.getContext('2d');
-    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(im,x0,y0,x1-x0,y1-y0,pd,pd,c.width-2*pd,c.height-2*pd);const url=c.toDataURL('image/png');
-    const R=[{...(await rec(wk,url,WL_CY)),s:'c'},{...(await rec(wk,url,WL_LA)),s:'l'}].filter(r=>r.t&&!/\s/.test(r.t));
-    let best=null,bs=-1;for(const r of R){const v=r.c+(J.pref&&r.s===J.pref?8:0);if(v>bs){bs=v;best=r}}
-    if(best&&best.c>=60&&best.c>=(b.c||0)+5){const W2=J.l.t.split(' ');const lead=(J.w.match(/^[^\p{L}\p{N}]*/u)||[''])[0],tail=(J.w.match(/[^\p{L}\p{N}]*$/u)||[''])[0];
-      let nt=best.t;if(lead&&!nt.startsWith(lead))nt=lead+nt.replace(/^[^\p{L}\p{N}]+/u,'');if(tail&&!nt.endsWith(tail))nt=nt.replace(/[^\p{L}\p{N}]+$/u,'')+tail;
-      W2[J.j]=nt;J.l.t=W2.join(' ');J.l.lw[J.j]=wDoubt(nt,best.c);J.l.wb[J.j]={...b,c:best.c};if(!J.l.lw.some(Boolean))J.l.lw=null}};
-  try{let k=0;await Promise.all(ws.map(async wk=>{while(k<jobs.length){const J=jobs[k++];await one(wk,J)}}))}
+    if(x1-x0<3||y1-y0<3)return;const V={};const add=(t,c,s2)=>{if(!t||/\s/.test(t))return;const k=t.toLowerCase();const v=V[k]||(V[k]={t,n:0,c:0,s:s2,tc:{}});v.n++;v.c=Math.max(v.c,c);v.tc[t]=(v.tc[t]||0)+1};
+    /* сначала 4 чтения в среднем увеличении; если они уверенно сошлись на словарном слове — остальные не нужны (быстрее) */
+    for(const hh of[84,56,112]){for(const bin of[false,true]){const url=zoomCrop(im,x0,y0,x1,y1,hh,bin);for(const[wl,s2]of[[WL_CY,'c'],[WL_LA,'l']]){const r=await rec(wk,url,wl);add(r.t,r.c,s2)}}
+      if(Object.values(V).some(v=>v.n>=3&&v.c>=85&&valid(v.t)))break}
+    /* прежнее чтение — тоже кандидат */
+    const W2=J.l.t.split(' '),old=W2[J.j];const lead=(old.match(/^[^\p{L}\p{N}]*/u)||[''])[0],tail=(old.match(/[^\p{L}\p{N}]*$/u)||[''])[0];
+    const pun=t=>t.replace(/[\p{L}\p{N}]/gu,''),sc2=v=>v.c+v.n*6+(valid(v.t)?20+3*vsc(v.t):0)+(J.pref&&v.s===J.pref?J.ps:0)+(pun(v.t)===pun(J.w)?10:0);
+    /* новый вариант должен повториться: 2 раза, у коротких слов — 3 (случайное «EN» из одного чтения не побеждает) */
+    let best=null,bs=-1;for(const k in V){const v=V[k],x=sc2(v);if(v.n<(core(v.t).length<=3?3:2))continue;if(x>bs){bs=x;best=v}}
+    const o={t:old,n:1,c:b.c||0,s:''},os=(b.c||0)+6+(valid(old)?20+3*vsc(old):0)+(J.pref&&(J.pref==='c'?cyr(old)>0:lat(old)>0)?J.ps:0);
+    if(best&&core(best.t)!==core(old)&&bs>os+5&&best.c>=45){let nt=Object.entries(best.tc).sort((a,b)=>b[1]-a[1])[0][0];{const fl=(old.match(/\p{L}/u)||[''])[0],c0=nt.match(/\p{L}/u);if(fl&&c0){const up=old.replace(/[^\p{L}]/gu,''),allUp=up.length>1&&up===up.toUpperCase();nt=allUp?nt.toUpperCase():(fl===fl.toUpperCase()?nt.slice(0,c0.index)+nt[c0.index].toUpperCase()+nt.slice(c0.index+1).toLowerCase():nt.toLowerCase())}}if(lead&&!nt.startsWith(lead))nt=lead+nt.replace(/^[^\p{L}\p{N}]+/u,'');if(tail&&!nt.endsWith(tail))nt=nt.replace(/[^\p{L}\p{N}]+$/u,'')+tail;
+      W2[J.j]=nt;J.l.t=W2.join(' ');if(!J.l.lw)J.l.lw=W2.map(()=>false);J.l.lw[J.j]=!valid(nt)&&wDoubt(nt,best.c);J.l.wb[J.j]={...b,c:best.c};if(!J.l.lw.some(Boolean))J.l.lw=null}
+    else if(o&&valid(old)&&J.l.lw){J.l.lw[J.j]=false;if(!J.l.lw.some(Boolean))J.l.lw=null}};
+  try{let k=0;await Promise.all(ws.map(async wk=>{while(k<jobs.length){const J=jobs[k++];try{await one(wk,J)}catch(e){}}}))}
   finally{for(const wk of ws){try{await wk.setParameters({tessedit_char_whitelist:'',tessedit_pageseg_mode:'3'})}catch(e){}}}
   return lines}
 function ocrLinesFrom(d,sc,rules){
@@ -1401,14 +1431,18 @@ function spellEs(D,w){const lw=w.toLowerCase();if(lw.length<4||!/^[a-zñáéíó
   return best&&bs>=4&&(!fu||bs-fu>=3)?caseLike(w,best):null}
 async function ocrSpell(L){const cyr=t=>(t.match(/[а-яё]/gi)||[]).length,lat=t=>(t.match(/[a-záéíóúñü]/gi)||[]).length;let R=null,E=null,n=0;
   if(L.some(l=>cyr(l.t)>3))R=await dictLoad('ru');if(L.some(l=>lat(l.t)>3))E=await dictLoad('es');if(!R&&!E)return 0;
-  for(const l of L){const ws=l.t.split(' ');let ch=false;ws.forEach((w,j)=>{const m=w.match(/^([^\p{L}]*)([\p{L}-]+)([^\p{L}]*)$/u);if(!m)return;const core=m[2];let v=null;
+  for(const l of L){const ws=l.t.split(' ');let ch=false;ws.forEach((w,j)=>{const m=w.match(/^([^\p{L}]*)(\p{L}+(?:-\p{L}+)*)([^\p{L}]*)$/u);if(!m)return;const core=m[2];let v=null;
       if(R&&/[а-яё]/i.test(core)&&!/[a-z]/i.test(core))v=spellRu(R,core,!!(l.lw&&l.lw[j]));else if(E&&/^[a-zñáéíóúü]+$/i.test(core)&&lat(l.t)>cyr(l.t))v=spellEs(E,core);
       if(v&&v!==core){ws[j]=m[1]+v+m[3];if(l.lw)l.lw[j]=false;ch=true;n++}});
     /* слово из латинских букв, похожих на русские («BCE», «HA», «MM»), среди русских слов — русское, если оно есть в словаре: «ВАЖНО: BCE ЛИСТЫ» → «ВСЕ» */
-    if(R)ws.forEach((w,j)=>{const m=w.match(/^([^\p{L}]*)([A-Za-z]{2,})([^\p{L}]*)$/u);if(!m||![...m[2]].every(c=>LA2CY[c]))return;
+    if(R)ws.forEach((w,j)=>{const m=w.match(/^([^\p{L}]*)([A-Za-z]+)([^\p{L}]*)$/u);if(!m||![...m[2]].every(c=>LA2CY[c]))return;const one=m[2].length===1;
       const wd=x=>/\p{L}/u.test(x)&&!/\d/.test(x),nb=[];for(let k=j-1;k>=0;k--)if(wd(ws[k])){nb.push(ws[k]);break}for(let k=j+1;k<ws.length;k++)if(wd(ws[k])){nb.push(ws[k]);break}
-      if(!nb.length||!nb.every(x=>/[а-яё]/i.test(x)&&!/[a-z]/i.test(x)))return;const cw=[...m[2]].map(c=>LA2CY[c]).join('');if(!dictF(R,cw.toLowerCase()))return;ws[j]=m[1]+cw+m[3];ch=true;n++});
-    if(ch)l.t=ws.join(' ')}return n}
+      if(!nb.length||(one&&nb.length<2)||!nb.every(x=>/[а-яё]/i.test(x)&&!/[a-z]/i.test(x)))return; /* одна буква («y вас») — только между двумя русскими словами */const cw=[...m[2]].map(c=>LA2CY[c]).join('');if(!dictF(R,cw.toLowerCase()))return;ws[j]=m[1]+cw+m[3];ch=true;n++});
+    if(ch)l.t=ws.join(' ')}
+  /* перенос слова: «Кол-» и ниже «BO» латинскими буквами → «во» (как продолжение русского слова) */
+  for(const l of L){const m=l.t.match(/([а-яё]+)-$/i);if(!m)continue;const q=L.find(q=>q!==l&&q.y>l.y+l.h*.4&&q.y<l.y+l.h*2.2&&Math.abs(q.x-(l.x+l.w))<l.w+l.h*3&&q.x<l.x+l.w);if(!q)continue;
+    const w0=q.t.split(' ')[0];if(/^[A-Za-z]+$/.test(w0)&&[...w0].every(c=>LA2CY[c])){let cw=[...w0].map(c=>LA2CY[c]).join('');if(m[1]===m[1].toLowerCase()||/^[A-ZА-ЯЁ][a-zа-яё]/.test(m[1]))cw=cw.toLowerCase();q.t=cw+q.t.slice(w0.length);n++}}
+  return n}
 /* цены в колонке таблицы сходятся с «ИТОГО»: если одна цена прочитана не полностью («‚18» вместо «9,18»), недостающее восстанавливается из итога */
 function ocrSums(o){if(!o||!o.rules||!o.lines)return 0;const B=ocrBox(o),num=t=>{const m=String(t).trim().match(/^(\d{1,3}(?:[ .]\d{3})*|\d+)[,.](\d{2})$/);return m?+(m[1].replace(/[ .]/g,'')+'.'+m[2]):null};
   const tot=o.lines.find(l=>/(total|итого|сумма|suma)(?!\p{L})/iu.test(l.t));if(!tot)return 0;const Ct=ocrCell(o,tot,B);if(Ct.t<-1e8)return 0;

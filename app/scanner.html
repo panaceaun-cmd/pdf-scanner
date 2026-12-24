@@ -851,15 +851,37 @@ function click(){try{if(!AC)return;const n=AC.createBuffer(1,AC.sampleRate*.12|0
   const s=AC.createBufferSource(),g=AC.createGain();g.gain.value=.6;s.buffer=n;s.connect(g);g.connect(AC.destination);s.start()}catch(e){}}
 function flash(){const f=$('flash');f.style.transition='none';f.style.opacity=.85;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .35s';f.style.opacity=0}))}
 let capInfoShown=false;
+/* резкость картинки (видео или фото) внутри рамки листа: дисперсия лапласиана на уменьшенной до 480 точек копии */
+const shC=cv(480,360),shX=shC.getContext('2d',{willReadFrequently:true});
+function sharpOf(src,q){const w0=src.videoWidth||src.naturalWidth||src.width,h0=src.videoHeight||src.naturalHeight||src.height;if(!w0||!h0)return 0;const W=480,H=Math.max(1,Math.round(480*h0/w0));shC.width=W;shC.height=H;shX.drawImage(src,0,0,W,H);
+  const d=shX.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);for(let i=0;i<W*H;i++)g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
+  const Q=q||[[.15,.15],[.85,.15],[.85,.85],[.15,.85]],xs=Q.map(p=>p[0]*W),ys=Q.map(p=>p[1]*H),m=.12,x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),dx=(x1-x0)*m,dy=(y1-y0)*m;
+  return lapVar(g,W,Math.max(1,(x0+dx)|0),Math.max(1,(y0+dy)|0),Math.min(W-1,(x1-dx)|0),Math.min(H-1,(y1-dy)|0))}
+/* автофокус перед снимком: точка резкости — середина листа; ждём, пока резкость на видео перестанет расти (до 1,5 с) */
+async function focusNow(q){const tr=stream&&stream.getVideoTracks()[0],v=$('vid');if(!tr||!v.videoWidth)return 0;let cp={};try{cp=tr.getCapabilities?tr.getCapabilities():{}}catch(e){}
+  const a={},c=q?[q.reduce((s2,p)=>s2+p[0],0)/4,q.reduce((s2,p)=>s2+p[1],0)/4]:[.5,.5];
+  if(cp.pointsOfInterest!==undefined)a.pointsOfInterest=[{x:c[0],y:c[1]}];
+  if(cp.focusMode&&cp.focusMode.includes('single-shot'))a.focusMode='single-shot';else if(cp.focusMode&&cp.focusMode.includes('continuous'))a.focusMode='continuous';
+  if(cp.exposureMode&&cp.exposureMode.includes('continuous'))a.exposureMode='continuous';
+  const st=$('cst'),t0=st?st.textContent:'';if(st)st.textContent='Фокусирую…';
+  try{if(Object.keys(a).length)await tr.applyConstraints({advanced:[a]})}catch(e){}
+  let best=0,prev=0,flat=0;const T0=performance.now();
+  while(performance.now()-T0<1500){await new Promise(r=>setTimeout(r,110));const sh=sharpOf(v,q);best=Math.max(best,sh);
+    if(performance.now()-T0>380){if(sh>=best*.93&&Math.abs(sh-prev)<=Math.max(2,prev*.06)){if(++flat>=2)break}else flat=0}prev=sh}
+  if(a.focusMode==='single-shot')setTimeout(()=>{try{tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}},2500);
+  if(st&&st.textContent==='Фокусирую…')st.textContent=t0;return best}
 async function capture(q){
-  click();flash();navigator.vibrate&&navigator.vibrate(40);
+  const vS=await focusNow(q);click();flash();navigator.vibrate&&navigator.vibrate(40);
   let url=null,fromVideo=false;
   try{const tr=stream&&stream.getVideoTracks()[0];
     /* полноценное фото камеры (а не кадр видео): до ~12 Мп, ждём до 8 с — у камер 50–200 Мп снимок готовится дольше */
     if(tr&&window.ImageCapture){const ic=new ImageCapture(tr);let opt;try{const pc=await ic.getPhotoCapabilities(),mw=pc&&pc.imageWidth&&pc.imageWidth.max;if(mw)opt={imageWidth:Math.min(mw,4032)}}catch(e){}
       const tp=o=>Promise.race([o?ic.takePhoto(o):ic.takePhoto(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),8000))]);
       let blob;try{blob=await tp(opt)}catch(e){if(opt)blob=await tp()}
-      if(blob)url=await norm(await readF(blob),4032)}}catch(e){}
+      if(blob)url=await norm(await readF(blob),4032);
+      /* фото вышло размытым (резкость намного ниже, чем на видео перед снимком) — ещё раз фокус и снимок; если и так размыто — берём самое резкое */
+      if(url&&vS>0){const s1=sharpOf(await loadImg(url),q);if(s1<vS*.45){const vS2=await focusNow(q);let u2=null;try{const b2=await tp(opt);if(b2)u2=await norm(await readF(b2),4032)}catch(e){}
+        const s2=u2?sharpOf(await loadImg(u2),q):0,sv=sharpOf($('vid'),q);if(s2>s1)url=u2;const sb=Math.max(s1,s2);if(sb<Math.max(vS,vS2)*.45&&sv>sb*1.6)url=null;if(Math.max(s1,s2)<Math.max(vS,vS2)*.45)toast('Снимок получился нерезким — выбран самый чёткий вариант')}}}}catch(e){}
   if(!url){fromVideo=true;const v=$('vid'),k=Math.min(1,3200/Math.max(v.videoWidth,v.videoHeight)),c=cv(v.videoWidth*k|0,v.videoHeight*k|0);c.getContext('2d').drawImage(v,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',.95)}
   if(!capInfoShown){capInfoShown=true;loadImg(url).then(im=>toast('Снимок '+im.width+'×'+im.height+(fromVideo?' · кадр видео':' · фото камеры')))}
   const q2=(await findDocImg(url,false))||(fromVideo?q:null);if(!q2)toast('Края листа не найдены. Откройте «Края» и задайте их вручную');
@@ -929,6 +951,8 @@ async function openCam(keepDoc){
   if(!live()){camOn=false;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null};return}
   if(!ok){camErr={name:'NoFrames'};return useSys()}
   {const tr=stream.getVideoTracks()[0],cp=tr.getCapabilities&&tr.getCapabilities();$('torch').hidden=!(cp&&cp.torch);$('torch').style.opacity=.6;
+   /* постоянная автофокусировка (у некоторых телефонов по умолчанию фокус зафиксирован) */
+   try{if(cp&&cp.focusMode&&cp.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{})}catch(e){}
    tr.onended=()=>{if(camOn&&live()){camErr={name:'TrackEnded'};useSys()}}}
   $('cst').textContent='Наведите на документ';
   AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();camOn=true;camLoop()}

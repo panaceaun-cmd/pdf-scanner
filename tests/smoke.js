@@ -28,7 +28,7 @@ const L=require('./lib');
  await page.evaluate(()=>{$('sheet').hidden=true});
  await page.locator('#thumbs .th.add').click();await page.waitForTimeout(1500);
  ok('камера открывается плиткой «＋»',await page.evaluate(()=>!$('cam').hidden));
- await page.locator('#shut').click();await page.waitForTimeout(4500);
+ await page.locator('#shut').click();await page.waitForTimeout(9000);
  ok('снимок добавлен в документ',await page.evaluate(()=>ed.pages.length===3));
  await page.locator('#cdone').click();await page.waitForTimeout(800);
  ok('возврат в редактор: 3 страницы',await page.evaluate(()=>!$('ed').hidden)&&await page.locator('#thumbs .th:not(.add)').count()===3);

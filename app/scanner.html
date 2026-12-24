@@ -1504,7 +1504,8 @@ function ocrCell(o,l,B){B=B||ocrBox(o);const ym=l.base-l.fs*.35,cov=B.V.filter(v
     a=av?av.x:0,b=bv?bv.x:o.W,hs=B.HR.filter(h=>h.x0<Math.min(b,l.x+l.w)-1&&h.x1>Math.max(a,l.x)+1),
     t=hs.filter(h=>h.y<=l.base-l.fs*.5).reduce((m,h)=>Math.max(m,h.y),-1e9),u=hs.filter(h=>h.y>l.base-l.fs*.5).reduce((m,h)=>Math.min(m,h.y),1e9);
   return{a,b,ra:!!av,t,u,pad}}
-function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canvas').getContext('2d'),B=ocrBox(o);
+function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canvas').getContext('2d');let B=ocrBox(o);
+  for(const l of o.lines){if(l.fs0==null)l.fs0=l.fs;if(l.b0==null)l.b0=l.base;if(l.y0==null)l.y0=l.y}
   const iw=l=>{c.font=(l.b?'700 ':'')+'100px '+OFNT;const m=c.measureText(l.t);return Math.max(.1,(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)/100)};
   /* все квадратики-флажки одинаковые: один знак ☐ */
   for(const l of o.lines)if(l.t&&/^\s*[□☐▢■◻◽❑❒⬜▭]\s*$/.test(l.t)){l.t='☐';l.lw=null}
@@ -1516,6 +1517,19 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
     if(w>lim&&lim>l.fs){let sx=l.sx*lim/w;if(sx<.7){l.fs*=sx/.7;sx=.7}l.sx=sx}l._w=iw(l)*l.fs*l.sx}
   const up=.82,dn=.24,gp=1.25,cg={},rtAll=Math.max(1,...(o.rules||[]).map(r=>r.t||1))/2+1,HRt=(o.rules||[]).filter(r=>r.y0===r.y1),rtAt=y=>{const h=HRt.filter(r=>Math.abs(r.y0-y)<2);return h.length?Math.max(...h.map(r=>r.t||1))/2+1:rtAll},rt=rtAll; /* зазор от линии учитывает её толщину (рамка вдвое толще) */
   for(const l of L){const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8)continue;l._c=C;const k=Math.round(C.a)+'|'+Math.round(C.t);(cg[k]=cg[k]||[]).push(l)}
+  /* строки таблицы раздвигаются по высоте под свой текст: место берётся из пустого низа листа, всё ниже ряда сдвигается вниз,
+     ряд становится выше — между строками текста и от линий остаются зазоры. Фон листа раздвигается так же (ocrStretch) */
+  {const ovl=(p,q)=>q.x<p.x+p._w&&p.x<q.x+q._w,rows={};for(const k in cg){const G=cg[k];if(!G.every(l=>tset.has(l)))continue;const C=G[0]._c;(rows[Math.round(C.u)]=rows[Math.round(C.u)]||[]).push(G)}
+   const R0=o.rules||[],content=Math.max(o.blank||0,...L.map(l=>l.base+l.fs*dn),...R0.map(r=>Math.max(r.y0,r.y1)+(r.t||1)/2));let free=o.H*.97-content,off=0;
+   for(const u0 of Object.keys(rows).map(Number).sort((a,b)=>a-b)){let d=0,yi=1e9;
+     for(const G0 of rows[u0]){const G=G0.slice().sort((p,q)=>p.base-q.base),C=G[0]._c,fm=Math.min(...G.map(l=>l.fs)),pd=Math.max(2,fm*.3);
+       const need=G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ovl(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn+2*pd+rtAt(C.t)+rtAt(C.u)+fm*.2;
+       d=Math.max(d,need-(C.u-C.t));yi=Math.min(yi,C.u-rtAt(C.u)-1)}
+     d=Math.min(Math.ceil(d),Math.floor(free));if(!(d>=1))continue;const y=yi+off;
+     for(const l of o.lines)if(l.base-l.fs*up>=y){l.base+=d;if(l.y!=null)l.y+=d}
+     for(const r of R0){if(r.y0===r.y1){if(r.y0>=y){r.y0+=d;r.y1+=d}}else{const lo=Math.min(r.y0,r.y1);if(lo>=y){r.y0+=d;r.y1+=d}else if(Math.max(r.y0,r.y1)>y){if(r.y1>r.y0)r.y1+=d;else r.y0+=d}}}
+     (o.ins=o.ins||[]).push([y,d]);free-=d;off+=d}
+   if(off>0){B=ocrBox(o);for(const k in cg)delete cg[k];for(const l of L){if(!l._c)continue;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8){delete l._c;continue}l._c=C;const k=Math.round(C.a)+'|'+Math.round(C.t);(cg[k]=cg[k]||[]).push(l)}}}
   /* не хватает высоты в ячейках таблицы — шрифт всей таблицы уменьшается одинаково, а не в одной ячейке */
   {let f=1;const tmin=Math.min(...Object.values(cg).filter(G=>G.every(l=>tset.has(l))).map(G=>G[0]._c.t));for(const k in cg){const G=cg[k].slice().sort((p,q)=>p.base-q.base);if(!G.every(l=>tset.has(l))||Math.abs(G[0]._c.t-tmin)<2)continue; /* строка заголовка не уменьшает всю таблицу */const C=G[0]._c,pad=Math.max(2,Math.min(...G.map(l=>l.fs))*.3)+Math.max(rtAt(G[0]._c.t),rtAt(G[0]._c.u)),
      ovl=(p,q)=>q.x<p.x+p._w&&p.x<q.x+q._w,nd=G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ovl(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn,sc=(C.u-C.t-2*pad)/nd;
@@ -1533,7 +1547,7 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
       if(Math.max(...G.map(l=>l.base+l.fs*dn))>bot+.1){G[0].base=top+G[0].fs*up;for(let i=1;i<G.length;i++){const l=G[i];l.base=ov(G[i-1],l)?G[i-1].base+Math.max(l.fs,G[i-1].fs)*gp:top+l.fs*up}}}}
   /* ряд таблицы: текст по высоте посередине ряда (одинаковые промежутки сверху и снизу), сдвиг общий для всех ячеек ряда — строки ряда остаются на одной линии */
   {const rows={};for(const k in cg){const G=cg[k],C=G[0]._c;(rows[Math.round(C.t)]=rows[Math.round(C.t)]||[]).push(G)}
-   for(const r in rows){let sh=1e9;for(const G of rows[r]){const C=G[0]._c,top=C.t+rtAt(C.t),bot=C.u-rtAt(C.u),a=Math.min(...G.map(l=>l.base-l.fs*up))-top,b=bot-Math.max(...G.map(l=>l.base+l.fs*dn));sh=Math.min(sh,(b-a)/2,b-1)}
+   for(const r in rows){let sh=1e9;for(const G of rows[r]){const C=G[0]._c,top=C.t+rtAt(C.t),bot=C.u-rtAt(C.u),a=Math.min(...G.map(l=>l.base-l.fs*up))-top,b=bot-Math.max(...G.map(l=>l.base+l.fs*dn)),av=Math.min(...G.map(l=>l.base-l.fs*.72))-top,bv=bot-Math.max(...G.map(l=>l.base+l.fs*.08));sh=Math.min(sh,(bv-av)/2,b-1)} /* по центру видимых букв (без хвостов у, р, д) */
      if(sh>0&&sh<1e8)for(const G of rows[r])for(const l of G)l.base+=sh}}
   /* последняя проверка по всему листу: две надписи не лежат друг на друге.
      Повтор (одна содержит другую) — убирается повторённая часть; разные строки — нижняя сдвигается ниже или обе чуть уменьшаются */
@@ -1553,7 +1567,14 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRFITV=54;
+const OCRFITV=55;
+/* фон листа раздвигается там же, где ocrFit раздвинул строки таблицы (o.ins: [y, на сколько]); в промежуток — цвет бумаги и вертикальные линии */
+async function ocrStretch(o){if(!o||!o.ins||!o.ins.length)return false;if(!o.bg){delete o.ins;return false}const im=await loadImg(o.bg),W=im.width,H=im.height,s=H/o.H,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  for(const[y,d]of o.ins){const ys=Math.round(y*s),ds=Math.max(1,Math.round(d*s));if(ys<=1||ys>=H-ds)continue;const t=cv(W,H);t.getContext('2d').drawImage(c,0,0);x.drawImage(t,0,ys,W,H-ys-ds,0,ys+ds,W,H-ys-ds);
+    const D=x.getImageData(0,ys-2,W,1).data,px=[];for(let i=0;i<W;i+=3){const q=i*4;px.push([D[q],D[q+1],D[q+2],D[q]+D[q+1]+D[q+2]])}px.sort((a,b)=>b[3]-a[3]);const top=px.slice(0,Math.max(1,px.length>>1)),pc=[0,1,2].map(j=>Math.round(top.reduce((s2,v)=>s2+v[j],0)/top.length));
+    x.fillStyle='rgb('+pc.join(',')+')';x.fillRect(0,ys,W,ds);x.strokeStyle='#1c1c1c';x.lineCap='butt';
+    for(const r of o.rules||[])if(r.x0===r.x1&&Math.min(r.y0,r.y1)<=y&&Math.max(r.y0,r.y1)>=y+d){x.lineWidth=Math.max(1,(r.t||1)*s);x.beginPath();x.moveTo(r.x0*s,ys-1);x.lineTo(r.x0*s,ys+ds+1);x.stroke()}}
+  o.bg=c.toDataURL('image/jpeg',.92);delete o.ins;return true}
 function ocrErr(where,e){const m='Распознавание, '+where+': '+(e&&e.message||e)+(e&&e.stack?' | '+String(e.stack).split('\n').slice(0,3).join(' / '):'');try{errLog(m)}catch(e2){}try{console.error(m)}catch(e2){}}
 /* увеличение листа с распознанным текстом: два пальца — увеличить/уменьшить и двигать, один палец — двигать увеличенный лист
    (на неувеличенном листе один палец прокручивает окно), двойное касание — увеличить ×2,5 / вернуть; короткое касание — правка строки */
@@ -1605,7 +1626,7 @@ function sty(d,l){const o=d.closest('.ocr')&&d.closest('.ocr')._o;const W=o?o.W:
   d.style.left=((l.x+(l.ink0||0)*l.fs*l.sx)/W*100).toFixed(3)+'%';d.style.top=((l.base-l.off*l.fs)/H*100).toFixed(3)+'%';d.style.fontSize='calc(var(--k,'+((innerWidth||400)*.9/W).toFixed(5)+') * '+l.fs.toFixed(2)+'px)';d.style.transform='scaleX('+l.sx.toFixed(3)+')'}
 /* документы, распознанные старыми версиями: линии таблицы и фон пересчитываются заново (кривые линии — прямыми), текст подгоняется */
 async function ocrUpgrade(p,o){if(o.src==='pdf'||!p.view)return false;const imV=await loadImg(p.view),srcU=o.ang?rotUrl(imV,o.ang):p.view,im0=o.ang?await loadImg(srcU):imV;
-  if(Math.abs(im0.width-o.W)>2||Math.abs(im0.height-o.H)>2)return false;const raw=pageRules(im0);o.rules=tidyRules(raw,o.W,o.H);try{tidyText(o.lines,o.rules)}catch(e){ocrErr('выравнивание',e)}try{await ocrDecor(p,o,srcU,raw)}catch(e){ocrErr('фон',e)}try{ocrFit(o)}catch(e){ocrErr('подгонка',e)}return true}
+  if(Math.abs(im0.width-o.W)>2||Math.abs(im0.height-o.H)>2)return false;for(const l of o.lines){if(l.fs0!=null)l.fs=l.fs0;if(l.b0!=null)l.base=l.b0;if(l.y0!=null)l.y=l.y0}delete o.ins;const raw=pageRules(im0);o.rules=tidyRules(raw,o.W,o.H);try{tidyText(o.lines,o.rules)}catch(e){ocrErr('выравнивание',e)}try{await ocrDecor(p,o,srcU,raw)}catch(e){ocrErr('фон',e)}try{ocrFit(o)}catch(e){ocrErr('подгонка',e)}try{await ocrStretch(o)}catch(e){ocrErr('строки',e)}return true}
 const hex2=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 /* жирный и цвет каждой строки, фон страницы без распознанного текста (логотипы, печати, рисунки, линии таблиц остаются) */
 /* большой снимок камеры (20+ Мп) на телефоне не помещается в память при разборе фона — разбираем уменьшенную копию (до ~6 Мп),
@@ -1614,7 +1635,9 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),LIM=+
   const k=Math.sqrt(LIM/(im.width*im.height)),W2=Math.round(im.width*k),H2=Math.round(im.height*k),c=cv(W2,H2);c.getContext('2d').drawImage(im,0,0,W2,H2);const u2=c.toDataURL('image/jpeg',.92);
   const sl=l=>({...l,x:l.x*k,y:l.y*k,w:l.w*k,h:l.h*k,base:l.base*k,fs:l.fs*k}),sr=r=>({...r,x0:r.x0*k,y0:r.y0*k,x1:r.x1*k,y1:r.y1*k,t:Math.max(1,(r.t||1)*k)});
   const o2={...o,W:W2,H:H2,lines:o.lines.map(sl),rules:(o.rules||[]).map(sr)};await ocrDecor0(p,o2,u2,(raw||[]).map(sr));
-  o.lines=o2.lines.map(q=>({...q,x:q.x/k,y:q.y/k,w:q.w/k,h:q.h/k,base:q.base/k,fs:q.fs/k}));o.bg=o2.bg;return o}
+  o.lines=o2.lines.map(q=>({...q,x:q.x/k,y:q.y/k,w:q.w/k,h:q.h/k,base:q.base/k,fs:q.fs/k}));o.bg=o2.bg;if(o2.blank!=null)o.blank=o2.blank/k;return o}
+/* низ листа, ниже которого на фоне нет ничего (ни рисунка, ни печати) — туда можно сдвинуть содержимое */
+function ocrBlank(d,W,H){for(let y=H-1;y>0;y--){let n=0;for(let X=0;X<W;X+=2){const i=(y*W+X)*4;if(d[i]+d[i+1]+d[i+2]<390)n++}if(n>Math.max(3,W*.004))return y+1}return 0}
 async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   const D=x.getImageData(0,0,W,H),d=D.data,keep=new Uint8Array(W*H);
   for(const r of o.rules||[]){const pd=r.t/2+1.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));for(let y=y0;y<y1;y++)keep.fill(1,y*W+x0,y*W+x1)}
@@ -1693,8 +1716,8 @@ async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im
       for(let y=y0;y<y1;y++)for(let X=x0;X<x1;X++){const i=(y*W+X)*4;d[i]=pc[0];d[i+1]=pc[1];d[i+2]=pc[2]}}
     x.putImageData(D,0,0);x.strokeStyle='#1c1c1c';x.lineCap='square';
     for(const r of o.rules){x.lineWidth=Math.max(1,r.t);x.beginPath();x.moveTo(r.x0,r.y0);x.lineTo(r.x1,r.y1);x.stroke()}
-    o.bg=c.toDataURL('image/jpeg',.92);return o}
-  x.putImageData(D,0,0);o.bg=c.toDataURL('image/jpeg',.9);return o}
+    o.blank=ocrBlank(d,W,H);o.bg=c.toDataURL('image/jpeg',.92);return o}
+  x.putImageData(D,0,0);o.blank=ocrBlank(d,W,H);o.bg=c.toDataURL('image/jpeg',.9);return o}
 function ocrHtml(o){
   const rl=(o.rules||[]).map(r=>'<line x1="'+r.x0.toFixed(1)+'" y1="'+r.y0.toFixed(1)+'" x2="'+r.x1.toFixed(1)+'" y2="'+r.y1.toFixed(1)+'" stroke="#111" stroke-width="'+Math.max(1,r.t).toFixed(1)+'"/>').join('');
   return(o.bg?'':'<svg class="orules" viewBox="0 0 '+o.W+' '+o.H+'" preserveAspectRatio="none">'+rl+'</svg>')
@@ -1956,7 +1979,7 @@ function showOcr(p,opt){opt=opt||{};
   try{$('oshow').checked=localStorage.getItem('pdfs.ocrv2')==='o'}catch(e){}setBg();
   $('oshow').onchange=setBg;$('oalign').onchange=()=>{$('oshow').checked=!$('oalign').checked;setBg()};
   if(o)ocrZoom(lay);
-  if(old&&!opt.tr)ocrUpgrade(p,o).then(ok=>{if(ok&&lay.isConnected&&tab==='L'){lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg();if(docs.includes(ed))persist()}}).catch(()=>{});
+  if(old&&!opt.tr)ocrUpgrade(p,o).then(async ok=>{if(!ok)ok=await ocrStretch(o);if(ok&&lay.isConnected&&tab==='L'){lay.innerHTML='<img class="oimg" alt="">'+ocrHtml(o);setBg();if(docs.includes(ed))persist()}}).catch(()=>{});
   {let rt=0;const ro=new ResizeObserver(()=>{if(!lay.isConnected)return ro.disconnect();clearTimeout(rt);rt=setTimeout(()=>{try{domFit(lay,o)}catch(e){}},120)});ro.observe(lay)}
   const save=()=>{sync();p.ocr=o||null;p.txt=o?ocrPlain(o):lines().join('\n');if(opt.tr&&opt.base.ocrTr){opt.base.ocrTr.ocr=p.ocr;opt.base.ocrTr.txt=p.txt}if(docs.includes(ed))persist();if(!opt.tr&&ed&&ed.pages.includes(p))histRec()};
   /* ↶ ↷ в окне текста: отмена и возврат правок строк */
@@ -2063,7 +2086,7 @@ async function ocrPage(p){
   if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines);lines.forEach(l=>{l.t=fixMix(l.t)})}
   p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;
   /* фон/жирный и подгонка — каждая в своей защите: сбой одной (нехватка памяти на телефоне и т.п.) не отменяет другую; причина — в журнал ошибок */
-  if(p.ocr){try{await ocrDecor(p,p.ocr,srcU,rules0)}catch(e){ocrErr('фон',e)}try{ocrFit(p.ocr)}catch(e){ocrErr('подгонка',e)}}
+  if(p.ocr){try{await ocrDecor(p,p.ocr,srcU,rules0)}catch(e){ocrErr('фон',e)}try{ocrFit(p.ocr)}catch(e){ocrErr('подгонка',e)}try{await ocrStretch(p.ocr)}catch(e){ocrErr('строки',e)}}
   p.txt=p.ocr?ocrPlain(p.ocr):plain.trim();p.ocrMs=Math.round(performance.now()-t0);return p.ocr}
 /* обычный текст: ячейки одной строки таблицы через табуляцию */
 function ocrPlain(o){const L=o.lines.slice().sort((a,b)=>a.y-b.y||a.x-b.x),rows=[];
@@ -2400,7 +2423,7 @@ async function takeShared(){
 async function importAsDoc(fs,read){const px=await importFiles(fs);if(!px.length)return toast('Не удалось прочитать файл');const d=newDoc(px);
   /* текст, который уже есть в PDF, берётся из самого файла — точно, со своими местами и без распознавания */
   let nt=0;for(let i=0;i<d.pages.length;i++){const L=px.txl&&px.txl[i];if(L&&L.length){const p=d.pages[i],im=await loadImg(p.view||px[i]),W=im.width,H=im.height,rules=tidyRules(pageRules(im),W,H);
-      p.ocr={W,H,lines:tidyText(ocrLayout(L),rules),rules,ang:0,src:'pdf'};p.txt=ocrPlain(p.ocr);try{await ocrDecor(p,p.ocr,p.view||px[i],pageRules(im))}catch(e){ocrErr('фон',e)}try{ocrFit(p.ocr)}catch(e){ocrErr('подгонка',e)}nt++}}
+      p.ocr={W,H,lines:tidyText(ocrLayout(L),rules),rules,ang:0,src:'pdf'};p.txt=ocrPlain(p.ocr);try{await ocrDecor(p,p.ocr,p.view||px[i],pageRules(im))}catch(e){ocrErr('фон',e)}try{ocrFit(p.ocr)}catch(e){ocrErr('подгонка',e)}try{await ocrStretch(p.ocr)}catch(e){ocrErr('строки',e)}nt++}}
   openEd(d);if(docs.includes(d))persist();
   if(read){if(nt)toast('Текст взят из PDF: '+nt+' стр.');bgOcr(d);pi=0;if(d.pages[0].ocr)showOcr(d.pages[0]);else ocr(true)}}
 /* строки текстового слоя PDF → строки в координатах картинки страницы */

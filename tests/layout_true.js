@@ -1,0 +1,22 @@
+// «Идентично оригиналу»: линии таблицы — только те, что есть на снимке (достроенные убираются); строки вне таблиц не переезжают;
+// крупная фирменная надпись, прочитанная мусором, остаётся картинкой; текст в таблице — всегда текстом.
+const L=require('./lib');
+(async()=>{const{page,ok,done}=await L.open({});
+ const r=await page.evaluate(()=>{const W=1000,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#000';x.lineWidth=3;
+   x.strokeRect(100,100,800,150);x.strokeRect(100,400,800,300);x.beginPath();x.moveTo(500,400);x.lineTo(500,700);x.stroke();
+   const d=x.getImageData(0,0,W,H).data;
+   /* правила: левая вертикаль продлена через промежуток 250..400 (как «достроенная»), лишняя вертикаль 500 вверх до 100, лишняя горизонталь посередине пустого места */
+   const R=[{x0:100,y0:100,x1:100,y1:700,t:3},{x0:500,y0:100,x1:500,y1:700,t:3},{x0:100,y0:550,x1:900,y1:550,t:3},{x0:100,y0:100,x1:900,y1:100,t:3}];
+   const out=ruleCheck(d,W,H,R);
+   const L1={t:'Descripción larga del producto',x:100,y:300,w:500,h:20,fs:20,base:318,off:.835,sx:1},L2={t:'30,7300 €',x:520,y:300,w:120,h:20,fs:20,base:318,off:.835,sx:1};
+   const o={W:1000,H:1000,rules:[],lines:[L1,L2]};ocrFit(o);
+   const lg={lines:[...Array(6)].map((_,i)=>({t:'Texto normal '+i,x:100,y:500+i*30,w:300,h:20,c:90})).concat([{t:'Bic Al! 1',x:600,y:50,w:300,h:80,c:40},{t:'Ortopantomografía',x:110,y:420,w:300,h:20,c:35}]),
+     rules:[{x0:100,y0:400,x1:100,y1:700},{x0:500,y0:400,x1:500,y1:700},{x0:100,y0:400,x1:900,y1:400},{x0:100,y0:700,x1:900,y1:700}]};ocrLogo(lg);
+   return{v100:out.filter(q=>q.x0===100&&q.x1===100).map(q=>[q.y0,q.y1].map(Math.round)),v500:out.filter(q=>q.x0===500).map(q=>[q.y0,q.y1].map(Math.round)),mid:out.some(q=>q.y0===550&&q.y1===550),top:out.some(q=>q.y0===100&&q.y1===100),
+     b1:L1.base,b2:L2.base,lg:lg.lines.map(l=>l.t)}});
+ ok('продлённая вертикаль разрезана по настоящим рамкам (промежуток между рамками убран)',r.v100.length===2&&r.v100[0][1]<270&&r.v100[1][0]>380,JSON.stringify(r.v100));
+ ok('лишняя вертикаль вверх через пустое место обрезана до настоящей',r.v500.length===1&&r.v500[0][0]>380,JSON.stringify(r.v500));
+ ok('горизонталь, которой нет на снимке, убрана; настоящая осталась',!r.mid&&r.top);
+ ok('строки вне таблицы не переезжают на строку ниже (колонка цен на месте)',r.b1===318&&r.b2===318,r.b1+' '+r.b2);
+ ok('мусорная крупная надпись (логотип) остаётся картинкой, текст в таблице — текстом',!r.lg.includes('Bic Al! 1')&&r.lg.includes('Ortopantomografía'),JSON.stringify(r.lg));
+ await done()})();

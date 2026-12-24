@@ -35,6 +35,7 @@ run xlsx_table     node tests/xlsx_table.js
 run sig_mode       node tests/sig_mode.js
 run ocr_fixes      node tests/ocr_fixes.js
 run autofocus      node tests/autofocus.js
+run layout_true    node tests/layout_true.js
 run ocr_layout     node tests/ocr_layout.js
 run aspect         node tests/aspect.js
 run pdf_bake       node tests/pdf_bake.js

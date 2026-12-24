@@ -1467,6 +1467,18 @@ async function ocrSpell(L){const cyr=t=>(t.match(/[а-яё]/gi)||[]).length,lat=
   for(const l of L){const m=l.t.match(/([а-яё]+)-$/i);if(!m)continue;const q=L.find(q=>q!==l&&q.y>l.y+l.h*.4&&q.y<l.y+l.h*2.2&&Math.abs(q.x-(l.x+l.w))<l.w+l.h*3&&q.x<l.x+l.w);if(!q)continue;
     const w0=q.t.split(' ')[0];if(/^[A-Za-z]+$/.test(w0)&&[...w0].every(c=>LA2CY[c])){let cw=[...w0].map(c=>LA2CY[c]).join('');if(m[1]===m[1].toLowerCase()||/^[A-ZА-ЯЁ][a-zа-яё]/.test(m[1]))cw=cw.toLowerCase();q.t=cw+q.t.slice(w0.length);n++}}
   return n}
+/* логотип и фирменные надписи остаются картинкой, как на оригинале: крупная (в 1,7+ раза больше обычного текста) короткая надпись,
+   прочитанная неуверенно или без единого словарного слова («BigMat» → «Bic Al! 1»), из текста убирается — на фоне остаётся сам рисунок */
+function ocrLogo(o){const L=o.lines,let3=l=>(l.t.match(/\p{L}/gu)||[]).length,F=l=>l.fs||l.h||0,fsz=L.filter(l=>let3(l)>=3).map(F).sort((a,b)=>a-b);if(fsz.length<5)return 0;const med=fsz[fsz.length>>1],R=DICT.ru,E=DICT.es;
+  const word=w=>{const c=w.toLowerCase().replace(/[^\p{L}]/gu,'');return c.length>=3&&((R&&dictF(R,c))||(E&&dictF(E,c)))};
+  /* внутри таблицы строки картинкой не остаются: ряды таблицы раздвигаются, и картинка разрезалась бы */
+  /* в ячейке — линии со всех четырёх сторон (у логотипа бывает одна-две черты, это не таблица) */
+  const V=(o.rules||[]).filter(r=>Math.abs(r.x0-r.x1)<3),Hh=(o.rules||[]).filter(r=>Math.abs(r.y0-r.y1)<3),inT=l=>{const cx=l.x+l.w/2,cy=l.y+l.h/2,cv2=V.filter(v=>Math.min(v.y0,v.y1)<cy&&Math.max(v.y0,v.y1)>cy),ch2=Hh.filter(h=>Math.min(h.x0,h.x1)<cx&&Math.max(h.x0,h.x1)>cx);
+    return cv2.some(v=>v.x0<cx)&&cv2.some(v=>v.x0>cx)&&ch2.some(h=>h.y0<cy)&&ch2.some(h=>h.y0>cy)};
+  const noW=l=>(R||E)&&!l.t.split(/\s+/).some(word),dig=l=>(l.t.match(/\d/g)||[]).length/Math.max(1,l.t.replace(/\s/g,'').length);
+  /* крупная фирменная надпись — или любая строка-мусор: прочитана очень неуверенно, ни одного словарного слова, почти без цифр (мелкий девиз под логотипом) */
+  const drop=L.filter(l=>!inT(l)&&((F(l)>med*1.7&&l.t.replace(/\s/g,'').length<=24&&((l.c||100)<75||noW(l)))||((l.c||100)<50&&noW(l)&&dig(l)<.3)||(F(l)<med*.55&&(l.c||100)<72&&dig(l)<.3)));
+  if(drop.length)o.lines=L.filter(l=>!drop.includes(l));return drop.length}
 /* цены в колонке таблицы сходятся с «ИТОГО»: если одна цена прочитана не полностью («‚18» вместо «9,18»), недостающее восстанавливается из итога */
 function ocrSums(o){if(!o||!o.rules||!o.lines)return 0;const B=ocrBox(o),num=t=>{const m=String(t).trim().match(/^(\d{1,3}(?:[ .]\d{3})*|\d+)[,.](\d{2})$/);return m?+(m[1].replace(/[ .]/g,'')+'.'+m[2]):null};
   const tot=o.lines.find(l=>/(total|итого|сумма|suma)(?!\p{L})/iu.test(l.t));if(!tot)return 0;const Ct=ocrCell(o,tot,B);if(Ct.t<-1e8)return 0;
@@ -1723,8 +1735,14 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
      for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const a=S[i],b=S[j];if(dead.has(a)||dead.has(b))continue;const A=bx(a),Bb=bx(b),ix=Math.min(A.x1,Bb.x1)-Math.max(A.x0,Bb.x0),iy=Math.min(A.y1,Bb.y1)-Math.max(A.y0,Bb.y0);
        if(ix<=Math.min(a.fs,b.fs)*.3||iy<=Math.min(a.fs,b.fs)*.15)continue;const na=nn(a.t),nb=nn(b.t);
        if(na&&nb&&(na.includes(nb)||nb.includes(na))){const[lo,sh]=na.length>=nb.length?[a,b]:[b,a];if(nn(lo.t)===nn(sh.t)){dead.add((lo.c||80)>=(sh.c||80)?sh:lo)}else{const k2=lo.t.lastIndexOf(sh.t.trim());if(k2>0){lo.t=lo.t.slice(0,k2).trim();lo._w*=lo.t.length/(lo.t.length+sh.t.length)}else dead.add(sh)}ch=true;continue}
-       const lowr=a.base<=b.base?b:a,upr=lowr===a?b:a,nb2=upr.base+Math.max(a.fs,b.fs)*gp;const C=lowr._c||ocrCell(o,lowr,B);
-       if(nb2+lowr.fs*dn<=(C&&C.u<1e8?C.u-2:o.H)){lowr.base=nb2}else{for(const l of[a,b]){l.fs*=.85;l._w*=.85}lowr.base=upr.base+Math.max(a.fs,b.fs)*gp}ch=true}
+       const lowr=a.base<=b.base?b:a,upr=lowr===a?b:a,nb2=upr.base+Math.max(a.fs,b.fs)*gp;const C=lowr._c||ocrCell(o,lowr,B),inT=C&&C.t>-1e8&&C.u<1e8;
+       /* вне таблицы строки не переезжают (иначе колонка цен съезжала на строку ниже и тянула за собой остальные):
+          на одной высоте — левая надпись сужается до начала правой; одна над другой — обе чуть уменьшаются */
+       if(!inT){const same=Math.abs(a.base-b.base)<Math.max(a.fs,b.fs)*.6;
+         if(same){const[L1,R1]=a.x<=b.x?[a,b]:[b,a],av=R1.x-L1.x-Math.min(a.fs,b.fs)*.35;if(av>L1._w*.5){L1.sx=(L1.sx||1)*av/L1._w;L1._w=av}else{for(const l of[a,b]){l.fs*=.88;l._w*=.88}}}
+         else{const dif=lowr.base-upr.base,need=upr.fs*dn+lowr.fs*up;if(dif>0&&need>dif){const f=Math.max(.6,dif/need*.97);for(const l of[a,b]){l.fs*=f;l._w*=f}}else{for(const l of[a,b]){l.fs*=.9;l._w*=.9}}}
+         ch=true;continue}
+       if(nb2+lowr.fs*dn<=C.u-2){lowr.base=nb2}else{for(const l of[a,b]){l.fs*=.85;l._w*=.85}lowr.base=upr.base+Math.max(a.fs,b.fs)*gp}ch=true}
      if(!ch)break}
    if(dead.size)o.lines=o.lines.filter(l=>!dead.has(l))}
   /* флажок ☐ — на высоте первой строки своего ряда таблицы, по центру своей колонки */
@@ -1734,7 +1752,7 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRFITV=57;
+const OCRFITV=58;
 /* фон листа раздвигается там же, где ocrFit раздвинул строки таблицы (o.ins: [y, на сколько]); в промежуток — цвет бумаги и вертикальные линии */
 async function ocrStretch(o){if(!o||!o.ins||!o.ins.length||window.__noStretch)return false;if(!o.bg){delete o.ins;return false}const im=await loadImg(o.bg),W=im.width,H=im.height,s=H/o.H,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   for(const[y,d]of o.ins){const ys=Math.round(y*s),ds=Math.max(1,Math.round(d*s));if(ys<=1||ys>=H-ds)continue;const t=cv(W,H);t.getContext('2d').drawImage(c,0,0);x.drawImage(t,0,ys,W,H-ys-ds,0,ys+ds,W,H-ys-ds);
@@ -1809,11 +1827,32 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),LIM=+
   const k=Math.sqrt(LIM/(im.width*im.height)),W2=Math.round(im.width*k),H2=Math.round(im.height*k),c=cv(W2,H2);c.getContext('2d').drawImage(im,0,0,W2,H2);const u2=c.toDataURL('image/jpeg',.92);
   const sl=l=>({...l,x:l.x*k,y:l.y*k,w:l.w*k,h:l.h*k,base:l.base*k,fs:l.fs*k}),sr=r=>({...r,x0:r.x0*k,y0:r.y0*k,x1:r.x1*k,y1:r.y1*k,t:Math.max(1,(r.t||1)*k)});
   const o2={...o,W:W2,H:H2,lines:o.lines.map(sl),rules:(o.rules||[]).map(sr)};await ocrDecor0(p,o2,u2,(raw||[]).map(sr));
-  o.lines=o2.lines.map(q=>({...q,x:q.x/k,y:q.y/k,w:q.w/k,h:q.h/k,base:q.base/k,fs:q.fs/k}));o.bg=o2.bg;if(o2.blank!=null)o.blank=o2.blank/k;return o}
+  o.lines=o2.lines.map(q=>({...q,x:q.x/k,y:q.y/k,w:q.w/k,h:q.h/k,base:q.base/k,fs:q.fs/k}));o.bg=o2.bg;if(o2.blank!=null)o.blank=o2.blank/k;
+  o.rules=(o2.rules||[]).map(r=>({...r,x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k,t:Math.max(1,(r.t||1)/k)}));return o}
 /* низ листа, ниже которого на фоне нет ничего (ни рисунка, ни печати) — туда можно сдвинуть содержимое */
 function ocrBlank(d,W,H){for(let y=H-1;y>0;y--){let n=0;for(let X=0;X<W;X+=2){const i=(y*W+X)*4;if(d[i]+d[i+1]+d[i+2]<390)n++}if(n>Math.max(3,W*.004))return y+1}return 0}
+/* линии таблицы проверяются по снимку: рисуется только то, что на листе действительно есть. Достроенные (продлённые через шапку,
+   соединённые между отдельными рамками, «додуманные» коробки) — обрезаются до настоящих кусков или убираются.
+   Вдоль линии шагаем по 2 точки: есть ли тёмная точка в полосе ±b (лист бывает изогнут); куски с плотностью ≥ 80 % и длиной ≥ 3 % листа остаются */
+function ruleCheck(d,W,H,R){/* «тёмное» — по яркости этого листа: бумага (85 % точек светлее) минус треть разницы с краской (бледные тонкие линии тоже считаются) */
+  const hs=new Uint32Array(256);let N=0;for(let i=0;i<d.length;i+=4*7){hs[(d[i]*77+d[i+1]*150+d[i+2]*29)>>8]++;N++}const pct=q=>{let a=0;for(let v=0;v<256;v++){a+=hs[v];if(a>=N*q)return v}return 255},P=pct(.85),I=pct(.02),TH=(P-Math.max(25,(P-I)*.3))*256;
+  const dark=(X,Y)=>{if(X<0||Y<0||X>=W||Y>=H)return false;const i=(Y*W+X)*4;return d[i]*77+d[i+1]*150+d[i+2]*29<TH},out=[],mn=Math.max(24,Math.min(W,H)*.03);
+  for(const r of R){const hz=r.y0===r.y1,b=Math.max(3,Math.round((r.t||1)*1.2+Math.min(W,H)*.003)),a0=hz?Math.min(r.x0,r.x1):Math.min(r.y0,r.y1),a1=hz?Math.max(r.x0,r.x1):Math.max(r.y0,r.y1),c=Math.round(hz?r.y0:r.x0),st=2,n=Math.max(1,Math.floor((a1-a0)/st)),hit=new Uint8Array(n+1);
+    /* точка линии: тёмное в полосе ±b, а сразу за полосой с обеих сторон — светло (у строки текста буквы выходят за полосу — это не линия) */
+    const D2=(a,o2)=>hz?dark(a,c+o2):dark(c+o2,a),far=b+Math.max(2,Math.round((r.t||1)));
+    for(let k=0;k<=n;k++){const a=Math.round(a0+k*st);let h=false;for(let o2=-b;o2<=b;o2++)if(D2(a,o2)){h=true;break}if(!h)continue;
+      let up=0,dn=0;for(let o2=far;o2<=far+3;o2++){if(D2(a,-o2))up++;if(D2(a,o2))dn++}hit[k]=up>=3&&dn>=3?0:1}
+    /* куски: пропуски до 3 % листа не разрывают линию (разрыв печати, буква на линии, сгиб листа) */
+    const gap=Math.max(3,Math.round(Math.max(6,Math.min(W,H)*.03)/st)),segs=[]; /* до 3 % листа: у сгиба линия уходит из полосы на ~40 точек, а достроенный кусок — длиннее */let s0=-1,last=-1,cnt=0;
+    for(let k=0;k<=n;k++){if(hit[k]){if(s0<0){s0=k;cnt=0}if(last>=0&&k-last>gap&&s0<last){segs.push([s0,last,cnt]);s0=k;cnt=0}last=k;cnt++}}
+    if(s0>=0)segs.push([s0,last,cnt]);
+    const ok=segs.filter(([u,v,ct])=>(v-u)*st>=mn&&ct/(v-u+1)>=.8);if(!ok.length)continue;
+    const tot=ok.reduce((s2,[u,v])=>s2+(v-u),0)*st;if(tot>=(a1-a0)*.92){out.push(r);continue}
+    for(const[u,v]of ok){const q={...r},A=a0+u*st,Bq=Math.min(a1,a0+v*st);if(hz){q.x0=A;q.x1=Bq}else{q.y0=A;q.y1=Bq}out.push(q)}}
+  return out}
 async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   const D=x.getImageData(0,0,W,H),d=D.data,keep=new Uint8Array(W*H);
+  try{if(o.rules&&o.rules.length&&!window.__noRuleCheck)o.rules=ruleCheck(d,W,H,o.rules)}catch(e){ocrErr('линии',e)}
   for(const r of o.rules||[]){const pd=r.t/2+1.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));for(let y=y0;y<y1;y++)keep.fill(1,y*W+x0,y*W+x1)}
   const dens=[];
   for(const l of o.lines){const x0=Math.max(0,Math.floor(l.x)),y0=Math.max(0,Math.floor(l.y)),x1=Math.min(W,Math.ceil(l.x+l.w)),y1=Math.min(H,Math.ceil(l.y+l.h));let k=0,n=0,R=0,G=0,B=0;
@@ -2311,6 +2350,7 @@ async function ocrPage(p){
   if(!lines.length&&'TextDetector' in window){try{lines=(await new TextDetector().detect(im0)).map(a=>({t:a.rawValue,x:a.boundingBox.x,y:a.boundingBox.y,w:a.boundingBox.width,h:a.boundingBox.height}))}catch(e){}}
   if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines);lines.forEach(l=>{l.t=fixMix(l.t)})}
   try{ocrVocab(lines)}catch(e){ocrErr('словарь',e)}try{await ocrSpell(lines)}catch(e){ocrErr('словарь',e)}
+  try{const w={lines,rules:rules0};ocrLogo(w);lines=w.lines}catch(e){ocrErr('логотип',e)}
   p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;try{if(p.ocr)ocrSums(p.ocr)}catch(e){ocrErr('суммы',e)}
   /* фон/жирный и подгонка — каждая в своей защите: сбой одной (нехватка памяти на телефоне и т.п.) не отменяет другую; причина — в журнал ошибок */
   if(p.ocr){try{await ocrDecor(p,p.ocr,srcU,rules0)}catch(e){ocrErr('фон',e)}try{ocrFit(p.ocr)}catch(e){ocrErr('подгонка',e)}try{await ocrStretch(p.ocr)}catch(e){ocrErr('строки',e)}}

@@ -1621,7 +1621,11 @@ function domFit(lay,o){if(!o||!lay||!lay.isConnected)return 0;lay._o=o;setK(lay,
   return n}
 /* масштаб текста: px на точку страницы задаётся переменной --k (единицы cqw есть не во всех версиях Android WebView —
    без них текст рисовался одним размером и не помещался в ячейки) */
-function setK(el,o){if(el&&o&&o.W&&el.clientWidth)el.style.setProperty('--k',String(el.clientWidth/o.W))}
+/* Android WebView увеличивает весь текст по системной настройке «Размер шрифта» (и мелкий текст — автоувеличением),
+   а линии таблицы — нет: текст на листе наезжал на линии. Измеряем настоящий размер букв на экране и делим на него */
+function txtZoom(el){try{const pr=document.createElement('span');pr.textContent='MMMMMMMMMMmmmmmmmmmm';pr.style.cssText='position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font:400 40px '+OFNT+';letter-spacing:0;transform:none';el.appendChild(pr);
+  const w=pr.offsetWidth;pr.remove();const c=document.createElement('canvas').getContext('2d');c.font='400 40px '+OFNT;const cw=c.measureText(pr.textContent).width;const z=w/cw;return z>.5&&z<4&&Math.abs(z-1)>.03?z:1}catch(e){return 1}}
+function setK(el,o){if(!(el&&o&&o.W&&el.clientWidth))return;const z=txtZoom(el);el.dataset.tz=z.toFixed(3);el.style.setProperty('--k',String(el.clientWidth/o.W/z))}
 function sty(d,l){const o=d.closest('.ocr')&&d.closest('.ocr')._o;const W=o?o.W:+d.parentNode.dataset.w,H=o?o.H:+d.parentNode.dataset.h;if(!W||!H)return;
   d.style.left=((l.x+(l.ink0||0)*l.fs*l.sx)/W*100).toFixed(3)+'%';d.style.top=((l.base-l.off*l.fs)/H*100).toFixed(3)+'%';d.style.fontSize='calc(var(--k,'+((innerWidth||400)*.9/W).toFixed(5)+') * '+l.fs.toFixed(2)+'px)';d.style.transform='scaleX('+l.sx.toFixed(3)+')'}
 /* документы, распознанные старыми версиями: линии таблицы и фон пересчитываются заново (кривые линии — прямыми), текст подгоняется */

@@ -106,6 +106,9 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
+        // распознанный текст на листе при 100 % мельче 8 px — без этого WebView увеличивал его и текст наезжал на линии таблицы
+        s.setMinimumFontSize(1);
+        s.setMinimumLogicalFontSize(1);
         s.setUserAgentString(s.getUserAgentString() + " PanaceaApp/1");
         web.addJavascriptInterface(new Bridge(), "PanaceaApp");
         assets = new WebViewAssetLoader.Builder().setDomain(HOST)

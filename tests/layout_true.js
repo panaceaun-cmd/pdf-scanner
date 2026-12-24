@@ -19,4 +19,11 @@ const L=require('./lib');
  ok('горизонталь, которой нет на снимке, убрана; настоящая осталась',!r.mid&&r.top);
  ok('строки вне таблицы не переезжают на строку ниже (колонка цен на месте)',r.b1===318&&r.b2===318,r.b1+' '+r.b2);
  ok('мусорная крупная надпись (логотип) остаётся картинкой, текст в таблице — текстом',!r.lg.includes('Bic Al! 1')&&r.lg.includes('Ortopantomografía'),JSON.stringify(r.lg));
+ // картинка (фото/баннер): находится, края точные, строка текста вплотную под ней — не часть картинки
+ const pc=await page.evaluate(()=>{const W=1200,H=1600,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+   let s=7;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};for(let y=800;y<1100;y+=4)for(let X=100;X<1100;X+=4){const g=Math.floor(rnd()*200);x.fillStyle='rgb('+g+','+g+','+g+')';x.fillRect(X,y,4,4)}
+   x.fillStyle='#000';x.font='28px sans-serif';x.fillText('En cumplimiento de lo establecido en el RGPD, sobre Proteccion de Datos',100,1128);for(let i=0;i<5;i++)x.fillText('Texto normal de la pagina numero '+i,100,300+i*50);
+   const P=picRegions(x.getImageData(0,0,W,H).data,W,H);return P.map(r=>[r.x0,r.y0,r.x1,r.y1].map(Math.round))});
+ ok('картинка найдена одна, края точные (±40 точек)',pc.length===1&&Math.abs(pc[0][0]-100)<40&&Math.abs(pc[0][1]-800)<40&&Math.abs(pc[0][2]-1100)<40&&Math.abs(pc[0][3]-1100)<40,JSON.stringify(pc));
+ ok('строка текста вплотную под картинкой и обычный текст — не картинка',pc.length===1&&pc[0][3]<1108,JSON.stringify(pc));
  await done()})();

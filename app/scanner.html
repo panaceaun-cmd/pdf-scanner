@@ -1704,8 +1704,9 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
      for(const G0 of rows[u0]){const G=G0.slice().sort((p,q)=>p.base-q.base),C=G[0]._c,fm=Math.min(...G.map(l=>l.fs)),pd=Math.max(2,fm*.3);
        const need=G[0].fs*up+G.slice(1).reduce((s2,l,i)=>s2+(ovl(G[i],l)?Math.max(l.fs,G[i].fs)*gp:0),0)+G[G.length-1].fs*dn+2*pd+rtAt(C.t)+rtAt(C.u)+fm*.2;
        d=Math.max(d,need-(C.u-C.t));yi=Math.min(yi,C.u-rtAt(C.u)-1)}
-     d=Math.min(Math.ceil(d),Math.floor(free));if(!(d>=1))continue;const y=yi+off;
+     d=Math.min(Math.ceil(d),Math.floor(free));if(!(d>=1))continue;const y=yi+off;if((o.pics||[]).some(r=>r.y0<y&&r.y1>y))continue; /* картинку не разрезаем */
      for(const l of o.lines)if(l.base-l.fs*up>=y){l.base+=d;if(l.y!=null)l.y+=d}
+     for(const r of o.pics||[])if(r.y0>=y){r.y0+=d;r.y1+=d}
      for(const r of R0){if(r.y0===r.y1){if(r.y0>=y){r.y0+=d;r.y1+=d}}else{const lo=Math.min(r.y0,r.y1);if(lo>=y){r.y0+=d;r.y1+=d}else if(Math.max(r.y0,r.y1)>y){if(r.y1>r.y0)r.y1+=d;else r.y0+=d}}}
      (o.ins=o.ins||[]).push([y,d]);free-=d;off+=d}
    if(off>0){B=ocrBox(o);for(const k in cg)delete cg[k];for(const l of L){if(!l._c)continue;const C=ocrCell(o,l,B);if(C.t<-1e8||C.u>1e8){delete l._c;continue}l._c=C;const k=Math.round(C.a)+'|'+Math.round(C.t);(cg[k]=cg[k]||[]).push(l)}}}
@@ -1752,7 +1753,7 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRFITV=58;
+const OCRFITV=59;
 /* фон листа раздвигается там же, где ocrFit раздвинул строки таблицы (o.ins: [y, на сколько]); в промежуток — цвет бумаги и вертикальные линии */
 async function ocrStretch(o){if(!o||!o.ins||!o.ins.length||window.__noStretch)return false;if(!o.bg){delete o.ins;return false}const im=await loadImg(o.bg),W=im.width,H=im.height,s=H/o.H,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   for(const[y,d]of o.ins){const ys=Math.round(y*s),ds=Math.max(1,Math.round(d*s));if(ys<=1||ys>=H-ds)continue;const t=cv(W,H);t.getContext('2d').drawImage(c,0,0);x.drawImage(t,0,ys,W,H-ys-ds,0,ys+ds,W,H-ys-ds);
@@ -1828,12 +1829,29 @@ async function ocrDecor(p,o,srcU,raw){const im=await loadImg(srcU||p.view),LIM=+
   const sl=l=>({...l,x:l.x*k,y:l.y*k,w:l.w*k,h:l.h*k,base:l.base*k,fs:l.fs*k}),sr=r=>({...r,x0:r.x0*k,y0:r.y0*k,x1:r.x1*k,y1:r.y1*k,t:Math.max(1,(r.t||1)*k)});
   const o2={...o,W:W2,H:H2,lines:o.lines.map(sl),rules:(o.rules||[]).map(sr)};await ocrDecor0(p,o2,u2,(raw||[]).map(sr));
   o.lines=o2.lines.map(q=>({...q,x:q.x/k,y:q.y/k,w:q.w/k,h:q.h/k,base:q.base/k,fs:q.fs/k}));o.bg=o2.bg;if(o2.blank!=null)o.blank=o2.blank/k;
-  o.rules=(o2.rules||[]).map(r=>({...r,x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k,t:Math.max(1,(r.t||1)/k)}));return o}
+  o.rules=(o2.rules||[]).map(r=>({...r,x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k,t:Math.max(1,(r.t||1)/k)}));o.pics=(o2.pics||[]).map(r=>({x0:r.x0/k,y0:r.y0/k,x1:r.x1/k,y1:r.y1/k}));return o}
 /* низ листа, ниже которого на фоне нет ничего (ни рисунка, ни печати) — туда можно сдвинуть содержимое */
 function ocrBlank(d,W,H){for(let y=H-1;y>0;y--){let n=0;for(let X=0;X<W;X+=2){const i=(y*W+X)*4;if(d[i]+d[i+1]+d[i+2]<390)n++}if(n>Math.max(3,W*.004))return y+1}return 0}
 /* линии таблицы проверяются по снимку: рисуется только то, что на листе действительно есть. Достроенные (продлённые через шапку,
    соединённые между отдельными рамками, «додуманные» коробки) — обрезаются до настоящих кусков или убираются.
    Вдоль линии шагаем по 2 точки: есть ли тёмная точка в полосе ±b (лист бывает изогнут); куски с плотностью ≥ 80 % и длиной ≥ 3 % листа остаются */
+/* картинки и фотографии на листе (баннер, логотип-плашка, фото): клетки ~1,5 % листа, где больше 45 % точек не белые (полутона, заливка);
+   связные группы таких клеток площадью ≥ 1,2 % листа — прямоугольники картинок. Внутри них ничего не трогаем */
+function picRegions(d,W,H){const bs=Math.max(12,Math.round(Math.min(W,H)*.015)),gw=Math.ceil(W/bs),gh=Math.ceil(H/bs),G=new Uint8Array(gw*gh);
+  const hs=new Uint32Array(256);for(let i=0;i<d.length;i+=4*9)hs[(d[i]*77+d[i+1]*150+d[i+2]*29)>>8]++;let a=0,N=0;for(const v of hs)N+=v;let P=255;for(let v=0;v<256;v++){a+=hs[v];if(a>=N*.85){P=v;break}}const TW=(P-45)*256;
+  for(let by=0;by<gh;by++)for(let bx=0;bx<gw;bx++){let n=0,k=0;for(let y=by*bs;y<Math.min(H,(by+1)*bs);y+=2)for(let X=bx*bs;X<Math.min(W,(bx+1)*bs);X+=2){const i=(y*W+X)*4;k++;if(d[i]*77+d[i+1]*150+d[i+2]*29<TW)n++}G[by*gw+bx]=k&&n/k>.45?1:0}
+  const seen=new Uint8Array(gw*gh),out=[];
+  for(let i0=0;i0<gw*gh;i0++){if(!G[i0]||seen[i0])continue;const st=[i0];seen[i0]=1;let x0=1e9,y0=1e9,x1=-1,y1=-1,n=0;
+    while(st.length){const i=st.pop(),bx=i%gw,by=(i/gw)|0;n++;x0=Math.min(x0,bx);x1=Math.max(x1,bx);y0=Math.min(y0,by);y1=Math.max(y1,by);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=bx+dx,Y=by+dy;if(X<0||Y<0||X>=gw||Y>=gh)continue;const j=Y*gw+X;if(G[j]&&!seen[j]){seen[j]=1;st.push(j)}}}
+    const area=(x1-x0+1)*(y1-y0+1)*bs*bs;if(n>=6&&area>=W*H*.012&&(x1-x0+1)>=3&&(y1-y0+1)>=3)out.push({x0:Math.max(0,(x0-1)*bs),y0:Math.max(0,(y0-1)*bs),x1:Math.min(W,(x1+2)*bs),y1:Math.min(H,(y1+2)*bs)})}
+  /* края уточняются по точкам: строка/столбец входит в картинку, если в нём больше 60 % не белых точек (строка текста рядом не захватывается) */
+  const fr=(r,hz,v)=>{let n=0,k=0;if(hz){for(let X=r.x0;X<r.x1;X+=2){const i=(v*W+X)*4;k++;if(d[i]*77+d[i+1]*150+d[i+2]*29<TW)n++}}else{for(let y=r.y0;y<r.y1;y+=2){const i=(y*W+v)*4;k++;if(d[i]*77+d[i+1]*150+d[i+2]*29<TW)n++}}return k?n/k:0};
+  for(const r of out){while(r.y1-r.y0>bs&&fr(r,true,r.y0)<.6)r.y0++;while(r.y1-r.y0>bs&&fr(r,true,r.y1-1)<.6)r.y1--;while(r.x1-r.x0>bs&&fr(r,false,r.x0)<.6)r.x0++;while(r.x1-r.x0>bs&&fr(r,false,r.x1-1)<.6)r.x1--}
+  /* перекрывающиеся прямоугольники — один */
+  for(let ch=true;ch;){ch=false;for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++){const A=out[i],B=out[j];if(A.x0<B.x1&&B.x0<A.x1&&A.y0<B.y1&&B.y0<A.y1){A.x0=Math.min(A.x0,B.x0);A.y0=Math.min(A.y0,B.y0);A.x1=Math.max(A.x1,B.x1);A.y1=Math.max(A.y1,B.y1);out.splice(j,1);ch=true;break}}}
+  return out}
+const inPic=(P,x,y)=>P&&P.some(r=>x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1);
 function ruleCheck(d,W,H,R){/* «тёмное» — по яркости этого листа: бумага (85 % точек светлее) минус треть разницы с краской (бледные тонкие линии тоже считаются) */
   const hs=new Uint32Array(256);let N=0;for(let i=0;i<d.length;i+=4*7){hs[(d[i]*77+d[i+1]*150+d[i+2]*29)>>8]++;N++}const pct=q=>{let a=0;for(let v=0;v<256;v++){a+=hs[v];if(a>=N*q)return v}return 255},P=pct(.85),I=pct(.02),TH=(P-Math.max(25,(P-I)*.3))*256;
   const dark=(X,Y)=>{if(X<0||Y<0||X>=W||Y>=H)return false;const i=(Y*W+X)*4;return d[i]*77+d[i+1]*150+d[i+2]*29<TH},out=[],mn=Math.max(24,Math.min(W,H)*.03);
@@ -1846,13 +1864,27 @@ function ruleCheck(d,W,H,R){/* «тёмное» — по яркости этог
     const gap=Math.max(3,Math.round(Math.max(6,Math.min(W,H)*.03)/st)),segs=[]; /* до 3 % листа: у сгиба линия уходит из полосы на ~40 точек, а достроенный кусок — длиннее */let s0=-1,last=-1,cnt=0;
     for(let k=0;k<=n;k++){if(hit[k]){if(s0<0){s0=k;cnt=0}if(last>=0&&k-last>gap&&s0<last){segs.push([s0,last,cnt]);s0=k;cnt=0}last=k;cnt++}}
     if(s0>=0)segs.push([s0,last,cnt]);
+    /* концы куска — там, где линия сплошная (≥ 1 % листа подряд): хвост из случайных точек (буква рядом) отрезается */
+    const rn=Math.max(4,Math.round(Math.min(W,H)*.01/st));if(!window.__noTrim)for(const sg of segs){let u=sg[0],v=sg[1];const run=(k,dir)=>{let m=0;while(k>=0&&k<=n&&hit[k]){m++;k+=dir}return m};
+      while(u<v&&run(u,1)<rn){u++;while(u<v&&!hit[u])u++}while(v>u&&run(v,-1)<rn){v--;while(v>u&&!hit[v])v--}let ct=0;for(let k=u;k<=v;k++)ct+=hit[k];sg[0]=u;sg[1]=v;sg[2]=ct}
     const ok=segs.filter(([u,v,ct])=>(v-u)*st>=mn&&ct/(v-u+1)>=.8);if(!ok.length)continue;
     const tot=ok.reduce((s2,[u,v])=>s2+(v-u),0)*st;if(tot>=(a1-a0)*.92){out.push(r);continue}
     for(const[u,v]of ok){const q={...r},A=a0+u*st,Bq=Math.min(a1,a0+v*st);if(hz){q.x0=A;q.x1=Bq}else{q.y0=A;q.y1=Bq}out.push(q)}}
   return out}
 async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   const D=x.getImageData(0,0,W,H),d=D.data,keep=new Uint8Array(W*H);
+  /* картинки: линии в них не ищем, текст из них не берём (остаётся рисунком), ничего не стираем */
+  try{o.pics=window.__noPics?[]:picRegions(d,W,H);if(o.pics.length){const P=o.pics,mid=r=>[(r.x0+r.x1)/2,(r.y0+r.y1)/2],cut=r=>{/* линия, большая часть которой в картинке, — убирается */const n=8;let k=0;for(let i=0;i<=n;i++){const X=r.x0+(r.x1-r.x0)*i/n,Y=r.y0+(r.y1-r.y0)*i/n;if(inPic(P,X,Y))k++}return k>n*.4};
+    if(o.rules)o.rules=o.rules.filter(r=>!cut(r));o.lines=o.lines.filter(l=>!inPic(P,l.x+l.w/2,l.y+l.h/2));
+    /* точки картинки защищены: стирание текста рядом их не трогает и цвет бумаги по ним не берётся */
+    for(const r of P){const x0=Math.floor(r.x0),x1=Math.ceil(r.x1);for(let y=Math.floor(r.y0);y<Math.min(H,Math.ceil(r.y1));y++)keep.fill(1,y*W+x0,y*W+Math.min(W,x1))}}}catch(e){ocrErr('картинки',e)}
   try{if(o.rules&&o.rules.length&&!window.__noRuleCheck)o.rules=ruleCheck(d,W,H,o.rules)}catch(e){ocrErr('линии',e)}
+  /* рамка слова задела линию таблицы («1» у самой линии): буквы — по ту сторону линии, где больше краски; рамка строки — по буквам */
+  try{const V=(o.rules||[]).filter(r=>r.x0===r.x1),ink=(X,Y)=>{const i=(Y*W+X)*4;return d[i]*77+d[i+1]*150+d[i+2]*29<140*256};
+    for(const l of o.lines){const cy=l.y+l.h/2,v=V.find(v=>v.x0>l.x+2&&v.x0<l.x+l.w-2&&Math.min(v.y0,v.y1)<cy&&Math.max(v.y0,v.y1)>cy);if(!v)continue;
+      const band=(v.t||1)/2+3,y0=Math.max(0,Math.floor(l.y)),y1=Math.min(H,Math.ceil(l.y+l.h)),cols=(a,b)=>{let n=0,lo=-1,hi=-1;for(let X=Math.max(0,Math.floor(a));X<Math.min(W,Math.ceil(b));X++){let c=0;for(let Y=y0;Y<y1;Y++)if(ink(X,Y))c++;if(c){n+=c;if(lo<0)lo=X;hi=X}}return{n,lo,hi}};
+      const L1=cols(l.x,v.x0-band),R1=cols(v.x0+band,l.x+l.w);const S=L1.n>=R1.n?L1:R1;if(S.lo<0||Math.max(L1.n,R1.n)<3)continue;
+      if(Math.min(L1.n,R1.n)<Math.max(L1.n,R1.n)*.35){const nw=S.hi-S.lo+1;l.w=nw;l.x=S.lo;if(l.wb&&l.wb.length===1)l.wb=[{...l.wb[0],x0:S.lo,x1:S.hi+1}]}}}catch(e){ocrErr('рамки слов',e)}
   for(const r of o.rules||[]){const pd=r.t/2+1.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));for(let y=y0;y<y1;y++)keep.fill(1,y*W+x0,y*W+x1)}
   const dens=[];
   for(const l of o.lines){const x0=Math.max(0,Math.floor(l.x)),y0=Math.max(0,Math.floor(l.y)),x1=Math.min(W,Math.ceil(l.x+l.w)),y1=Math.min(H,Math.ceil(l.y+l.h));let k=0,n=0,R=0,G=0,B=0;
@@ -1939,7 +1971,7 @@ async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im
   /* старые (чуть кривые) линии таблицы стираем цветом бумаги и рисуем ровные: строго по горизонтали и вертикали, концы состыкованы */
   if(o.rules&&o.rules.length){
     const PAP=(()=>{const bg=o.lines.map(l=>l.bgc).filter(Boolean).sort();const m=bg[bg.length>>1];return m?m.match(/[0-9a-f]{2}/gi).map(h=>parseInt(h,16)):null})();
-    for(const r of (raw||[]).concat(o.rules)){const pd=r.t/2+2.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));
+    for(const r of (raw||[]).concat(o.rules)){if(o.pics&&o.pics.length&&inPic(o.pics,(r.x0+r.x1)/2,(r.y0+r.y1)/2))continue;const pd=r.t/2+2.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));
       const ring=[],add=(X,y)=>{if(X<0||y<0||X>=W||y>=H)return;const i=(y*W+X)*4;ring.push([d[i],d[i+1],d[i+2],d[i]+d[i+1]+d[i+2]])};
       for(let X=x0;X<x1;X+=4){add(X,y0-2);add(X,y1+1)}for(let y=y0;y<y1;y+=4){add(x0-2,y);add(x1+1,y)}
       /* цвет бумаги — самые светлые точки вокруг (четверть), но не темнее бумаги всего листа: рядом с кривой линией проходит ровная,

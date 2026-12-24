@@ -112,6 +112,15 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 :is(#sc .act,#sc .done,#settings .srow .done,#settings .rrow .done,.tb.tb2 button,#pdt button,.cmh .done):nth-child(6n+4){--c1:#c77dff;--c2:#8a2be2;--c3:#5a14a8;--b:#45108a}
 :is(#sc .act,#sc .done,#settings .srow .done,#settings .rrow .done,.tb.tb2 button,#pdt button,.cmh .done):nth-child(6n+5){--c1:#ffd27a;--c2:#ffa31a;--c3:#ef7a00;--b:#c45f00}
 :is(#sc .act,#sc .done,#settings .srow .done,#settings .rrow .done,.tb.tb2 button,#pdt button,.cmh .done):nth-child(6n+6){--c1:#46d3d0;--c2:#0f9b9b;--c3:#0a6e72;--b:#07555a}
+/* нажатие видно на любой цветной кнопке: кнопка вдавливается и светлеет */
+:is(#sc .act,#sc .done,#settings .srow .done,#settings .rrow .done,.tb.tb2 button,#pdt button,.cmh .done,#ibtn){transition:transform .08s,filter .08s,opacity .15s}
+:is(#sc .act,#sc .done,#settings .srow .done,#settings .rrow .done,.tb.tb2 button,#pdt button,.cmh .done,#ibtn):active{transform:scale(.96);filter:brightness(1.18)}
+/* выбор формата: невыбранные бледнее, выбранный — яркий, в жёлтой рамке и с белым кружком-галочкой */
+#sc #xfmt{display:flex;flex-direction:column;gap:10px;padding:6px 6px 4px}#sc #xfmt .act{opacity:.55;padding-right:52px}
+#sc #xfmt .act.on{opacity:1;outline:4px solid #ffd400;outline-offset:2px;filter:saturate(1.15)}
+#sc #xfmt .xchk{display:none}#sc #xfmt .act.on .xchk{display:block;position:absolute;z-index:3;right:10px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;background:#fff;color:#14892c;font-size:23px;line-height:34px;text-align:center;font-weight:900;text-shadow:none;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+#xsel{margin-top:10px;padding:8px 12px;border-radius:12px;background:#fff7cc;border:2px solid #ffd400;color:#3b2a00;font-weight:700;font-size:14px}
+@keyframes xpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}.xpulse{animation:xpulse .45s ease 2}
 /* в настройках у каждой строки одна кнопка — цвет по номеру строки */
 #settings>.srow:nth-of-type(6n+1) .done{--c1:#ff6b6b;--c2:#e0102a;--c3:#b0001a;--b:#8f0014}#settings>.srow:nth-of-type(6n+2) .done{--c1:#5aa9ff;--c2:#1565e0;--c3:#0a45b0;--b:#07358a}
 #settings>.srow:nth-of-type(6n+3) .done{--c1:#6fdc72;--c2:#2aa53a;--c3:#12792a;--b:#0d5f20}#settings>.srow:nth-of-type(6n+4) .done{--c1:#c77dff;--c2:#8a2be2;--c3:#5a14a8;--b:#45108a}
@@ -1928,10 +1937,14 @@ function showTr(p){const t=p.ocrTr;showOcr({view:p.view,ocr:t.ocr,txt:t.txt,ocrE
 const OFMT=[['pdfe','📄','PDF как оригинал','не отличить от снимка; текст выделяется, ищется и копируется; ваши правки — на своих местах'],['pdfr','🧾','PDF распознанный вид','чистый лист: ровные линии, текст шрифтом'],['docx','📝','Документ .docx (открывается в Word)','текст правится, на тех же местах, с таблицами и рисунками'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['xlsx','📊','Таблица .xlsx (открывается в Excel)','таблица по ячейкам, числа считаются'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
 let oxF='pdfe';
 function ocrExport(over,suf){const n=over?1:ed.pages.length;
-  sheet('<h3 style="margin:0 0 8px">Сохранить / Поделиться</h3><div class="lbl">Формат</div><div id="xfmt" class="fmts">'+OFMT.map(f=>'<button class="act'+(f[0]===oxF?' on':'')+'" data-f="'+f[0]+'"><span class="e">'+f[1]+'</span><span>'+f[2]+'<br><small>'+f[3]+'</small></span></button>').join('')+'</div>'
+  sheet('<h3 style="margin:0 0 8px">Сохранить / Поделиться</h3><div class="lbl">Формат</div><div id="xfmt" class="fmts">'+OFMT.map(f=>'<button class="act'+(f[0]===oxF?' on':'')+'" data-f="'+f[0]+'"><span class="e">'+f[1]+'</span><span>'+f[2]+'<br><small>'+f[3]+'</small></span><b class="xchk">✓</b></button>').join('')+'</div>'
     +(n>1?'<div class="lbl">Страницы</div><select id="xsc" class="fld"><option value="one">Только эта страница</option><option value="all" selected>Все страницы ('+n+')</option></select>':'')
-    +'<div class="lbl">Имя файла</div><input id="xn" class="fld" type="text" value="'+escH((ed.name||'Документ')+(suf||''))+'"><div class="rrow" style="margin-top:12px"><button class="done" data-a="phone">📂 Сохранить</button><button class="done" data-a="share">📤 Поделиться</button></div>');
-  $('xfmt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;oxF=b.dataset.f;$('xfmt').querySelectorAll('.act').forEach(x=>x.classList.toggle('on',x===b))};
+    +'<div id="xsel"></div><div class="lbl">Имя файла</div><input id="xn" class="fld" type="text" value="'+escH((ed.name||'Документ')+(suf||''))+'"><div class="rrow" id="xgo" style="margin-top:12px"><button class="done" data-a="phone">📂 Сохранить</button><button class="done" data-a="share">📤 Поделиться</button></div>');
+  const xsel=()=>{const f=OFMT.find(q=>q[0]===oxF)||OFMT[0];$('xsel').textContent='✓ Выбрано: '+f[1]+' '+f[2]+' — теперь нажмите «📂 Сохранить» или «📤 Поделиться» внизу'};xsel();
+  $('xfmt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;oxF=b.dataset.f;$('xfmt').querySelectorAll('.act').forEach(x=>x.classList.toggle('on',x===b));xsel();
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(e2){}
+    /* кнопки «Сохранить / Поделиться» — ниже списка: показываем их и подсвечиваем */
+    setTimeout(()=>{const g=$('xgo');if(!g)return;try{g.scrollIntoView({behavior:'smooth',block:'end'})}catch(e2){g.scrollIntoView(false)}g.querySelectorAll('.done').forEach(d=>{d.classList.remove('xpulse');void d.offsetWidth;d.classList.add('xpulse')})},250)};
   $('sc').querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
     try{const all=$('xsc')&&$('xsc').value==='all',pages=over||(all?ed.pages:[ed.pages[pi]]),nm=($('xn').value.trim()||'Документ').replace(/[\\/:*?"<>|]/g,'_');
       for(let i=0;i<pages.length;i++)if(!pages[i].ocr&&oxF!=='pdfs'){toast('Распознаю страницу '+(i+1)+' из '+pages.length+'…');await ocrPage(pages[i])}

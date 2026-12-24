@@ -31,6 +31,7 @@ run ocr_compare    node tests/ocr_compare.js
 run dom_fit        node tests/dom_fit.js
 run text_zoom      node tests/text_zoom.js
 run export_select  node tests/export_select.js
+run xlsx_table     node tests/xlsx_table.js
 run ocr_layout     node tests/ocr_layout.js
 run aspect         node tests/aspect.js
 run pdf_bake       node tests/pdf_bake.js

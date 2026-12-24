@@ -1780,41 +1780,67 @@ async function ocrJpeg(p){const o=p.ocr,im=await loadImg(o?await deskewed(p):p.v
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=a=>{let c=0xFFFFFFFF;for(let i=0;i<a.length;i++)c=CRCT[(c^a[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
 /* Excel: таблица — по её ячейкам (линии таблицы), остальной текст — по строкам; числа и цены — настоящие числа */
-function ocrGrid(o){const L=o.lines.filter(l=>l.t.trim()),V=(o.rules||[]).filter(r=>r.x0===r.x1),Hr=(o.rules||[]).filter(r=>r.y0===r.y1),rows=[];
+function ocrGrid(o){const L=o.lines.filter(l=>l.t.trim()),V=(o.rules||[]).filter(r=>r.x0===r.x1),Hr=(o.rules||[]).filter(r=>r.y0===r.y1);
   const cy=l=>l.base-l.fs*.35,cx=l=>l.x+l.w/2;
+  /* толщина линий: толстые (рамка, шапка) — от 1,6 медианы */
+  const tz=(o.rules||[]).map(r=>r.t||1).sort((a,b)=>a-b),tm=tz.length?tz[tz.length>>1]:1,thick=r=>!!r&&(r.t||1)>=tm*1.6;
+  const hAt=(y,x0,x1)=>Hr.filter(h=>Math.abs(h.y0-y)<4&&Math.min(h.x0,h.x1)<x1-2&&Math.max(h.x0,h.x1)>x0+2).sort((p,q)=>(q.t||1)-(p.t||1))[0],
+    vAt=(x,y0,y1)=>V.filter(v=>Math.abs(v.x0-x)<4&&Math.min(v.y0,v.y1)<y1-2&&Math.max(v.y0,v.y1)>y0+2).sort((p,q)=>(q.t||1)-(p.t||1))[0];
   /* таблицы: группы вертикальных линий с общим верхом и низом */
   /* (вертикали одной таблицы могут начинаться на разной высоте — например, края таблицы идут выше, до шапки) */
   const tabs=[];for(const v of V.slice().sort((a,b)=>a.y0-b.y0)){let t=tabs.find(t=>v.y0<t.y1-4&&v.y1>t.y0+4);if(!t)tabs.push(t={y0:v.y0,y1:v.y1,vs:[]});t.vs.push(v);t.y0=Math.min(t.y0,v.y0);t.y1=Math.max(t.y1,v.y1)}
-  const T=[];for(const t of tabs){const ys=[...new Set(Hr.filter(h=>h.y0>=t.y0-3&&h.y0<=t.y1+3).map(h=>Math.round(h.y0)))].sort((a,b)=>a-b);
-    for(let r=0;r+1<ys.length;r++){const m=(ys[r]+ys[r+1])/2,xs=[...new Set(t.vs.filter(v=>v.y0<m&&v.y1>m).map(v=>Math.round(v.x0)))].sort((a,b)=>a-b);
-      let k=T.find(q=>q.xs.join()===xs.join()&&q.ys[q.ys.length-1]===ys[r]);if(xs.length<3)continue;if(k)k.ys.push(ys[r+1]);else T.push({xs,ys:[ys[r],ys[r+1]]})}}
-  const used=new Set(),items=[];
-  for(const t of T){for(let r=0;r+1<t.ys.length;r++){const y0=t.ys[r],y1=t.ys[r+1];if(y1-y0<4)continue;const cells=[];
-      for(let c=0;c+1<t.xs.length;c++){const ls=L.filter(l=>!used.has(l)&&cy(l)>y0&&cy(l)<y1&&cx(l)>t.xs[c]&&cx(l)<t.xs[c+1]).sort((a,b)=>a.base-b.base||a.x-b.x);ls.forEach(l=>used.add(l));cells.push({t:ls.map(l=>l.t).join('\n'),b:ls.length>0&&ls.every(l=>l.b)})}
-      items.push({y:y0,cells,tab:1})}}
+  /* ряды таблицы — между соседними горизонтальными линиями; ряд на всю ширину (одна ячейка между краями) — тоже ряд таблицы */
+  const used=new Set(),items=[],tabX=[];
+  tabs.forEach((t,ti)=>{const ys=[...new Set(Hr.filter(h=>h.y0>=t.y0-3&&h.y0<=t.y1+3).map(h=>Math.round(h.y0)))].sort((a,b)=>a-b),all=new Set();
+    for(let r=0;r+1<ys.length;r++){const y0=ys[r],y1=ys[r+1];if(y1-y0<4)continue;const m=(y0+y1)/2,xs=[...new Set(t.vs.filter(v=>v.y0<m&&v.y1>m).map(v=>Math.round(v.x0)))].sort((a,b)=>a-b);if(xs.length<2)continue;
+      xs.forEach(x=>all.add(x));const cells=[];
+      for(let c=0;c+1<xs.length;c++){const x0=xs[c],x1=xs[c+1];const ls=L.filter(l=>!used.has(l)&&cy(l)>y0&&cy(l)<y1&&cx(l)>x0&&cx(l)<x1).sort((a,b)=>a.base-b.base||a.x-b.x);ls.forEach(l=>used.add(l));
+        /* строки ячейки: на одной высоте — через пробел, ниже — с новой строки */
+        const tl=[];for(const l of ls){const q=tl[tl.length-1];if(q&&Math.abs(l.base-q.base)<l.fs*.4){q.t+=' '+l.t}else tl.push({base:l.base,t:l.t})}
+        cells.push({t:tl.map(q=>q.t).join('\n'),b:ls.length>0&&ls.every(l=>l.b),x0,x1,bt:thick(hAt(y0,x0,x1)),bb:thick(hAt(y1,x0,x1)),bl:thick(vAt(x0,y0,y1)),br:thick(vAt(x1,y0,y1))})}
+      items.push({y:y0,y1,cells,tab:ti})}
+    /* близкие линии (сдвиг на пару точек) — одна граница колонки */
+    const xs=[...all].sort((a,b)=>a-b),X=[];for(const x of xs)if(!X.length||x-X[X.length-1]>6)X.push(x);tabX[ti]=X});
   const rest=L.filter(l=>!used.has(l)).sort((a,b)=>a.base-b.base||a.x-b.x);let cur=null;
   for(const l of rest){if(cur&&Math.abs(l.base-cur.base)<l.fs*.4)cur.ls.push(l);else items.push(cur={y:l.y,base:l.base,ls:[l]})}
   for(const it of items)if(it.ls)it.cells=it.ls.sort((a,b)=>a.x-b.x).map(l=>({t:l.t,b:!!l.b}));
   items.sort((a,b)=>a.y-b.y);
-  const colW=T.length?T[0].xs.slice(1).map((x,i)=>(x-T[0].xs[i])/o.W):null;return{rows:items.map(i=>i.cells),colW}}
+  /* колонки листа — по таблице с наибольшим числом колонок */
+  let bi=-1;tabX.forEach((X,i)=>{if(X&&X.length>=2&&(bi<0||X.length>tabX[bi].length))bi=i});const BX=bi>=0?tabX[bi]:null;
+  const colW=BX?BX.slice(1).map((x,i)=>(x-BX[i])/o.W):null;return{rows:items.map(i=>i.cells),items,BX,colW}}
 function xNum(t){const s2=t.trim().replace(/\s*(€|eur|руб\.?|₽|\$)$/i,'').replace(/^(€|\$)\s*/,'');
   if(/^\d{7,}$/.test(s2)||/^0\d/.test(s2))return null;/* артикулы и коды — текстом */
   if(/^-?\d{1,3}([ .\u00a0]\d{3})*(,\d+)?$/.test(s2)&&(/,/.test(s2)||!/\./.test(s2)))return+s2.replace(/[ .\u00a0]/g,'').replace(',','.');
   if(/^-?\d+(\.\d+)?$/.test(s2))return+s2;return null}
 function ocrXlsx(pages){const X=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,''),
     col=i=>{let s2='';i++;while(i){const m=(i-1)%26;s2=String.fromCharCode(65+m)+s2;i=(i-m-1)/26}return s2},sheets=[];
-  pages.forEach((p,pn)=>{const o=p.ocr;let rows,colW=null;if(o){const g=ocrGrid(o);rows=g.rows;colW=g.colW}else rows=(p.txt||'').split('\n').map(r=>r.split('\t').map(t=>({t,b:false})));
-    const nc=Math.max(1,...rows.map(r=>r.length)),cols='<cols>'+Array.from({length:nc},(_,i)=>{const w=colW&&colW[i]?Math.max(8,Math.min(80,colW[i]*110)):(i===0?40:16);return'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w.toFixed(1)+'" customWidth="1"/>'}).join('')+'</cols>';
-    const data=rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((c,ci)=>{const ref=col(ci)+(ri+1),n=xNum(c.t),st=(c.b?1:0)+(/\n/.test(c.t)?2:0)+(n!=null&&/,\d{2}\b/.test(c.t)?4:0);
-        return n!=null?'<c r="'+ref+'" s="'+st+'"><v>'+n+'</v></c>':c.t?'<c r="'+ref+'" t="inlineStr" s="'+st+'"><is><t xml:space="preserve">'+X(c.t)+'</t></is></c>':''}).join('')+'</row>').join('');
-    sheets.push(['xl/worksheets/sheet'+(pn+1)+'.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+cols+'<sheetData>'+data+'</sheetData></worksheet>'])});
-  /* стили: 0 обычный, 1 жирный, 2 перенос, 3 жирный+перенос, +4 — два знака после запятой */
-  const xf=[0,1,2,3,4,5,6,7].map(i=>'<xf numFmtId="'+(i&4?4:0)+'" fontId="'+(i&1)+'" fillId="0" borderId="0" xfId="0"'+(i&4?' applyNumberFormat="1"':'')+(i&1?' applyFont="1"':'')+(i&2?' applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>':'/>')).join('');
+  /* стили собираются по набору: жирный, перенос, два знака, рамка (тонкая/толстая с каждой стороны) */
+  const XF=[],XFk={},BD=['<border><left/><right/><top/><bottom/><diagonal/></border>'],BDk={'':0};
+  const sty=(b,wr,n2,bd)=>{let bid=0;if(bd){const k=bd.join('');if(BDk[k]==null){BDk[k]=BD.length;const e=(n,v)=>v?'<'+n+' style="'+(v===2?'medium':'thin')+'"><color rgb="FF1C1C1C"/></'+n+'>':'<'+n+'/>';BD.push('<border>'+e('left',bd[0])+e('right',bd[1])+e('top',bd[2])+e('bottom',bd[3])+'<diagonal/></border>')}bid=BDk[k]}
+    const key=[b?1:0,wr?1:0,n2?1:0,bid].join();if(XFk[key]==null){XFk[key]=XF.length;XF.push('<xf numFmtId="'+(n2?4:0)+'" fontId="'+(b?1:0)+'" fillId="0" borderId="'+bid+'" xfId="0"'+(n2?' applyNumberFormat="1"':'')+(b?' applyFont="1"':'')+(bid?' applyBorder="1"':'')+(wr?' applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>':' applyAlignment="1"><alignment vertical="top"/></xf>'))}return XFk[key]};
+  sty(0,0,0,null);
+  pages.forEach((p,pn)=>{const o=p.ocr;let items,BX=null,colW=null;
+    if(o){const g=ocrGrid(o);items=g.items;BX=g.BX;colW=g.colW}else items=(p.txt||'').split('\n').map(r=>({cells:r.split('\t').map(t=>({t,b:false}))}));
+    const ci=x=>{let k=0,dm=1e9;BX.forEach((b,i)=>{const d=Math.abs(b-x);if(d<dm){dm=d;k=i}});return k};
+    const nc=Math.max(1,BX?BX.length-1:0,...items.map(it=>it.tab==null?it.cells.length:0)),cols='<cols>'+Array.from({length:nc},(_,i)=>{const w=colW&&colW[i]?Math.max(4,Math.min(80,colW[i]*110)):(i===0?40:16);return'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w.toFixed(1)+'" customWidth="1"/>'}).join('')+'</cols>';
+    const merges=[];
+    const cellX=(ref,t,s)=>{const n=xNum(t);return n!=null?'<c r="'+ref+'" s="'+s+'"><v>'+n+'</v></c>':t?'<c r="'+ref+'" t="inlineStr" s="'+s+'"><is><t xml:space="preserve">'+X(t)+'</t></is></c>':'<c r="'+ref+'" s="'+s+'"/>'};
+    const data=items.map((it,ri)=>{const R=ri+1;
+      if(it.tab!=null&&BX){/* ряд таблицы: каждая ячейка с рамкой, широкая — объединённая */
+        let out='',nl=1;const used2=new Set();
+        for(const c of it.cells){let c0=ci(c.x0),c1=ci(c.x1);if(c1<=c0)c1=c0+1;while(used2.has(c0)&&c0<c1-1)c0++;
+          const n=xNum(c.t),wr=/\n/.test(c.t)||c1-c0>1,n2=n!=null&&/,\d{2}\b/.test(c.t);nl=Math.max(nl,c.t.split('\n').length);
+          for(let k=c0;k<c1&&k<nc;k++){if(used2.has(k))continue;used2.add(k);const bd=[k===c0?(c.bl?2:1):0,k===c1-1?(c.br?2:1):0,c.bt?2:1,c.bb?2:1];
+            const s=sty(c.b,wr,n2,bd);out+=k===c0?cellX(col(k)+R,c.t,s):'<c r="'+col(k)+R+'" s="'+s+'"/>'}
+          if(c1-c0>1)merges.push(col(c0)+R+':'+col(Math.min(c1,nc)-1)+R)}
+        const ht=Math.max(15,nl*14.5+4);return'<row r="'+R+'" ht="'+ht.toFixed(1)+'" customHeight="1">'+out+'</row>'}
+      return'<row r="'+R+'">'+it.cells.map((c,k)=>{const n=xNum(c.t),s=sty(c.b,/\n/.test(c.t),n!=null&&/,\d{2}\b/.test(c.t),null);return c.t?cellX(col(k)+R,c.t,s):''}).join('')+'</row>'}).join('');
+    sheets.push(['xl/worksheets/sheet'+(pn+1)+'.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+cols+'<sheetData>'+data+'</sheetData>'+(merges.length?'<mergeCells count="'+merges.length+'">'+merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells>':'')+'</worksheet>'])});
   return zipStore([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
     ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((_,i)=>'<sheet name="Стр '+(i+1)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
     ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8">'+xf+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="'+BD.length+'">'+BD.join('')+'</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+XF.length+'">'+XF.join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
     ...sheets])}
 function zipStore(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;
   for(const[name,data0]of files){const nm=te.encode(name),data=typeof data0==='string'?te.encode(data0):data0,crc=crc32(data),h=new DataView(new ArrayBuffer(30));

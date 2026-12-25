@@ -24,9 +24,11 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
    const i2=await loadImg(c.toDataURL('image/jpeg',.92)),R=tidyRules(pageRules(i2),i2.width,i2.height),V=R.filter(q=>q.x0===q.x1),H=R.filter(q=>q.y0===q.y1),xs=V.map(v=>v.x0),L=Math.min(...xs),Rx=Math.max(...xs),re=V.find(v=>v.x0===Rx),le=V.find(v=>v.x0===L);
    return{same:Math.abs(re.y0-le.y0)<3&&Math.abs(re.y1-le.y1)<3,top:H.some(h=>Math.abs(h.y0-le.y0)<3&&h.x0<=L+3&&h.x1>=Rx-3)}},'data:image/jpeg;base64,'+fs.readFileSync(L.path.join(__dirname,'real_fold_scan.jpg')).toString('base64'));
   ok('пропали куски края на снимке — рамка таблицы всё равно замкнута',r.same&&r.top,JSON.stringify(r))}
- const left=V.filter(v=>v.x0<G.W*.15);
+ /* рамка «IMPORTANTE» и таблица на оригинале — отдельные рамки с пустым промежутком: вертикали таблицы их не соединяют */
+ const TV=V.filter(v=>v.y1-v.y0>G.H*.3),left=TV.filter(v=>v.x0<G.W*.15),boxV=V.filter(v=>v.y1-v.y0<=G.H*.3);
+ ok('рамка над таблицей — отдельная (вертикали не идут через промежуток между рамками)',boxV.length>=1&&boxV.every(b=>TV.every(t=>Math.abs(t.x0-b.x0)>4||b.y1<t.y0-5)),boxV.map(v=>[v.x0,v.y0,v.y1].map(Math.round).join('/')).join(' '));
  ok('кривые левые вертикали у сгиба стали двумя сплошными прямыми',left.length===2&&left.every(v=>v.y1-v.y0>G.H*.45),left.map(v=>[v.x0,v.y0,v.y1].map(Math.round).join('/')).join(' '));
- ok('каждая колонка таблицы — одна сплошная линия (6 вертикалей)',V.length===6,String(V.length));
+ ok('каждая колонка таблицы — одна сплошная линия (6 вертикалей)',TV.length===6,String(TV.length));
  const tbl=Hh.filter(h=>h.x1-h.x0>G.W*.7);ok('строки таблицы разделены прямыми линиями во всю ширину',tbl.length>=14,String(tbl.length));
  // ровные отступы: строки, начинающиеся в одной колонке, стоят на одном x
  const col=G.lines.filter(l=>l.x>G.W*.12&&l.x<G.W*.2&&l.t.trim().length>3).map(l=>l.x),sp=col.length?Math.max(...col)-Math.min(...col):999;
@@ -55,7 +57,7 @@ try{cp.execFileSync('tesseract',['--version'],{stdio:'ignore'})}catch(e){console
  // документ, распознанный старой версией (кривые куски линий, без подгонки) — при открытии пересчитывается
  await page.evaluate(async()=>{const p=ed.pages[0],o=p.ocr;const im=await loadImg(o.ang?rotUrl(await loadImg(p.view),o.ang):p.view);o.rules=pageRules(im);delete o.fit;o.lines.forEach(l=>{l.fs*=1.25;l.base+=l.fs*.15});$('sheet').hidden=true;showOcr(p)});
  await page.waitForFunction(()=>ed.pages[0].ocr.fit===OCRFITV&&ed.pages[0].ocr.rules.every(r=>r.x0===r.x1||r.y0===r.y1),null,{timeout:60000}).catch(()=>{});
- ok('старый документ при открытии: линии таблицы снова прямые, текст подогнан',await page.evaluate(()=>{const o=ed.pages[0].ocr;return o.fit===OCRFITV&&o.rules.every(r=>r.x0===r.x1||r.y0===r.y1)&&o.rules.filter(r=>r.x0===r.x1).length===6}));
+ ok('старый документ при открытии: линии таблицы снова прямые, текст подогнан',await page.evaluate(()=>{const o=ed.pages[0].ocr;return o.fit===OCRFITV&&o.rules.every(r=>r.x0===r.x1||r.y0===r.y1)&&o.rules.filter(r=>r.x0===r.x1&&Math.abs(r.y1-r.y0)>o.H*.3).length===6}));
  bd=await chk(false);ok('старый документ: каждая надпись в своей ячейке с зазорами',!bd.length,bd.slice(0,4).join(' | '));
  await page.evaluate(()=>{$('oshow').checked=true;$('oshow').onchange()});
  ok('«как оригинал» показывает сам скан без изменений',await page.evaluate(()=>document.querySelector('#olay .oimg').src===ed.pages[0].view));

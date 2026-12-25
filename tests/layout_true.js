@@ -19,6 +19,13 @@ const L=require('./lib');
  ok('горизонталь, которой нет на снимке, убрана; настоящая осталась',!r.mid&&r.top);
  ok('строки вне таблицы не переезжают на строку ниже (колонка цен на месте)',r.b1===318&&r.b2===318,r.b1+' '+r.b2);
  ok('мусорная крупная надпись (логотип) остаётся картинкой, текст в таблице — текстом',!r.lg.includes('Bic Al! 1')&&r.lg.includes('Ortopantomografía'),JSON.stringify(r.lg));
+ // две рамки с узким промежутком (20 точек) не соединяются; линия с разрывом без поперечных линий (сгиб) — не разрывается
+ const bx=await page.evaluate(()=>{const W=1000,H=1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#000';x.lineWidth=3;
+   x.strokeRect(100,100,800,200);x.strokeRect(100,320,800,300);x.beginPath();x.moveTo(950,100);x.lineTo(950,400);x.lineTo(965,405);x.lineTo(965,420);x.lineTo(950,425);x.lineTo(950,700);x.stroke();
+   const R=[{x0:100,y0:100,x1:100,y1:620,t:3},{x0:900,y0:100,x1:900,y1:620,t:3},{x0:100,y0:100,x1:900,y1:100,t:3},{x0:100,y0:300,x1:900,y1:300,t:3},{x0:100,y0:320,x1:900,y1:320,t:3},{x0:100,y0:620,x1:900,y1:620,t:3},{x0:950,y0:100,x1:950,y1:700,t:3}];
+   const out=ruleCheck(x.getImageData(0,0,W,H).data,W,H,R);return{v100:out.filter(q=>q.x0===100&&q.x1===100).map(q=>[q.y0,q.y1].map(Math.round)),v950:out.filter(q=>q.x0===950).map(q=>[q.y0,q.y1].map(Math.round))}});
+ ok('рамки с промежутком 20 точек не соединены вертикалью',bx.v100.length===2&&bx.v100[0][1]<=305&&bx.v100[1][0]>=315,JSON.stringify(bx.v100));
+ ok('линия, у сгиба уходящая в сторону на 15 точек, — одна',bx.v950.length===1,JSON.stringify(bx.v950));
  // картинка (фото/баннер): находится, края точные, строка текста вплотную под ней — не часть картинки
  const pc=await page.evaluate(()=>{const W=1200,H=1600,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
    let s=7;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};for(let y=800;y<1100;y+=4)for(let X=100;X<1100;X+=4){const g=Math.floor(rnd()*200);x.fillStyle='rgb('+g+','+g+','+g+')';x.fillRect(X,y,4,4)}

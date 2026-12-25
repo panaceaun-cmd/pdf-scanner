@@ -1500,7 +1500,9 @@ function fixMix(t){if(!t)return t;const ws=t.split(' '),cy=w=>(w.match(/[\u0400-
     if(num&&Lt>C*2&&/^т[,.;]?$/.test(w))w='m'+w.slice(1);
     if(num&&/^(wr|wт|шr| wt|wt|шt)[,.;]?$/i.test(w))w='шт'+w.replace(/^\S{2}/,'');
     if(num&&C>0&&/^kr[,.;]?$/.test(w))w='кг'+w.slice(2);
-    if(num&&C>Lt&&/^[mм][mMм][,.;]?$/.test(w))w='мм'+w.slice(2);return w});
+    if(num&&C>Lt&&/^[mм][mMм][,.;]?$/.test(w))w='мм'+w.slice(2);
+    /* «©» вместо «€»: перед «con/IVA/sin» или после числа */
+    if(/^[©®]$/.test(w)&&(num||/^(con|sin|iva|с|без)/i.test(out[i+1]||'')))w='€';return w});
   t=out.join(' ').replace(/^[|¦]+\s*/,'').replace(/\s*[|¦]+$/,'').replace(/\s+[—–_]+$/,''); /* «Кол-во —»: обрывок линии в конце строки */if(/^['"«‘’“]\p{L}/u.test(t)&&!/['"»’”]/.test(t.slice(1)))t=t.slice(1);return t}
 function ocrDedupe(L){const n=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),out=[];
   for(const l of L.slice().sort((a,b)=>b.t.length*(b.c||80)-a.t.length*(a.c||80))){
@@ -1753,7 +1755,7 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRFITV=59;
+const OCRFITV=60;
 /* фон листа раздвигается там же, где ocrFit раздвинул строки таблицы (o.ins: [y, на сколько]); в промежуток — цвет бумаги и вертикальные линии */
 async function ocrStretch(o){if(!o||!o.ins||!o.ins.length||window.__noStretch)return false;if(!o.bg){delete o.ins;return false}const im=await loadImg(o.bg),W=im.width,H=im.height,s=H/o.H,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   for(const[y,d]of o.ins){const ys=Math.round(y*s),ds=Math.max(1,Math.round(d*s));if(ys<=1||ys>=H-ds)continue;const t=cv(W,H);t.getContext('2d').drawImage(c,0,0);x.drawImage(t,0,ys,W,H-ys-ds,0,ys+ds,W,H-ys-ds);
@@ -1861,15 +1863,30 @@ function ruleCheck(d,W,H,R){/* «тёмное» — по яркости этог
     for(let k=0;k<=n;k++){const a=Math.round(a0+k*st);let h=false;for(let o2=-b;o2<=b;o2++)if(D2(a,o2)){h=true;break}if(!h)continue;
       let up=0,dn=0;for(let o2=far;o2<=far+3;o2++){if(D2(a,-o2))up++;if(D2(a,o2))dn++}hit[k]=up>=3&&dn>=3?0:1}
     /* куски: пропуски до 3 % листа не разрывают линию (разрыв печати, буква на линии, сгиб листа) */
-    const gap=Math.max(3,Math.round(Math.max(6,Math.min(W,H)*.03)/st)),segs=[]; /* до 3 % листа: у сгиба линия уходит из полосы на ~40 точек, а достроенный кусок — длиннее */let s0=-1,last=-1,cnt=0;
-    for(let k=0;k<=n;k++){if(hit[k]){if(s0<0){s0=k;cnt=0}if(last>=0&&k-last>gap&&s0<last){segs.push([s0,last,cnt]);s0=k;cnt=0}last=k;cnt++}}
+    const gap=Math.max(3,Math.round(Math.max(6,Math.min(W,H)*.01)/st)),gapB=Math.round(Math.min(W,H)*.08/st),segs=[]; /* до 1 % — всегда; до 8 % — только если в разрыве есть смещённая линия (сгиб) */let s0=-1,last=-1,cnt=0;
+    /* промежуток между двумя рамками: с обеих сторон разрыва — поперечные линии (низ одной рамки и верх другой) → линия здесь прерывается,
+       даже если разрыв короткий (у сгиба листа поперечных линий по краям разрыва нет) */
+    const perp=R.filter(q=>(q.y0===q.y1)!==hz&&q!==r),near=pos=>perp.some(q=>{const pc=hz?q.x0:q.y0,lo=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),hi=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);return Math.abs(pc-pos)<=b+(q.t||1)&&lo<=c+b&&hi>=c-b}),
+      /* …и в самом разрыве пусто: у сгиба линия есть, только смещена в сторону (ищем в широкой полосе ±1,5 % листа) */
+      wb=Math.max(b*3,Math.round(Math.min(W,H)*.015)),moved=(ka,kb)=>{let m=0,t2=0;for(let k=ka+1;k<kb;k++){t2++;const a=Math.round(a0+k*st);for(let o2=-wb;o2<=wb;o2++)if(hz?dark(a,c+o2):dark(c+o2,a)){m++;break}}return t2&&m>=t2*.6},
+      /* в разрыв упираются линии строк таблицы — таблица продолжается, край просто бледный на снимке */
+      inner=(ka,kb)=>{const A=a0+ka*st+b+4,B2=a0+kb*st-b-4;return perp.some(q=>{const pc=hz?q.x0:q.y0,lo=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),hi=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);return pc>A&&pc<B2&&lo<=c+b&&hi>=c-b})},
+      /* через это место по снимку сплошь проходят соседние параллельные линии (колонки таблицы) — значит, это середина таблицы, а не промежуток между рамками */
+      par=R.filter(q=>(q.y0===q.y1)===hz&&q!==r),ext=pos=>{let lo=1e9,hi=-1e9;for(const q of perp){const pc=hz?q.x0:q.y0,l2=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),h2=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);if(Math.abs(pc-pos)<=b+(q.t||1)&&l2<=c+b&&h2>=c-b){lo=Math.min(lo,l2);hi=Math.max(hi,h2)}}return[lo,hi]},
+      inTab=(ka,kb)=>{const A=a0+ka*st,B2=a0+kb*st,[e0,e1]=ext(A);return par.some(q=>{const qc=hz?q.y0:q.x0,lo=hz?Math.min(q.x0,q.x1):Math.min(q.y0,q.y1),hi=hz?Math.max(q.x0,q.x1):Math.max(q.y0,q.y1);if(lo>A||hi<B2||Math.abs(qc-c)<b*2||qc<e0+b||qc>e1-b)return false;
+        let m=0,t2=0;for(let a=A;a<=B2;a+=4){t2++;for(let o2=-b;o2<=b;o2++)if(hz?dark(Math.round(a),Math.round(qc)+o2):dark(Math.round(qc)+o2,Math.round(a))){m++;break}}return t2&&m>=t2*.85})},
+      box=(ka,kb)=>kb-ka>=3&&near(a0+ka*st)&&near(a0+kb*st)&&!moved(ka,kb)&&!inner(ka,kb)&&!inTab(ka,kb);
+    for(let k=0;k<=n;k++){if(hit[k]){if(s0<0){s0=k;cnt=0}if(last>=0&&((k-last>gap&&!(k-last<=gapB&&(moved(last,k)||inner(last,k)||inTab(last,k))))||(k-last>2&&box(last,k)))&&s0<last){segs.push([s0,last,cnt]);s0=k;cnt=0}last=k;cnt++}}
     if(s0>=0)segs.push([s0,last,cnt]);
     /* концы куска — там, где линия сплошная (≥ 1 % листа подряд): хвост из случайных точек (буква рядом) отрезается */
     const rn=Math.max(4,Math.round(Math.min(W,H)*.01/st));if(!window.__noTrim)for(const sg of segs){let u=sg[0],v=sg[1];const run=(k,dir)=>{let m=0;while(k>=0&&k<=n&&hit[k]){m++;k+=dir}return m};
       while(u<v&&run(u,1)<rn){u++;while(u<v&&!hit[u])u++}while(v>u&&run(v,-1)<rn){v--;while(v>u&&!hit[v])v--}let ct=0;for(let k=u;k<=v;k++)ct+=hit[k];sg[0]=u;sg[1]=v;sg[2]=ct}
     const ok=segs.filter(([u,v,ct])=>(v-u)*st>=mn&&ct/(v-u+1)>=.8);if(!ok.length)continue;
-    const tot=ok.reduce((s2,[u,v])=>s2+(v-u),0)*st;if(tot>=(a1-a0)*.92){out.push(r);continue}
-    for(const[u,v]of ok){const q={...r},A=a0+u*st,Bq=Math.min(a1,a0+v*st);if(hz){q.x0=A;q.x1=Bq}else{q.y0=A;q.y1=Bq}out.push(q)}}
+    const tot=ok.reduce((s2,[u,v])=>s2+(v-u),0)*st;if(ok.length===1&&tot>=(a1-a0)*.92){out.push(r);continue}
+    /* концы куска притягиваются к поперечной линии рядом (до 3 % листа), если исходная линия туда доходила: бледный угол не обрывает край таблицы */
+    const sn=Math.min(W,H)*.03,snap=(pos,dir)=>{let best=pos,bd=sn;for(const q of perp){const pc=hz?q.x0:q.y0,l2=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),h2=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);
+      if(l2>c+b||h2<c-b||pc<a0-1||pc>a1+1)continue;if(Math.abs(pc-pos)<=b+(q.t||1)+2)return pc;const dd=(pc-pos)*dir;if(dd>=0&&dd<bd){bd=dd;best=pc}}return best};
+    for(const[u,v]of ok){const q={...r},A=snap(a0+u*st,-1),Bq=Math.min(a1,snap(a0+v*st,1));if(hz){q.x0=A;q.x1=Bq}else{q.y0=A;q.y1=Bq}out.push(q)}}
   return out}
 async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   const D=x.getImageData(0,0,W,H),d=D.data,keep=new Uint8Array(W*H);
@@ -1950,6 +1967,8 @@ async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im
       const va=V.filter(v=>Math.abs(v.x0-a)<2),vb=V.filter(v=>Math.abs(v.x0-b)<2);if(!va.length||!vb.length)continue;const y0=Math.max(Math.min(...va.map(v=>v.y0)),Math.min(...vb.map(v=>v.y0))),y1=Math.min(Math.max(...va.map(v=>v.y1)),Math.max(...vb.map(v=>v.y1)));
       const ys=[...new Set(Hr.filter(h=>h.x0<=a+2&&h.x1>=b-2&&h.y0>=y0-2&&h.y0<=y1+2).map(h=>Math.round(h.y0)))].sort((p2,q)=>p2-q);if(ys.length<4)continue;
       const inCol=l=>l.x+l.w/2>a&&l.x+l.w/2<b;
+      /* шапка колонки флажков: одна буква «v/V/y/√» — это знак «✓» */
+      for(const l of o.lines)if(inCol(l)&&l.base>ys[0]&&l.base<ys[1]+l.fs*.3&&/^[vVyYуУ√✓]$/.test(String(l.t).trim()))l.t='✓';
       for(let r=1;r+1<ys.length;r++){const t=ys[r],u=ys[r+1],pd=3;
         o.lines=o.lines.filter(l=>!(inCol(l)&&l.base>t&&l.base<u+l.fs*.3&&String(l.t).replace(/\s/g,'').length<=3));
         const fs=Math.min(mfs,(u-t)*.6,(b-a)*.75);o.lines.push({t:'☐',x:a+(b-a-fs*.8)/2,y:t+(u-t)*.15,w:fs*.8,h:fs,base:t+fs*1.1,fs,sx:1,off:.835,c:99,lw:null,b:false})}}}catch(e){try{ocrErr('флажки',e)}catch(e2){}}

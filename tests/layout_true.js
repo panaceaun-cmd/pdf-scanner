@@ -33,4 +33,11 @@ const L=require('./lib');
    const P=picRegions(x.getImageData(0,0,W,H).data,W,H);return P.map(r=>[r.x0,r.y0,r.x1,r.y1].map(Math.round))});
  ok('картинка найдена одна, края точные (±40 точек)',pc.length===1&&Math.abs(pc[0][0]-100)<40&&Math.abs(pc[0][1]-800)<40&&Math.abs(pc[0][2]-1100)<40&&Math.abs(pc[0][3]-1100)<40,JSON.stringify(pc));
  ok('строка текста вплотную под картинкой и обычный текст — не картинка',pc.length===1&&pc[0][3]<1108,JSON.stringify(pc));
+ // снимок с тенью: для распознавания бумага везде белая, бледный текст в тени — тёмный (сам снимок не меняется)
+ const fl=await page.evaluate(async()=>{const W=1200,H=1600,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#5a5a5a');g.addColorStop(1,'#f4f4f4');x.fillStyle=g;x.fillRect(0,0,W,H);
+   x.fillStyle='#303030';x.font='30px sans-serif';for(let i=0;i<20;i++)x.fillText('Texto en la sombra numero '+i,40,100+i*70);const src=c.toDataURL('image/jpeg',.92);
+   const u=await prep(src,[]),im=await loadImg(u),c2=document.createElement('canvas');c2.width=im.width;c2.height=im.height;const y=c2.getContext('2d');y.drawImage(im,0,0);const k=im.width/W;
+   const px=(X,Y)=>y.getImageData(Math.round(X*k),Math.round(Y*k),1,1).data[0];return{bgL:px(20,60),bgR:px(1180,60),txtL:Math.min(...[...Array(40)].map((_,i)=>px(45+i*2,92)))}});
+ ok('тень убрана: бумага слева и справа почти одинаково белая',fl.bgL>200&&fl.bgR>200&&Math.abs(fl.bgL-fl.bgR)<35,JSON.stringify(fl));
+ ok('бледный текст в тени — тёмный и чёткий',fl.txtL<110,JSON.stringify(fl));
  await done()})();

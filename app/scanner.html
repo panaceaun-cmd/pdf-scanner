@@ -1779,7 +1779,7 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRFITV=62;
+const OCRFITV=63;
 /* фон листа раздвигается там же, где ocrFit раздвинул строки таблицы (o.ins: [y, на сколько]); в промежуток — цвет бумаги и вертикальные линии */
 async function ocrStretch(o){if(!o||!o.ins||!o.ins.length||window.__noStretch)return false;if(!o.bg){delete o.ins;return false}const im=await loadImg(o.bg),W=im.width,H=im.height,s=H/o.H,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   for(const[y,d]of o.ins){const ys=Math.round(y*s),ds=Math.max(1,Math.round(d*s));if(ys<=1||ys>=H-ds)continue;const t=cv(W,H);t.getContext('2d').drawImage(c,0,0);x.drawImage(t,0,ys,W,H-ys-ds,0,ys+ds,W,H-ys-ds);
@@ -1884,7 +1884,10 @@ function picRegions(d,W,H){const bs=Math.max(12,Math.round(Math.min(W,H)*.015)),
       if(L1>=0&&R1<r.top.length){r.top[i]=Math.min(r.top[L1],r.top[R1]);r.bot[i]=Math.max(r.bot[L1],r.bot[R1])}else{r.top[i]=r.y0;r.bot[i]=r.y0}}}
   return out}
 const inPic=(P,x,y)=>P&&P.some(r=>{if(x<r.x0||x>r.x1||y<r.y0||y>r.y1)return false;if(!r.top)return true;const i=Math.min(r.top.length-1,Math.max(0,Math.floor((x-r.x0)/r.cs)));return y>=r.top[i]-2&&y<=r.bot[i]+2});
-function ruleCheck(d,W,H,R){/* «тёмное» — по яркости этого листа: бумага (85 % точек светлее) минус треть разницы с краской (бледные тонкие линии тоже считаются) */
+/* два прохода: строгий — остаются только уверенно видимые на снимке линии; затем окончательный, где доказательством соединения
+   (подходящие поперечные линии, соседние колонки) служат только они — достроенная линия не «подтверждает» сама себя */
+function ruleCheck(d,W,H,R){if(window.__oneRulePass)return ruleCheck0(d,W,H,R,R,false);const S=ruleCheck0(d,W,H,R,R,true);return ruleCheck0(d,W,H,R,S,false)}
+function ruleCheck0(d,W,H,R,EV,strict){/* «тёмное» — по яркости этого листа: бумага (85 % точек светлее) минус треть разницы с краской (бледные тонкие линии тоже считаются) */
   const hs=new Uint32Array(256);let N=0;for(let i=0;i<d.length;i+=4*7){hs[(d[i]*77+d[i+1]*150+d[i+2]*29)>>8]++;N++}const pct=q=>{let a=0;for(let v=0;v<256;v++){a+=hs[v];if(a>=N*q)return v}return 255},P=pct(.85),I=pct(.02),TH=(P-Math.max(25,(P-I)*.3))*256;
   /* «тёмное» — по местному фону: бледная линия в тени тоже засчитывается (точка темнее бумаги вокруг на ≥ 18 и на ≥ 22 % разницы с краской) */
   const G=new Uint8Array(W*H);for(let i=0,j=0;j<W*H;i+=4,j++)G[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;let bgA=null;try{if(!window.__noLocalDark)bgA=bgFlat(d,W,H)}catch(e){}
@@ -1899,23 +1902,23 @@ function ruleCheck(d,W,H,R){/* «тёмное» — по яркости этог
     const gap=Math.max(3,Math.round(Math.max(6,Math.min(W,H)*.01)/st)),gapB=Math.round(Math.min(W,H)*.08/st),segs=[]; /* до 1 % — всегда; до 8 % — только если в разрыве есть смещённая линия (сгиб) */let s0=-1,last=-1,cnt=0;
     /* участок линии между двумя поперечными линиями, которые к ней подходят (углы ячеек), рисуется даже бледным — достаточно 30 % точек:
        бледный край таблицы не рвётся; пустой промежуток между рамками (почти 0 %) — не заполняется */
-    {const pts=R.filter(q=>(q.y0===q.y1)!==hz&&q!==r).filter(q=>{const lo=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),hi=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);return lo<=c+b+(r.t||1)&&hi>=c-b-(r.t||1)}).map(q=>hz?q.x0:q.y0).filter(v=>v>=a0-b&&v<=a1+b).sort((x,y)=>x-y);
+    if(!strict){const pts=EV.filter(q=>(q.y0===q.y1)!==hz&&q!==r&&!(q.x0===r.x0&&q.y0===r.y0&&q.x1===r.x1)).filter(q=>{const lo=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),hi=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);return lo<=c+b+(r.t||1)&&hi>=c-b-(r.t||1)}).map(q=>hz?q.x0:q.y0).filter(v=>v>=a0-b&&v<=a1+b).sort((x,y)=>x-y);
      for(let i=0;i+1<pts.length;i++){const ka=Math.max(0,Math.round((pts[i]-a0)/st)),kb=Math.min(n,Math.round((pts[i+1]-a0)/st));if(kb-ka<2)continue;let m=0,run=0,mr=0;for(let k=ka;k<=kb;k++){m+=hit[k];if(hit[k])run=0;else mr=Math.max(mr,++run)}
        /* бледная линия — пропуски мелкие и разбросанные; один длинный пустой кусок — это промежуток, не заполняем */
        if(m>=(kb-ka+1)*.3&&mr*st<=Math.min(Math.min(W,H)*.03,(kb-ka)*st*.25))for(let k=ka;k<=kb;k++)hit[k]=1}}
     /* промежуток между двумя рамками: с обеих сторон разрыва — поперечные линии (низ одной рамки и верх другой) → линия здесь прерывается,
        даже если разрыв короткий (у сгиба листа поперечных линий по краям разрыва нет) */
-    const perp=R.filter(q=>(q.y0===q.y1)!==hz&&q!==r),near=pos=>perp.some(q=>{const pc=hz?q.x0:q.y0,lo=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),hi=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);return Math.abs(pc-pos)<=b+(q.t||1)&&lo<=c+b&&hi>=c-b}),
+    const perp=EV.filter(q=>(q.y0===q.y1)!==hz&&q!==r),near=pos=>perp.some(q=>{const pc=hz?q.x0:q.y0,lo=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),hi=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);return Math.abs(pc-pos)<=b+(q.t||1)&&lo<=c+b&&hi>=c-b}),
       /* …и в самом разрыве пусто: у сгиба линия есть, только смещена в сторону (ищем в широкой полосе ±1,5 % листа) */
       wb=Math.max(b*3,Math.round(Math.min(W,H)*.015)),moved=(ka,kb)=>{let m=0,t2=0;for(let k=ka+1;k<kb;k++){t2++;const a=Math.round(a0+k*st);for(let o2=-wb;o2<=wb;o2++)if(hz?dark(a,c+o2):dark(c+o2,a)){m++;break}}return t2&&m>=t2*.6},
       /* в разрыв упираются линии строк таблицы — таблица продолжается, край просто бледный на снимке */
       inner=(ka,kb)=>{const A=a0+ka*st+b+4,B2=a0+kb*st-b-4;return perp.some(q=>{const pc=hz?q.x0:q.y0,lo=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),hi=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);return pc>A&&pc<B2&&lo<=c+b&&hi>=c-b})},
       /* через это место по снимку сплошь проходят соседние параллельные линии (колонки таблицы) — значит, это середина таблицы, а не промежуток между рамками */
-      par=R.filter(q=>(q.y0===q.y1)===hz&&q!==r),ext=pos=>{let lo=1e9,hi=-1e9;for(const q of perp){const pc=hz?q.x0:q.y0,l2=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),h2=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);if(Math.abs(pc-pos)<=b+(q.t||1)&&l2<=c+b&&h2>=c-b){lo=Math.min(lo,l2);hi=Math.max(hi,h2)}}return[lo,hi]},
+      par=EV.filter(q=>(q.y0===q.y1)===hz&&q!==r&&Math.abs((hz?q.y0:q.x0)-c)>2),ext=pos=>{let lo=1e9,hi=-1e9;for(const q of perp){const pc=hz?q.x0:q.y0,l2=hz?Math.min(q.y0,q.y1):Math.min(q.x0,q.x1),h2=hz?Math.max(q.y0,q.y1):Math.max(q.x0,q.x1);if(Math.abs(pc-pos)<=b+(q.t||1)&&l2<=c+b&&h2>=c-b){lo=Math.min(lo,l2);hi=Math.max(hi,h2)}}return[lo,hi]},
       inTab=(ka,kb)=>{const A=a0+ka*st,B2=a0+kb*st,[e0,e1]=ext(A);return par.some(q=>{const qc=hz?q.y0:q.x0,lo=hz?Math.min(q.x0,q.x1):Math.min(q.y0,q.y1),hi=hz?Math.max(q.x0,q.x1):Math.max(q.y0,q.y1);if(lo>A||hi<B2||Math.abs(qc-c)<b*2||qc<e0+b||qc>e1-b)return false;
         let m=0,t2=0;for(let a=A;a<=B2;a+=4){t2++;for(let o2=-b;o2<=b;o2++)if(hz?dark(Math.round(a),Math.round(qc)+o2):dark(Math.round(qc)+o2,Math.round(a))){m++;break}}return t2&&m>=t2*.85})},
       box=(ka,kb)=>kb-ka>=3&&near(a0+ka*st)&&near(a0+kb*st)&&!moved(ka,kb)&&!inner(ka,kb)&&!inTab(ka,kb);
-    let boxCut=false;for(let k=0;k<=n;k++){if(hit[k]){if(s0<0){s0=k;cnt=0}if(last>=0&&s0<last){const bx2=k-last>2&&box(last,k);if(bx2)boxCut=true;if((k-last>gap&&!(k-last<=gapB&&(moved(last,k)||inner(last,k)||inTab(last,k))))||bx2){segs.push([s0,last,cnt]);s0=k;cnt=0}}last=k;cnt++}}
+    let boxCut=false;for(let k=0;k<=n;k++){if(hit[k]){if(s0<0){s0=k;cnt=0}if(last>=0&&s0<last){const bx2=k-last>2&&box(last,k);if(bx2)boxCut=true;if((k-last>gap&&!(k-last<=gapB&&(moved(last,k)||(!strict&&(inner(last,k)||inTab(last,k))))))||bx2){segs.push([s0,last,cnt]);s0=k;cnt=0}}last=k;cnt++}}
     if(s0>=0)segs.push([s0,last,cnt]);
     /* концы куска — там, где линия сплошная (≥ 1 % листа подряд): хвост из случайных точек (буква рядом) отрезается */
     const rn=Math.max(4,Math.round(Math.min(W,H)*.01/st));if(!window.__noTrim)for(const sg of segs){let u=sg[0],v=sg[1];const run=(k,dir)=>{let m=0;while(k>=0&&k<=n&&hit[k]){m++;k+=dir}return m};
@@ -1923,7 +1926,7 @@ function ruleCheck(d,W,H,R){/* «тёмное» — по яркости этог
     /* линия сетки таблицы: оба конца упираются в поперечные линии, на снимке видна хотя бы половина, нет пустого куска длиннее 3 % листа
        и нет промежутка между рамками — рисуется целиком (бледные куски не выпадают) */
     {let dn=0,run=0,mr=0;for(let k=0;k<=n;k++){dn+=hit[k];if(hit[k])run=0;else mr=Math.max(mr,++run)}
-     if(dn>=(n+1)*.5&&mr*st<=Math.min(W,H)*.03&&near(a0)&&near(a1)&&!boxCut){out.push(r);continue}}
+     if(!strict&&dn>=(n+1)*.5&&mr*st<=Math.min(W,H)*.03&&near(a0)&&near(a1)&&!boxCut){out.push(r);continue}}
     const ok=segs.filter(([u,v,ct])=>(v-u)*st>=mn&&ct/(v-u+1)>=.8);if(!ok.length)continue;
     const tot=ok.reduce((s2,[u,v])=>s2+(v-u),0)*st;if(ok.length===1&&tot>=(a1-a0)*.92){out.push(r);continue}
     /* концы куска притягиваются к поперечной линии рядом (до 3 % листа), если исходная линия туда доходила: бледный угол не обрывает край таблицы */
@@ -1944,7 +1947,14 @@ async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im
     for(const l of o.lines){const cy=l.y+l.h/2,v=V.find(v=>v.x0>l.x+2&&v.x0<l.x+l.w-2&&Math.min(v.y0,v.y1)<cy&&Math.max(v.y0,v.y1)>cy);if(!v)continue;
       const band=(v.t||1)/2+3,y0=Math.max(0,Math.floor(l.y)),y1=Math.min(H,Math.ceil(l.y+l.h)),cols=(a,b)=>{let n=0,lo=-1,hi=-1;for(let X=Math.max(0,Math.floor(a));X<Math.min(W,Math.ceil(b));X++){let c=0;for(let Y=y0;Y<y1;Y++)if(ink(X,Y))c++;if(c){n+=c;if(lo<0)lo=X;hi=X}}return{n,lo,hi}};
       const L1=cols(l.x,v.x0-band),R1=cols(v.x0+band,l.x+l.w);const S=L1.n>=R1.n?L1:R1;if(S.lo<0||Math.max(L1.n,R1.n)<3)continue;
-      if(Math.min(L1.n,R1.n)<Math.max(L1.n,R1.n)*.35){const nw=S.hi-S.lo+1;l.w=nw;l.x=S.lo;if(l.wb&&l.wb.length===1)l.wb=[{...l.wb[0],x0:S.lo,x1:S.hi+1}]}}}catch(e){ocrErr('рамки слов',e)}
+      if(Math.min(L1.n,R1.n)<Math.max(L1.n,R1.n)*.35){const nw=S.hi-S.lo+1;l.w=nw;l.x=S.lo;if(l.wb&&l.wb.length===1)l.wb=[{...l.wb[0],x0:S.lo,x1:S.hi+1}]}}
+    /* короткая «1/l/|» у самой вертикальной линии: часто это сама линия. Ищем краску рядом (без линии): есть — цифра там; нет — убираем «1» */
+    const gone=new Set();
+    for(const l of o.lines){const t=String(l.t).trim();if(!/^[1lI|!ı\]\[]{1,2}$/.test(t))continue;const cy=l.y+l.h/2,v=V.find(v=>v.x0>=l.x-(v.t||1)-3&&v.x0<=l.x+l.w+(v.t||1)+3&&Math.min(v.y0,v.y1)<cy&&Math.max(v.y0,v.y1)>cy);if(!v)continue;
+      const band=(v.t||1)/2+3,ex=l.h*.9,y0=Math.max(0,Math.floor(l.y)),y1=Math.min(H,Math.ceil(l.y+l.h)),cols=(a,b)=>{let n=0,lo=-1,hi=-1;for(let X=Math.max(0,Math.floor(a));X<Math.min(W,Math.ceil(b));X++){let c=0;for(let Y=y0;Y<y1;Y++)if(ink(X,Y))c++;if(c>=2){n+=c;if(lo<0)lo=X;hi=X}}return{n,lo,hi}};
+      const L1=cols(Math.min(l.x,v.x0)-ex,v.x0-band),R1=cols(v.x0+band,Math.max(l.x+l.w,v.x0)+ex);
+      if(Math.max(L1.n,R1.n)<Math.max(4,l.h*.4)){gone.add(l);continue}const S=L1.n>=R1.n?L1:R1;l.x=S.lo;l.w=S.hi-S.lo+1;if(l.wb&&l.wb.length===1)l.wb=[{...l.wb[0],x0:S.lo,x1:S.hi+1}]}
+    if(gone.size)o.lines=o.lines.filter(l=>!gone.has(l))}catch(e){ocrErr('рамки слов',e)}
   for(const r of o.rules||[]){const pd=r.t/2+1.5,x0=Math.max(0,Math.floor(Math.min(r.x0,r.x1)-pd)),x1=Math.min(W,Math.ceil(Math.max(r.x0,r.x1)+pd)),y0=Math.max(0,Math.floor(Math.min(r.y0,r.y1)-pd)),y1=Math.min(H,Math.ceil(Math.max(r.y0,r.y1)+pd));for(let y=y0;y<y1;y++)keep.fill(1,y*W+x0,y*W+x1)}
   const dens=[];
   for(const l of o.lines){const x0=Math.max(0,Math.floor(l.x)),y0=Math.max(0,Math.floor(l.y)),x1=Math.min(W,Math.ceil(l.x+l.w)),y1=Math.min(H,Math.ceil(l.y+l.h));let k=0,n=0,R=0,G=0,B=0;

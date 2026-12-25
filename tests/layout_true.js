@@ -40,4 +40,16 @@ const L=require('./lib');
    const px=(X,Y)=>y.getImageData(Math.round(X*k),Math.round(Y*k),1,1).data[0];return{bgL:px(20,60),bgR:px(1180,60),txtL:Math.min(...[...Array(40)].map((_,i)=>px(45+i*2,92)))}});
  ok('тень убрана: бумага слева и справа почти одинаково белая',fl.bgL>200&&fl.bgR>200&&Math.abs(fl.bgL-fl.bgR)<35,JSON.stringify(fl));
  ok('бледный текст в тени — тёмный и чёткий',fl.txtL<110,JSON.stringify(fl));
+ // след сгиба через всю страницу: убирается; текст, серые линии таблицы поперёк следа и тонкие серые линии вдоль листа — остаются
+ const cr=await page.evaluate(()=>{const mk=(crease)=>{const W=1400,H=2000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+     x.strokeStyle='#aaa';x.lineWidth=2;for(let y=150;y<1900;y+=60){x.beginPath();x.moveTo(80,y);x.lineTo(1320,y);x.stroke()}x.beginPath();x.moveTo(300,150);x.lineTo(300,1890);x.stroke();
+     x.fillStyle='#000';x.font='26px sans-serif';for(let y=150;y<1900;y+=60)x.fillText('Linea de texto normal',90,y+40);
+     if(crease){x.filter='blur(4px)';x.fillStyle='rgba(70,80,100,.16)';x.beginPath();for(let y=0;y<=H;y+=20)x.lineTo(700+18*Math.sin(y/300)-7,y);for(let y=H;y>=0;y-=20)x.lineTo(700+18*Math.sin(y/300)+7,y);x.fill();x.filter='none'}
+     return{x,W,H}};
+   const a=mk(true),D=a.x.getImageData(0,0,a.W,a.H),CR=creaseFix(D.data,a.W,a.H,false),g=(X,Y)=>D.data[(Y*a.W+X)*4],b=mk(false),Db=b.x.getImageData(0,0,b.W,b.H),CRb=creaseFix(Db.data,b.W,b.H,false);
+   let worst=255;for(let Y=170;Y<1880;Y+=60)for(let X=680;X<=720;X+=2)worst=Math.min(worst,g(X,Y));
+   let gray=255;for(let X=690;X<=710;X++)gray=Math.min(gray,g(X,150));
+   return{n:CR.length,vert:CR[0]&&CR[0].vert,worst,gray,clean:CRb.length,line300:g(300,500)}});
+ ok('след сгиба найден и убран (бумага на месте следа ≥ 245)',cr.n===1&&cr.vert&&cr.worst>=245,JSON.stringify(cr));
+ ok('серая линия таблицы поперёк следа не прервана, своя серая линия вдоль листа на месте, на чистом листе следа нет',cr.gray<200&&cr.line300<200&&cr.clean===0,JSON.stringify(cr));
  await done()})();

@@ -1193,10 +1193,38 @@ function bgFlat(p,W,H){const bs=Math.max(16,Math.round(Math.min(W,H)/60)),gw=Mat
   const B2=B.slice();for(let by=0;by<gh;by++)for(let bx=0;bx<gw;bx++){let m=B[by*gw+bx];for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const X=bx+dx,Y=by+dy;if(X>=0&&Y>=0&&X<gw&&Y<gh)m=Math.max(m,B[Y*gw+X]*.98)}B2[by*gw+bx]=Math.max(m,40)}
   const at=(X,Y)=>{const fx=Math.min(gw-1.001,Math.max(0,X/bs-.5)),fy=Math.min(gh-1.001,Math.max(0,Y/bs-.5)),x0=fx|0,y0=fy|0,ax=fx-x0,ay=fy-y0,i=y0*gw+x0,x1=Math.min(gw-1,x0+1)-x0,y1=Math.min(gh-1,y0+1)-y0;
     return (B2[i]*(1-ax)+B2[i+x1]*ax)*(1-ay)+(B2[i+y1*gw]*(1-ax)+B2[i+y1*gw+x1]*ax)*ay};return at}
+/* след сгиба / полоса тени через всю страницу: бледная узкая полоса (может слегка изгибаться), идущая через ≥ 55 % высоты или ширины листа.
+   Ищем по полосам листа пики «бледной темноты» (темнее местного фона, но не краска), связываем в линию, высветляем до цвета бумаги.
+   Буквы и линии таблиц на пути следа не трогаются (они темнее следа). Возвращает найденные следы — линии таблиц на них не рисуются */
+function creaseFix(d,W,H,gray){if(window.__noCrease)return[];const out=[],G=new Uint8Array(W*H);for(let i=0,j=0;j<W*H;i+=4,j++)G[j]=gray?d[i]:(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
+  const bg=bgFlat(d,W,H);let hs=new Uint32Array(256);for(let j=0;j<W*H;j+=5)hs[G[j]]++;let a=0,I=0;const N=Math.ceil(W*H/5);for(let v=0;v<256;v++){a+=hs[v];if(a>=N*.02){I=v;break}}
+  const one=vert=>{const L=vert?W:H,M=vert?H:W,nb=30,bw=Math.max(1,Math.floor(M/nb)),st=Math.max(1,Math.round(L/700)),nL=Math.floor(L/st),win=Math.max(4,Math.round(nL*.03)),peaks=[];
+    let content=0;
+    for(let b=0;b<nb;b++){const D=new Float32Array(nL),K=new Float32Array(nL);let ink=0;for(let k=0;k<nL;k++){const u=k*st;let sm=0,n=0,kk=0;for(let m=b*bw;m<Math.min(M,(b+1)*bw);m+=2){const X=vert?u:m,Y=vert?m:u,g=G[Y*W+X],bv=bg(X,Y),dk=bv-g;if(dk>(bv-I)*.5){kk++;continue}sm+=Math.max(0,dk);n++}D[k]=n?sm/n:0;K[k]=kk/(n+kk||1);ink+=K[k]}
+      if(ink/nL>.003)content++;
+      /* пик бледной темноты; рядом не должно быть краски (строка текста по краям букв даёт ложный бледный пик); поперечная линия таблицы (ровная краска по всему окну) не мешает */
+      const P=[];for(let k=win;k<nL-win;k++){let base=0,c=0;for(let q=k-win;q<=k+win;q++){if(Math.abs(q-k)<=2)continue;base+=D[q];c++}base/=c;const v=D[k];if(v-base>=3.5&&v<=45){let mx=true,kn=0,kw=0,k0=1;for(let q=k-2;q<=k+2;q++)if(D[q]>v)mx=false;for(let q=k-win;q<=k+win;q++)k0=Math.min(k0,K[q]);for(let q=k-3;q<=k+3;q++)kn+=K[q]-k0;for(let q=k-win;q<=k+win;q++)kw+=K[q]-k0;let l=k,r=k;while(l>0&&D[l-1]-base>=(v-base)/2)l--;while(r<nL-1&&D[r+1]-base>=(v-base)/2)r++;/* след мягкий и широкий (≥ 0,4 % листа на половине силы), напечатанная серая линия — тонкая и резкая */if(mx&&kn/7<.04&&kw/(2*win+1)<.08&&(r-l+1)*st>=L*.004)P.push({k,v:v-base})}}peaks.push(P)}
+    const need=Math.max(nb*.2,content*.35);
+    /* связываем пики полос в линию: начало — самое частое положение, дальше допускаем плавный увод */
+    const hist=new Map();peaks.forEach(P=>P.forEach(p=>{const key=Math.round(p.k/(nL*.01));hist.set(key,(hist.get(key)||0)+1)}));
+    const keys=[...hist.entries()].sort((x,y)=>y[1]-x[1]).slice(0,4);
+    for(const[key]of keys){const path=new Array(nb).fill(null);let cur=key*nL*.01,hit=0;
+      for(let b=0;b<nb;b++){const P=peaks[b];let best=null,bd=nL*.015;for(const p of P){const dd=Math.abs(p.k-cur);if(dd<bd){bd=dd;best=p}}if(best){path[b]=best;cur=best.k;hit++}}
+      {let run=0,br=0,sv=0;path.forEach(p=>{if(p){run++;br=Math.max(br,run);sv+=p.v}else run=0});/* сплошной кусок ≥ 4 полос и заметная сила — разрозненные бледные пики (ореол JPEG, серые линии) не трогаем */if(hit<need||br<4||sv/Math.max(1,hit)<8)continue}let lo=nb,hi=-1;path.forEach((p,b)=>{if(p){lo=Math.min(lo,b);hi=Math.max(hi,b)}});if(out.some(o=>o.vert===vert&&Math.abs(o.pos-cur*st)<L*.03))continue;
+      /* высветляем: в каждой полосе — около пика (ширина, где темнее фона), пропущенные полосы — по соседям */
+      let lastK=null;const xs=path.map(p=>p?p.k:null);for(let b=0;b<nb;b++){if(xs[b]==null){let l=b-1,r=b+1;while(l>=0&&xs[l]==null)l--;while(r<nb&&xs[r]==null)r++;xs[b]=l>=0&&r<nb?(xs[l]+xs[r])/2:(l>=0?xs[l]:xs[r])}}
+      const hw=Math.max(3,Math.round(L*.01)),nearInk=(X,Y)=>{for(let yy=Math.max(0,Y-2);yy<=Math.min(H-1,Y+2);yy++)for(let xx=Math.max(0,X-2);xx<=Math.min(W-1,X+2);xx++){const g2=G[yy*W+xx],b2=bg(xx,yy);if(b2-g2>(b2-I)*.7)return true}return false};/* края букв и линий, пересекающих след, не высветляем */
+      /* поперечная линия (серая рамка таблицы) идёт сквозь след: по обе стороны полосы на той же высоте тоже темно — не трогаем */
+      const dAt=(u,m)=>{if(u<0||u>=L)return 0;const X=vert?u:m,Y=vert?m:u;return bg(X,Y)-G[Y*W+X]},cross=(c0,m,dk)=>{const e=hw+4,t=Math.max(6,dk*.5);let a=0,b=0;for(let q=-1;q<=1;q++){const mm=Math.min(M-1,Math.max(0,m+q));a=Math.max(a,dAt(c0-e,mm),dAt(c0-e-2,mm));b=Math.max(b,dAt(c0+e,mm),dAt(c0+e+2,mm))}return a>=t&&b>=t};
+      for(let b=lo;b<=hi;b++){const c0=Math.round(xs[b]*st);for(let m=b*bw;m<(b===nb-1?M:(b+1)*bw);m++)for(let u=Math.max(0,c0-hw);u<=Math.min(L-1,c0+hw);u++){const X=vert?u:m,Y=vert?m:u,j=Y*W+X,g=G[j],bv=bg(X,Y),dk=bv-g;
+        if(dk>0&&dk<=(bv-I)*.6&&!nearInk(X,Y)&&!cross(c0,m,dk)){const i=j*4;if(gray){d[i]=d[i+1]=d[i+2]=bv}else{const f=bv/Math.max(1,g);d[i]=Math.min(255,d[i]*f);d[i+1]=Math.min(255,d[i+1]*f);d[i+2]=Math.min(255,d[i+2]*f)}}}}
+      out.push({vert,pos:cur*st,xs:xs.map(k=>k*st),bw,nb})}};
+  try{one(true);one(false)}catch(e){}return out}
 async function prep(src,rules){const im=await loadImg(src),s=Math.min(2,(+window.__prepMax||3000)/Math.max(im.width,im.height)),c=cv(im.width*s|0,im.height*s|0),x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);
   if(rules&&rules.length){x.fillStyle='#fff';for(const r of rules){const pd=r.t/2+2;x.fillRect((Math.min(r.x0,r.x1)-pd)*s,(Math.min(r.y0,r.y1)-pd)*s,(Math.abs(r.x1-r.x0)+2*pd)*s,(Math.abs(r.y1-r.y0)+2*pd)*s)}}
   const d=x.getImageData(0,0,c.width,c.height),p=d.data,W=c.width,H=c.height;
-  for(let i=0;i<p.length;i+=4)p[i]=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+  for(let i=0;i<p.length;i+=4)p[i]=p[i+1]=p[i+2]=.299*p[i]+.587*p[i+1]+.114*p[i+2];
+  try{creaseFix(p,W,H,true)}catch(e){}
   /* только для распознавания: освещение выровнено (бумага везде белая), контраст усилен — серые и бледные буквы становятся чёрными */
   /* выравнивание — только если освещение заметно неровное (фон где-то темнее на 25+); иначе как раньше */
   let flat=false,bg=null;if(!window.__noFlat){bg=bgFlat(p,W,H);let mn=255,mx=0;for(let y=0;y<H;y+=Math.max(8,H>>5))for(let X=0;X<W;X+=Math.max(8,W>>5)){const v=bg(X,y);if(v<mn)mn=v;if(v>mx)mx=v}flat=mx-mn>=(+window.__flatMin||25)}
@@ -1779,7 +1807,7 @@ function ocrFit(o){if(!o||!o.lines)return o;const c=document.createElement('canv
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRFITV=63;
+const OCRFITV=64;
 /* фон листа раздвигается там же, где ocrFit раздвинул строки таблицы (o.ins: [y, на сколько]); в промежуток — цвет бумаги и вертикальные линии */
 async function ocrStretch(o){if(!o||!o.ins||!o.ins.length||window.__noStretch)return false;if(!o.bg){delete o.ins;return false}const im=await loadImg(o.bg),W=im.width,H=im.height,s=H/o.H,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   for(const[y,d]of o.ins){const ys=Math.round(y*s),ds=Math.max(1,Math.round(d*s));if(ys<=1||ys>=H-ds)continue;const t=cv(W,H);t.getContext('2d').drawImage(c,0,0);x.drawImage(t,0,ys,W,H-ys-ds,0,ys+ds,W,H-ys-ds);
@@ -1936,6 +1964,8 @@ function ruleCheck0(d,W,H,R,EV,strict){/* «тёмное» — по яркост
   return out}
 async function ocrDecor0(p,o,srcU,raw){const im=await loadImg(srcU||p.view),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   const D=x.getImageData(0,0,W,H),d=D.data,keep=new Uint8Array(W*H);
+  /* след сгиба / тень через всю страницу — высветляем; линии на месте следа после этого не подтвердятся проверкой линий */
+  try{o.creases=creaseFix(d,W,H,false)}catch(e){ocrErr('сгиб',e)}
   /* картинки: линии в них не ищем, текст из них не берём (остаётся рисунком), ничего не стираем */
   try{o.pics=window.__noPics?[]:picRegions(d,W,H);if(o.pics.length){const P=o.pics,mid=r=>[(r.x0+r.x1)/2,(r.y0+r.y1)/2],cut=r=>{/* линия, большая часть которой в картинке, — убирается */const n=8;let k=0;for(let i=0;i<=n;i++){const X=r.x0+(r.x1-r.x0)*i/n,Y=r.y0+(r.y1-r.y0)*i/n;if(inPic(P,X,Y))k++}return k>n*.4};
     if(o.rules)o.rules=o.rules.filter(r=>!cut(r));o.lines=o.lines.filter(l=>!inPic(P,l.x+l.w/2,l.y+l.h/2));

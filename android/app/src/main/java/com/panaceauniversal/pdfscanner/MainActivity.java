@@ -662,6 +662,16 @@ public class MainActivity extends Activity {
         }
 
         /* рукописный текст: снимок открывается в Google Lens (приложение Google на телефоне) — там рукопись распознаётся и переводится */
+        /* текст, скопированный в Google Lens: читаем буфер обмена, когда пользователь вернулся в приложение */
+        @JavascriptInterface public String clip() {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                ClipData c = cm == null ? null : cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return "";
+                CharSequence t = c.getItemAt(0).coerceToText(MainActivity.this);
+                return t == null ? "" : t.toString();
+            } catch (Exception e) { return ""; }
+        }
         @JavascriptInterface public void lens(String b64) {
             runOnUiThread(() -> {
                 try {

@@ -46,6 +46,7 @@ run share_target   node tests/share_target.js
 run translate      node tests/translate.js
 run photo_tr       node tests/photo_translate.js
 run orient_hand    node tests/orient_hand.js
+run lens_text      node tests/lens_text.js
 run pdf_read       node tests/pdf_read.js
 run shop_layout    node tests/shop_layout.js
 run tap_focus      node tests/tap_focus.js

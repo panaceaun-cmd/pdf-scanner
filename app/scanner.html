@@ -2656,11 +2656,40 @@ async function ocr(force){
   try{if(p.ocrP&&!force)await p.ocrP;else await ocrPage(p)}finally{waitOff()}if(docs.includes(ed))persist();if(p.ocrMs)toast('Распознано за '+(p.ocrMs/1000).toFixed(1)+' с');
   if(p.hand&&!p.ocr)return handSheet(p);
   showOcr(p)}
+/* ===== рукопись через Google Lens: снимок уходит в Lens, пользователь копирует текст и возвращается —
+   текст из буфера обмена встаёт листом А4 в обычное окно распознанного текста (правка, сомнительные слова подчёркнуты, перевод, сохранение, отправка) ===== */
+let lensP=null,lensTr=false,lensClip0='',lensT=0;
+const clipNow=()=>{try{return window.PanaceaApp&&PanaceaApp.clip?String(PanaceaApp.clip()||''):''}catch(e){return''}};
+async function lensOpen(p,tr){lensClip0=clipNow();lensP=p;lensTr=!!tr;lensT=Date.now();$('sheet').hidden=true;
+  const b=await (await fetch(p.view)).blob(),r=new FileReader();r.onload=()=>{try{PanaceaApp.lens(String(r.result).split(',')[1])}catch(e){lensP=null;toast('Не удалось открыть Google Lens')}};r.readAsDataURL(b);
+  toast('В Google Lens: «Текст» → «Выделить всё» → «Копировать», затем вернитесь сюда')}
+function lensBack(){if(!lensP||Date.now()-lensT<1500)return;const p=lensP;setTimeout(()=>{const t=clipNow();
+  if(t.trim()&&t!==lensClip0){lensP=null;lensApply(p,t,lensTr)}else lensPaste(p,lensTr,'Скопированный текст не найден. В Google Lens выделите текст и нажмите «Копировать» — или вставьте его сюда:')},450)}
+window.nativeResumeHooks=(window.nativeResumeHooks||[]).concat(lensBack);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!window.PanaceaApp)lensBack()});
+function lensPaste(p,tr,msg){sheet('<h3 style="margin:0 0 8px">📋 Текст рукописи</h3>'+(msg?'<p style="margin:0 0 8px;color:var(--mu);font-size:14px">'+escH(msg)+'</p>':'')
+  +'<textarea id="lpt" placeholder="Вставьте сюда текст (долгое нажатие → «Вставить»)" style="min-height:40vh"></textarea><div class="rrow" style="margin-top:10px"><button class="done" id="lpo">✓ Показать листом А4</button>'+(window.PanaceaApp&&PanaceaApp.lens?'<button class="done g" id="lpl">🔍 Снова в Google Lens</button>':'')+'</div>');
+  const c=clipNow();if(c.trim()&&c!==lensClip0)$('lpt').value=c;
+  $('lpo').onclick=()=>{const t=$('lpt').value;if(!t.trim())return toast('Вставьте текст');lensP=null;lensApply(p,t,tr)};if($('lpl'))$('lpl').onclick=()=>lensOpen(p,tr)}
+/* текст → лист А4: строки по ширине листа, абзацы сохраняются; слово, которого нет в словаре, подчёркнуто как сомнительное */
+async function textToOcr(text){const W=1240,M=110,maxW=W-2*M,c=document.createElement('canvas').getContext('2d');
+  const[Dru,Des]=await Promise.all([dictLoad('ru'),dictLoad('es')]);
+  const doubt=w=>{const k=w.replace(/[^\p{L}]/gu,'');if(k.length<2||/\d/.test(w))return false;const l=k.toLowerCase();/* в словаре есть и частые ошибки («пошол», «превет») — редкое слово (частота < 5) тоже подчёркиваем: проверьте */return Math.max(dictF(Dru,l),dictF(Des,l))<5};
+  const paras=String(text).replace(/\r/g,'').split('\n').map(x=>x.replace(/\s+/g,' ').trim());
+  let fs=30;const wrap=f=>{c.font='400 '+f+'px '+OFNT;const out=[];for(const pa of paras){if(!pa){out.push('');continue}let cur='';for(const w of pa.split(' ')){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){out.push(cur);cur=w}else cur=t}out.push(cur)}while(out.length&&!out[out.length-1])out.pop();return out};
+  let rows=wrap(fs);while(rows.length*fs*1.55>1754-2*M&&fs>22){fs-=2;rows=wrap(fs)}const lh=fs*1.55,H=Math.max(1754,Math.ceil(2*M+rows.length*lh));c.font='400 '+fs+'px '+OFNT;
+  const lines=[];rows.forEach((t,i)=>{if(!t)return;const y=M+i*lh,w=Math.min(maxW,c.measureText(t).width),lw=t.split(' ').map(doubt);lines.push({t,x:M,y,w,h:fs*1.2,base:y+fs*.95,fs,off:.8,sx:1,b:false,c:lw.some(Boolean)?60:95,lw:lw.some(Boolean)?lw:null,ed:1})});
+  return{W,H,rules:[],bg:null,lines,ang:0,src:'lens',fit:OCRFITV}}
+async function lensApply(p,text,tr){try{const o=await textToOcr(text);if(!o.lines.length)return toast('Текст пустой');p.hand=false;p.ocr=o;p.txt=ocrPlain(o);p.ocrTr=null;if(docs.includes(ed))persist();try{histRec()}catch(e){}
+  const n=o.lines.reduce((s2,l)=>s2+(l.lw?l.lw.filter(Boolean).length:0),0);toast('Текст из Google Lens: '+o.lines.length+' строк'+(n?', сомнительных слов: '+n:''));
+  if(tr){waitOn('Перевожу на '+trName(trTgt)+'…');try{await ocrTranslate(p)}finally{waitOff()}}else showOcr(p)}catch(e){toast('Не удалось показать текст: '+(e.message||e))}}
 /* рукопись: на телефоне без интернета её не прочитать (нужна большая нейросеть) — открываем в Google Lens, там же можно скопировать и перевести */
 function handSheet(p,tr){sheet('<h3 style="margin:0 0 8px">✍️ Похоже, это рукописный текст</h3><p style="margin:0 0 10px;color:var(--mu);font-size:14px;line-height:1.45">Встроенное распознавание читает печатные буквы. Рукопись лучше всего читает <b>Google Lens</b> (приложение Google на телефоне, нужен интернет): там можно выделить текст, скопировать'+(tr?' и перевести':'')+'. Лист с клетками тетради в «каше» и лишних таблицах больше не превращается.</p>'
-  +(window.PanaceaApp&&PanaceaApp.lens?'<button class="act" id="hl1"><span class="e">🔍</span><span>Открыть в Google Lens<br><small>распознать'+(tr?' и перевести':'')+' рукопись</small></span></button>':'')
+  +(window.PanaceaApp&&PanaceaApp.lens?'<button class="act" id="hl1"><span class="e">🔍</span><span>Открыть в Google Lens<br><small>распознать рукопись: в Lens нажмите «Текст» → «Выделить всё» → «Копировать» и вернитесь сюда — текст появится листом А4</small></span></button>':'')
+  +'<button class="act" id="hl3"><span class="e">📋</span><span>Вставить текст вручную<br><small>если текст уже скопирован</small></span></button>'
   +'<button class="act" id="hl2"><span class="e">🔤</span><span>Всё равно распознать как печатный<br><small>результат может быть неточным</small></span></button>');
-  if($('hl1'))$('hl1').onclick=async()=>{const b=await (await fetch(p.view)).blob(),r=new FileReader();r.onload=()=>{try{PanaceaApp.lens(String(r.result).split(',')[1])}catch(e){toast('Не удалось открыть Google Lens')}};r.readAsDataURL(b);$('sheet').hidden=true};
+  if($('hl1'))$('hl1').onclick=()=>lensOpen(p,tr);
+  if($('hl3'))$('hl3').onclick=()=>lensPaste(p,tr,'');
   $('hl2').onclick=async()=>{$('sheet').hidden=true;window.__noHand=1;try{p.ocr=null;p.txt='';await ocr(true)}finally{window.__noHand=0}}}
 
 /* экспорт и сохранение: каждый раз спрашиваем имя и папку */

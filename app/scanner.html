@@ -1312,6 +1312,22 @@ function findRules(d,W,H){
   for(const[vert,t]of res){const th=Math.max(1,t.bs.length-3),cb=(t.bs[0]+t.bs[t.bs.length-1])/2,B=vert?W:H;if(th>Math.max(6,Math.round(B*.012)))continue;
     out.push(vert?{x0:cb,y0:t.a0,x1:cb,y1:t.a1,t:th}:{x0:t.a0,y0:cb,x1:t.a1,y1:cb,t:th})}
   return out}
+/* бумага в клетку / в линейку (тетрадь, блокнот): тонкие линии с одинаковым шагом по всему листу.
+   По снимку: для каждого ряда (столбца) — сколько точек темнее соседей сверху и снизу (слева и справа), затем повторяемость (автокорреляция).
+   Клетка — повтор с одним шагом и по горизонтали, и по вертикали (≥ 10 повторов); линейка — только горизонтальные. Таблицы документов так не повторяются. */
+function paperGrid(im){const s=Math.min(1,900/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data,G=new Float32Array(w*h);for(let i=0;i<w*h;i++)G[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  const R=new Float32Array(h),C=new Float32Array(w);
+  /* точка тонкой бледной линии: темнее соседей на 6…90, но не чёрная (линии таблиц и буквы — чёрные); засчитываются только отрезки ≥ 12 точек */
+  const ln=(g,a,b2)=>g>95&&a-g>6&&b2-g>6&&a-g<90&&b2-g<90,RL=Math.max(12,w/70|0);
+  for(let y=2;y<h-2;y++){let run=0;for(let X=0;X<=w;X++){const on=X<w&&ln(G[y*w+X],G[(y-2)*w+X],G[(y+2)*w+X]);if(on)run++;else{if(run>=RL)R[y]+=run;run=0}}}
+  for(let X=2;X<w-2;X++){let run=0;for(let y=0;y<=h;y++){const on=y<h&&ln(G[y*w+X],G[y*w+X-2],G[y*w+X+2]);if(on)run++;else{if(run>=RL)C[X]+=run;run=0}}}
+  const per=(P,n)=>{const m=P.reduce((a,b)=>a+b,0)/n,Q=P.map(v=>v-m);let e=0;for(const v of Q)e+=v*v;if(e<=0)return{l:0,r:0,r2:0};let best={l:0,r:0};
+    for(let l=Math.max(5,n/80|0);l<=Math.min(n/10,90);l++){let a=0;for(let i=0;i+l<n;i++)a+=Q[i]*Q[i+l];const r=a/e;if(r>best.r)best={l,r}}
+    /* настоящая периодичность: повтор есть и через два шага */let a2=0;const l2=best.l*2;if(l2<n){for(let i=0;i+l2<n;i++)a2+=Q[i]*Q[i+l2];best.r2=a2/e}else best.r2=0;return best};
+  const ph=per(R,h),pv=per(C,w),okH=ph.r>.3&&ph.r2>.2&&h/ph.l>=10,okV=pv.r>.3&&pv.r2>.2&&w/pv.l>=10,sq=okH&&okV&&Math.max(ph.l,pv.l)/Math.min(ph.l,pv.l)<1.35;
+  window.__grid={h:[ph.l,+ph.r.toFixed(2),+ph.r2.toFixed(2)],v:[pv.l,+pv.r.toFixed(2),+pv.r2.toFixed(2)]};
+  return sq?'grid':okH&&!okV?'lined':''}
 function pageRules(im){
   const s=Math.min(1,1600/Math.max(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
   const d=x.getImageData(0,0,w,h);enhance(d.data,w,h,'ana',false);
@@ -2300,6 +2316,16 @@ function detectLang(t){const c=(re)=>(t.match(re)||[]).length,av=new Set(['en',.
     if(/ción\b|ciones\b|\b(lunes|martes|miércoles|jueves|viernes|sábado|domingo|horario|salida|entrada|abierto|cerrado)\b/i.test(t)&&l==='es')n+=2;
     /* при равенстве — язык, который уже внутри приложения (русский, испанский, английский) */
     const bun=new Set((trReg&&trReg.bundled||[]).flatMap(k=>[k.slice(0,2),k.slice(2,4)]));if(n>bs||(n===bs&&bun.has(l)&&!bun.has(best))){bs=n;best=l}}return best}
+/* этикетка на многих языках: строка с меткой языка «EN.», «PL.», «DE.»… переводится со своего языка, метка остаётся;
+   язык перевода — без изменений; модели языка нет на телефоне — строка остаётся как есть (не переводим «как испанский») */
+const TRPFX={EN:'en',PT:'pt',GR:'el',EL:'el',PL:'pl',RO:'ro',HU:'hu',DE:'de',FR:'fr',RS:'sr',SR:'sr',SK:'sk',IT:'it',ES:'es',NL:'nl',CZ:'cs',CS:'cs',BG:'bg',RU:'ru',UA:'uk',UK:'uk',SE:'sv',SV:'sv',DK:'da',DA:'da',FI:'fi',NO:'nb',TR:'tr',SI:'sl',SL:'sl',HR:'hr',LT:'lt',LV:'lv',EE:'et',ET:'et',CA:'ca',BA:'bs',MK:'mk',AL:'sq',SQ:'sq'};
+async function trMixed(lines,src,tgt,id){const P=/^(\s*)([A-Z]{2})(\s?\.\s*)(\S.*)$/,pf=lines.map(t=>{const m=String(t).match(P);return m&&TRPFX[m[2]]?m:null});
+  if(pf.filter(Boolean).length<2)return trLines(lines,src,tgt,id);
+  const r=await trLines(lines.map((t,i)=>pf[i]?'':t),src,tgt,id),out=r.lines.slice(),have=trHave();
+  for(let i=0;i<lines.length;i++){const m=pf[i];if(!m)continue;const lg=TRPFX[m[2]];out[i]=lines[i];if(lg===tgt)continue;
+    const pairs=trPairs(lg,tgt);if(!trReg||pairs.some(k=>!trReg.models[k]||!have.has(k)))continue;
+    try{const t2=(await trLines([m[4]],lg,tgt,id)).lines[0];if(t2&&t2.trim())out[i]=m[1]+m[2]+m[3]+t2}catch(e){}}
+  return{lines:out,det:r.det}}
 async function trLines(lines,src,tgt,id){await trLoadReg();if(!trReg)throw new Error('нет моделей перевода');
   const all=lines.join('\n'),s2=src==='auto'?detectLang(all):src;if(s2===tgt)return{lines:lines.slice(),det:s2};
   const pairs=trPairs(s2,tgt);if(pairs.some(k=>!trReg.models[k]))throw new Error('перевод '+trName(s2)+' → '+trName(tgt)+' пока не поддерживается');
@@ -2315,11 +2341,35 @@ safe('tr',()=>{trLoadReg();
   $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык распознавания: '+trName(trSrc));trGet(trSrc)};
   $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt));trGet(trTgt)}});
 /* переведённая строка встаёт на место исходной: ширина подгоняется сжатием, слишком длинная — уменьшается шрифт */
+/* перевод на месте строк тем же размером шрифта, что в оригинале:
+   1) не растягиваем — ширина по самому тексту; 2) длиннее — занимаем свободное место справа (до соседней строки, линии таблицы, края текста листа);
+   3) чуть сжимаем буквы (до 0,85); 4) переносим на следующую строку, если ниже свободно; 5) только потом уменьшаем шрифт — одинаково для всего блока строк одного размера */
+function fitTr(o){const c=document.createElement('canvas').getContext('2d'),L=o.lines.filter(l=>l.w>0&&l.h>0),add=[];
+  const right=Math.max(...L.map(l=>l.x+l.w),o.W*.9),VR=(o.rules||[]).filter(r=>Math.abs(r.x1-r.x0)<Math.abs(r.y1-r.y0));
+  const meas=(l,t,fs)=>{c.font=(l.b?'700 ':'400 ')+fs+'px '+OFNT;return Math.max(1,c.measureText(t).width)};
+  for(const l of L){l.fs0=l.fs;const t=l.t;if(!t)continue;const nw=meas(l,t,l.fs);
+    /* свободно справа */let bound=right;for(const q of L)if(q!==l&&q.x>l.x+l.w*.3&&q.y<l.y+l.h*.8&&q.y+q.h>l.y+l.h*.2)bound=Math.min(bound,q.x-l.fs*.4);
+    for(const r of VR){const rx=(r.x0+r.x1)/2,y0=Math.min(r.y0,r.y1),y1=Math.max(r.y0,r.y1);if(rx>l.x+l.fs*.5&&y0<l.y+l.h*.5&&y1>l.y+l.h*.5)bound=Math.min(bound,rx-l.fs*.3)}
+    const avail=Math.max(l.w,bound-l.x);
+    if(nw<=avail){l.w=Math.max(nw,Math.min(l.w,nw));l.sx=1;continue}
+    if(nw*.85<=avail){l.sx=avail/nw;l.w=avail;continue}
+    /* перенос: сколько строк нужно и свободно ли ниже */const lh=l.h*1.18;let k=Math.ceil(nw*.92/avail);let below=o.H;for(const q of L)if(q!==l&&q.y>l.y+l.h*.5&&q.x<l.x+avail&&q.x+q.w>l.x)below=Math.min(below,q.y);
+    for(const r of (o.rules||[]))if(Math.abs(r.y1-r.y0)<Math.abs(r.x1-r.x0)){const ry=(r.y0+r.y1)/2;if(ry>l.y+l.h*.6&&Math.min(r.x0,r.x1)<l.x+avail&&Math.max(r.x0,r.x1)>l.x)below=Math.min(below,ry)}
+    if(k>1&&k<=4&&l.y+k*lh<=below+l.h*.1){const ws=t.split(' '),rows=[];let cur='';for(const w of ws){const tt=cur?cur+' '+w:w;if(cur&&meas(l,tt,l.fs)*.92>avail){rows.push(cur);cur=w}else cur=tt}rows.push(cur);
+      if(rows.length<=k+1&&l.y+rows.length*lh<=below+l.h*.1){l.t=rows[0];const w0=meas(l,rows[0],l.fs);l.sx=Math.min(1,avail/w0);l.w=Math.min(avail,w0);
+        rows.slice(1).forEach((r,i)=>{const n={...l,t:r,y:l.y+(i+1)*lh,base:l.base+(i+1)*lh,lw:null,ed:1};const wn=meas(n,r,n.fs);n.sx=Math.min(1,avail/wn);n.w=Math.min(avail,wn);add.push(n)});continue}}
+    /* уменьшаем шрифт */const f=Math.max(.55,avail/(nw*.88));l.fs*=f;l.sx=Math.min(1,avail/meas(l,t,l.fs));l.w=avail}
+  /* блок строк одного размера (одинаковый шрифт в оригинале, одна колонка, подряд) — один размер шрифта: по самой уменьшенной строке */
+  const S=[...L,...add].sort((a,b)=>a.y-b.y);const used=new Set();
+  for(const a of S){if(used.has(a))continue;const g=[a];used.add(a);let last=a;
+    for(const b of S){if(used.has(b)||b.y<=last.y)continue;if(Math.abs(b.fs0-a.fs0)/a.fs0<.1&&Math.abs(b.x-a.x)<a.fs0*2&&b.y-(last.y+last.h)<a.fs0*1.6){g.push(b);used.add(b);last=b}}
+    const mn=Math.min(...g.map(q=>q.fs/q.fs0));if(mn<.999)for(const q of g){const k2=mn*q.fs0/q.fs;if(k2<.999){q.fs*=k2;q.w=Math.min(q.w,meas(q,q.t,q.fs)*q.sx)}}}
+  o.lines.push(...add);o.lines.forEach(l=>{l.ink0=0;delete l.fs0});return o}
 function fitLine(l){const c=document.createElement('canvas').getContext('2d');c.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;const w=Math.max(1,c.measureText(l.t).width);let sx=l.w/w;if(sx<.62){l.fs*=sx/.62;sx=.62}l.sx=Math.min(1.12,sx);l.ink0=0;return l}
 async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return toast('Сначала распознайте текст');
   const lines=o?o.lines.map(l=>l.t):p.txt.split('\n');toast((trSrc==='auto'?'Определяю язык и перевожу':'Перевожу')+' на '+trName(trTgt)+'…');
-  try{const r=await trLines(lines,trSrc,trTgt),tl=r.lines;let to=null;
-    if(o){const bg=o.bg;to=JSON.parse(JSON.stringify({...o,bg:null}));to.bg=bg;to.lines.forEach((l,i)=>{if(typeof tl[i]==='string')l.t=tl[i];l.lw=null;l.ed=1;fitLine(l)})}
+  try{const r=await trMixed(lines,trSrc,trTgt),tl=r.lines;let to=null;
+    if(o){const bg=o.bg;to=JSON.parse(JSON.stringify({...o,bg:null}));to.bg=bg;to.lines.forEach((l,i)=>{if(typeof tl[i]==='string')l.t=tl[i];l.lw=null;l.ed=1});try{if(window.__oldFit)throw 0;fitTr(to)}catch(e){to.lines.forEach(fitLine)}}
     p.ocrTr={tgt:trTgt,det:r.det||trSrc,ocr:to,txt:to?ocrPlain(to):tl.join('\n')};if(docs.includes(ed))persist();showTr(p)}
   catch(e){toast('Перевод: '+(e.message||e))}}
 function showTr(p){const t=p.ocrTr;showOcr({view:p.view,ocr:t.ocr,txt:t.txt,ocrErr:''},{tr:true,base:p,title:'Перевод: '+trName(t.det)+' → '+trName(t.tgt)})}
@@ -2373,7 +2423,7 @@ async function photoPaint(src,lines,tl){const im=await loadImg(src),W=im.width,H
 async function photoTr(p){waitOn('Ищу и перевожу надписи на снимке…');let r,tr,img;
   try{r=await photoOcr(p.view);if(!r.lines.length){waitOff();return toast('Надписи на снимке не найдены. Снимите ближе и ровнее, при хорошем свете')}
     try{$('owait').querySelector('small').textContent='Перевожу на '+trName(trTgt)+'…'}catch(e){}
-    tr=await trLines(r.lines.map(l=>l.t),trSrc,trTgt);img=await photoPaint(p.view,r.lines,tr.lines)}
+    tr=await trMixed(r.lines.map(l=>l.t),trSrc,trTgt);img=await photoPaint(p.view,r.lines,tr.lines)}
   catch(e){waitOff();return toast('Перевод: '+(e.message||e))}waitOff();
   p.phTr={img,det:tr.det,tgt:trTgt,src:r.lines.map(l=>l.t),tr:tr.lines};showPhTr(p)}
 function showPhTr(p){const t=p.phTr;let orig=false;
@@ -2540,7 +2590,7 @@ async function smallPass(pu,sc,lines,orig,rules){if(window.__noSmall)return line
    Сначала по рисунку строк — горизонтальные они или вертикальные, затем распознаём середину листа в двух положениях и берём то, где больше уверенно прочитанных букв */
 /* рукописный текст: распознавание печатных букв читает его очень неуверенно (в среднем < 48 %), или неуверенно (< 58 %) и почти без длинных слов из словаря; печатные листы — 80–95 % */
 async function handCheck(m){let L=m.lines;if(!L&&m.blocks){L=[];for(const b of m.blocks)for(const q of b.paragraphs||[])for(const l of q.lines||[])L.push(l)}
-  const W=(L||[]).flatMap(l=>l.words||[]).map(w=>({t:(w.text||'').replace(/[^\p{L}]/gu,''),c:w.confidence||0})).filter(w=>w.t.length>=2);const n=W.reduce((s2,w)=>s2+w.t.length,0);if(n<40)return false;
+  const W=(L||[]).flatMap(l=>l.words||[]).map(w=>({t:(w.text||'').replace(/[^\p{L}]/gu,''),c:w.confidence||0})).filter(w=>w.t.length>=2);const n=W.reduce((s2,w)=>s2+w.t.length,0);window.__hand={cf:n?Math.round(W.reduce((s2,w)=>s2+w.c*w.t.length,0)/n):0,n};if(n<40)return false;
   const cf=W.reduce((s2,w)=>s2+w.c*w.t.length,0)/n;const[Dru,Des]=await Promise.all([dictLoad('ru'),dictLoad('es')]);const L3=W.filter(w=>w.t.length>=5);/* короткие «слова» из каши (все, его, не) в словаре есть — считаем только длинные */
   const dk=L3.filter(w=>{const l=w.t.toLowerCase();return dictF(Dru,l)||dictF(Des,l)}).length/Math.max(1,L3.length);window.__hand={cf:Math.round(cf),dk:+dk.toFixed(2),n};
   return cf<(window.__handCf||48)||(cf<58&&dk<.3)}
@@ -2581,7 +2631,7 @@ async function ocrPage(p){
     p.ocr=null;p.rotAuto=k;try{if(ed&&ed.pages.includes(p)&&!$('ed').hidden)renderEd()}catch(e){}}}catch(e){}
   let lines=[],plain='';const t0=performance.now();p.ocrErr='';
   /* выпрямляем лист: наклон по строкам текста и линиям, всё дальше — в выпрямленных координатах */
-  const imV=await loadImg(p.view),ang=skewAngle(imV),srcU=ang?rotUrl(imV,ang):p.view,im0=ang?await loadImg(srcU):imV,W=im0.width,H=im0.height,rules0=pageRules(im0),rules=tidyRules(rules0,W,H);
+  const imV=await loadImg(p.view),ang=skewAngle(imV),srcU=ang?rotUrl(imV,ang):p.view,im0=ang?await loadImg(srcU):imV,W=im0.width,H=im0.height,rules0=pageRules(im0),rules=tidyRules(rules0,W,H);try{p.paper=window.__noGrid?'':paperGrid(im0)}catch(e){p.paper=''}
   try{const pu=await prep(srcU,rules0),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc,rules);try{p.hand=await handCheck(m)}catch(e){p.hand=false}
     try{lines=await smallPass(pu,sc,lines,srcU,rules0)}catch(e){}
     /* повторные проходы — по самому снимку (серому, без порога): тонкие мелкие буквы после порога слипаются, а на снимке читаются */
@@ -2593,6 +2643,8 @@ async function ocrPage(p){
   try{ocrVocab(lines)}catch(e){ocrErr('словарь',e)}try{await ocrSpell(lines)}catch(e){ocrErr('словарь',e)}
   try{const w={lines,rules:rules0};ocrLogo(w);lines=w.lines}catch(e){ocrErr('логотип',e)}
   /* рукопись (записка, тетрадь в клетку): буквы не читаются — не рисуем клетки тетради таблицей и не выдаём «кашу» */
+  /* бумага в клетку: клетки — это бумага, а не таблица; неуверенный текст на ней — рукопись */
+  if(p.paper==='grid'){rules0.length=0;rules.length=0;if(!p.hand&&(!window.__hand||window.__hand.cf<75))p.hand=true}
   if(p.hand&&!window.__noHand){lines=[];plain=''}
   p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;try{if(p.ocr)ocrSums(p.ocr)}catch(e){ocrErr('суммы',e)}
   /* фон/жирный и подгонка — каждая в своей защите: сбой одной (нехватка памяти на телефоне и т.п.) не отменяет другую; причина — в журнал ошибок */

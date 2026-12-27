@@ -19,4 +19,17 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
  ok('этикетка с фотографиями посередине — не переворачивается',r.a===0,JSON.stringify(r.sa));
  ok('этикетка, снятая вверх ногами, — ставится прямо (поворот на 180°)',r.b===2,JSON.stringify(r.sb));
  ok('рукопись (слова читаются неуверенно) — определяется; печатный текст — нет',r.h1===true&&r.h2===false&&r.h3===true,JSON.stringify([r.h1,r.h2,r.h3]));
+ // бумага в клетку (тетрадь): клетки — не таблица; документ с чёрной таблицей — не клетка
+ const g=await page.evaluate(async()=>{const mk=(cell)=>{const W=1200,H=1650,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fdfdfb';x.fillRect(0,0,W,H);
+     if(cell){x.strokeStyle='rgb(150,180,215)';x.lineWidth=2;for(let y=20;y<H;y+=42){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}for(let X=20;X<W;X+=42){x.beginPath();x.moveTo(X,0);x.lineTo(X,H);x.stroke()}}
+     else{x.strokeStyle='#111';x.lineWidth=3;for(let y=200;y<=1400;y+=60){x.beginPath();x.moveTo(100,y);x.lineTo(1100,y);x.stroke()}for(const X of[100,500,800,1100]){x.beginPath();x.moveTo(X,200);x.lineTo(X,1400);x.stroke()}}
+     x.fillStyle='#1a2a8a';x.font='italic 34px "DejaVu Serif",serif';for(let i=0;i<10;i++)x.fillText('Строка текста номер '+i,130,250+i*60);return c.toDataURL('image/jpeg',.9)};
+   const a=await paperGrid(await loadImg(mk(true))),b=await paperGrid(await loadImg(mk(false)));return{a,b}});
+ ok('тетрадь в клетку определяется (клетки не рисуются таблицей), документ с таблицей — нет',g.a==='grid'&&g.b==='',JSON.stringify(g));
+ // этикетка на многих языках: «EN.» — с английского, язык без модели на телефоне — остаётся как есть, метки не переводятся
+ const m=await page.evaluate(async()=>(await trMixed(['Ventilador eléctrico para coche','EN. Car electric fan','PL. Wentylator elektryczny samochodu','RO. Ventilator electric auto'],'auto','ru')).lines);
+ ok('многоязычная этикетка: каждая строка — со своего языка, метка «EN.» на месте, без модели — оригинал',/[а-я]/i.test(m[0])&&/^EN\. .*[а-я]/i.test(m[1])&&m[2]==='PL. Wentylator elektryczny samochodu'&&m[3]==='RO. Ventilator electric auto',JSON.stringify(m));
+ // перевод тем же размером шрифта: длинная строка занимает свободное место справа, а не уменьшается
+ const f=await page.evaluate(()=>{const o={W:1200,H:800,rules:[],lines:[{t:'Это намного более длинный перевод короткой строки',x:100,y:100,w:300,h:40,base:132,fs:34,off:.8,sx:1,b:false},{t:'Вторая строка блока',x:100,y:150,w:300,h:40,base:182,fs:34,off:.8,sx:1,b:false}]};fitTr(o);return o.lines.map(l=>[Math.round(l.fs),Math.round(l.w),+l.sx.toFixed(2)])});
+ ok('перевод тем же размером шрифта: длинная строка заняла свободное место справа, шрифт блока не уменьшен',f[0][0]===34&&f[1][0]===34&&f[0][1]>300,JSON.stringify(f));
  srv.close();await done()})();

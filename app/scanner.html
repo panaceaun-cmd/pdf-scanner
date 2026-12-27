@@ -2332,6 +2332,7 @@ async function paperShare(src){const im=await loadImg(src),k=Math.min(1,240/Math
 async function trNow(mode){const p=ed&&ed.pages[pi];if(!p)return;
   try{const ph=mode?mode==='photo':(p.ocr?false:(await paperShare(p.view))<.5);if(ph)return photoTr(p);
     if(!p.ocr&&!(p.txt||'').trim()){waitOn('Распознаю и выравниваю текст…');try{if(p.ocrP)await p.ocrP;else await ocrPage(p)}finally{waitOff()}if(docs.includes(ed))persist()}
+    if(p.hand&&!p.ocr)return handSheet(p,true);
     if(!p.ocr&&!(p.txt||'').trim())return photoTr(p);
     waitOn('Перевожу на '+trName(trTgt)+'…');try{await ocrTranslate(p)}finally{waitOff()}}catch(e){waitOff();toast('Перевод: '+(e.message||e))}}
 /* распознавание надписей на фото: разреженный текст (psm 11), несколько видов снимка, лучшие строки без повторов */
@@ -2537,6 +2538,12 @@ async function smallPass(pu,sc,lines,orig,rules){if(window.__noSmall)return line
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)}
 /* лист снят боком или вверх ногами: сколько раз повернуть на 90° по часовой, чтобы строки шли нормально (0–3).
    Сначала по рисунку строк — горизонтальные они или вертикальные, затем распознаём середину листа в двух положениях и берём то, где больше уверенно прочитанных букв */
+/* рукописный текст: распознавание печатных букв читает его очень неуверенно (в среднем < 48 %), или неуверенно (< 58 %) и почти без длинных слов из словаря; печатные листы — 80–95 % */
+async function handCheck(m){let L=m.lines;if(!L&&m.blocks){L=[];for(const b of m.blocks)for(const q of b.paragraphs||[])for(const l of q.lines||[])L.push(l)}
+  const W=(L||[]).flatMap(l=>l.words||[]).map(w=>({t:(w.text||'').replace(/[^\p{L}]/gu,''),c:w.confidence||0})).filter(w=>w.t.length>=2);const n=W.reduce((s2,w)=>s2+w.t.length,0);if(n<40)return false;
+  const cf=W.reduce((s2,w)=>s2+w.c*w.t.length,0)/n;const[Dru,Des]=await Promise.all([dictLoad('ru'),dictLoad('es')]);const L3=W.filter(w=>w.t.length>=5);/* короткие «слова» из каши (все, его, не) в словаре есть — считаем только длинные */
+  const dk=L3.filter(w=>{const l=w.t.toLowerCase();return dictF(Dru,l)||dictF(Des,l)}).length/Math.max(1,L3.length);window.__hand={cf:Math.round(cf),dk:+dk.toFixed(2),n};
+  return cf<(window.__handCf||48)||(cf<58&&dk<.3)}
 async function pageOrient(url){const im=await loadImg(url),k=Math.min(1,900/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k)),c=cv(w,h),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
   const D=x.getImageData(0,0,w,h).data,ink=new Uint8Array(w*h);let n=0;for(let i=0;i<w*h;i++){const v=(D[i*4]*77+D[i*4+1]*150+D[i*4+2]*29)>>8;if(v<130){ink[i]=1;n++}}if(n<300)return 0;
   /* длинные линии таблиц не учитываем — только буквы */
@@ -2547,17 +2554,27 @@ async function pageOrient(url){const im=await loadImg(url),k=Math.min(1,900/Math
   const jag=P=>{let s2=0,t=0;for(let i=1;i<P.length;i++){s2+=Math.abs(P[i]-P[i-1]);t+=P[i]}return t?s2/t:0};
   const side=jag(C)>jag(R)*1.15;/* строки вертикальные — лист повёрнут на 90° */
   const ws=await getWs();if(!ws||!ws.length)return side?1:0;
-  const cand=side?[1,3]:[0,2];
+  const[Dru,Des]=await Promise.all([dictLoad('ru'),dictLoad('es')]);
+  /* три полосы по высоте листа (сверху, середина, снизу) — одним снимком: картинка в одной полосе (фото на этикетке) не решает за весь лист */
   const one=async(q,wk)=>{const cw=q%2?h:w,ch=q%2?w:h,c2=cv(cw,ch),x2=c2.getContext('2d');x2.translate(cw/2,ch/2);x2.rotate(q*Math.PI/2);x2.drawImage(c,-w/2,-h/2);
-    /* середина листа, увеличенная для распознавания */
-    const cx0=Math.round(cw*.08),cy0=Math.round(ch*.25),cww=Math.round(cw*.84),chh=Math.round(ch*.22),f=Math.min(2,1100/cww),c3=cv(Math.round(cww*f),Math.round(chh*f)),x3=c3.getContext('2d');
-    x3.fillStyle='#fff';x3.fillRect(0,0,c3.width,c3.height);x3.drawImage(c2,cx0,cy0,cww,chh,0,0,c3.width,c3.height);
+    const cx0=Math.round(cw*.06),cww=Math.round(cw*.88),chh=Math.round(ch*.16),f=Math.min(2,1100/cww),SH=Math.round(chh*f),c3=cv(Math.round(cww*f),SH*3+40),x3=c3.getContext('2d');
+    x3.fillStyle='#fff';x3.fillRect(0,0,c3.width,c3.height);[.1,.42,.74].forEach((y,i)=>x3.drawImage(c2,cx0,Math.round(ch*y),cww,chh,0,i*(SH+20),c3.width,SH));
     let d=null;try{d=(await tmo(wk.recognize(c3.toDataURL('image/jpeg',.9)),60000)).data}catch(e){}
     const words=d?(d.words&&d.words.length?d.words:(d.lines||[]).flatMap(l=>l.words||[])):[];
-    return words.reduce((s2,wd)=>s2+((wd.confidence||0)>=60?(wd.text||'').replace(/[^\p{L}\p{N}]/gu,'').length:0),0)};
-  /* два распознавателя — оба положения сразу; один — сначала обычное, и если оно читается уверенно, второе не проверяем */
-  let a,b;if(ws.length>1)[a,b]=await Promise.all([one(cand[0],ws[0]),one(cand[1],ws[1])]);else{a=await one(cand[0],ws[0]);window.__orSc=[a];if(a>=250&&!window.__orBoth)return cand[0];b=await one(cand[1],ws[0])}
-  window.__orSc=[a,b];return b>a*1.3+5?cand[1]:cand[0]}
+    /* считаются только уверенные слова от 3 букв; слово из словаря (русский, испанский) — вдвое: перевёрнутый текст даёт уверенную «кашу», но не слова */
+    return words.reduce((s2,wd)=>{const t=(wd.text||'').replace(/[^\p{L}\p{N}]/gu,'');if((wd.confidence||0)<60||t.length<3)return s2;const lw=t.toLowerCase();return s2+t.length*(dictF(Dru,lw)||dictF(Des,lw)?2:1)},0)};
+  const sc={},ev=async qs=>{const todo=qs.filter(q=>sc[q]==null);if(ws.length>1){for(let i=0;i<todo.length;i+=ws.length)await Promise.all(todo.slice(i,i+ws.length).map((q,j)=>one(q,ws[j]).then(v=>{sc[q]=v})))}else for(const q of todo)sc[q]=await one(q,ws[0])};
+  const cand=side?[1,3]:[0,2];
+  if(ws.length>1)await ev(cand);else{await ev([cand[0]]);if(sc[cand[0]]>=250&&!window.__orBoth&&cand[0]===0){window.__orSc=[sc[0]];return 0}await ev([cand[1]])}
+  /* строки вертикальные (лист боком) и одно из боковых положений читается — выбираем между ними, как раньше */
+  if(side&&Math.max(sc[1],sc[3])>=40){window.__orSc=[null,sc[1],null,sc[3]];return sc[3]>sc[1]*1.3+5?3:1}
+  if(!cand.includes(0))await ev([0]);
+  /* ничего не читается уверенно — проверяем и остальные положения */
+  if(Math.max(...Object.values(sc))<40)await ev([0,1,2,3]);
+  window.__orSc=[0,1,2,3].map(q=>sc[q]);
+  const best=[0,1,2,3].filter(q=>sc[q]!=null).reduce((a,b)=>sc[b]>sc[a]?b:a,0);
+  /* поворачиваем, только если повёрнутый лист читается явно лучше; сомнение — оставляем как снято */
+  return best&&sc[best]>=25&&sc[best]>(sc[0]||0)*1.5+10?best:0}
 async function ocrPage(p){
   /* сначала ставим лист как надо, если он снят боком или вверх ногами: страница поворачивается и в документе */
   try{const k=window.__noOrient?0:await pageOrient(p.view);if(k){if(p.orig&&p.q){for(let i=0;i<k;i++){p.orig=await rotImg(p.orig);p.q=ordQ(p.q.map(a=>[1-a[1],a[0]]))}await build(p)}else for(let i=0;i<k;i++)p.view=await rotImg(p.view);
@@ -2565,7 +2582,7 @@ async function ocrPage(p){
   let lines=[],plain='';const t0=performance.now();p.ocrErr='';
   /* выпрямляем лист: наклон по строкам текста и линиям, всё дальше — в выпрямленных координатах */
   const imV=await loadImg(p.view),ang=skewAngle(imV),srcU=ang?rotUrl(imV,ang):p.view,im0=ang?await loadImg(srcU):imV,W=im0.width,H=im0.height,rules0=pageRules(im0),rules=tidyRules(rules0,W,H);
-  try{const pu=await prep(srcU,rules0),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc,rules);
+  try{const pu=await prep(srcU,rules0),sc=prepS,m=mergeBands(await recBands(pu));plain=m.text||'';lines=ocrLinesFrom(m,sc,rules);try{p.hand=await handCheck(m)}catch(e){p.hand=false}
     try{lines=await smallPass(pu,sc,lines,srcU,rules0)}catch(e){}
     /* повторные проходы — по самому снимку (серому, без порога): тонкие мелкие буквы после порога слипаются, а на снимке читаются */
     try{await linePass(window.__lpPu?pu:srcU,window.__lpPu?sc:1,lines)}catch(e){}
@@ -2575,6 +2592,8 @@ async function ocrPage(p){
   if(lines.length){try{lines=inkFit(lines,im0,rules0)}catch(e){}lines=ocrDedupe(lines);lines.forEach(l=>{l.t=fixMix(l.t)})}
   try{ocrVocab(lines)}catch(e){ocrErr('словарь',e)}try{await ocrSpell(lines)}catch(e){ocrErr('словарь',e)}
   try{const w={lines,rules:rules0};ocrLogo(w);lines=w.lines}catch(e){ocrErr('логотип',e)}
+  /* рукопись (записка, тетрадь в клетку): буквы не читаются — не рисуем клетки тетради таблицей и не выдаём «кашу» */
+  if(p.hand&&!window.__noHand){lines=[];plain=''}
   p.ocr=lines.length?{W,H,lines:tidyText(ocrLayout(lines),rules),rules,ang}:null;try{if(p.ocr)ocrSums(p.ocr)}catch(e){ocrErr('суммы',e)}
   /* фон/жирный и подгонка — каждая в своей защите: сбой одной (нехватка памяти на телефоне и т.п.) не отменяет другую; причина — в журнал ошибок */
   if(p.ocr){try{await ocrDecor(p,p.ocr,srcU,rules0)}catch(e){ocrErr('фон',e)}try{ocrFit(p.ocr)}catch(e){ocrErr('подгонка',e)}try{await ocrStretch(p.ocr)}catch(e){ocrErr('строки',e)}}
@@ -2635,7 +2654,14 @@ async function ocr(force){
   if(!force&&(p.ocr||p.txt))return showOcr(p);
   waitOn('Подождите, идёт распознавание текста…');
   try{if(p.ocrP&&!force)await p.ocrP;else await ocrPage(p)}finally{waitOff()}if(docs.includes(ed))persist();if(p.ocrMs)toast('Распознано за '+(p.ocrMs/1000).toFixed(1)+' с');
+  if(p.hand&&!p.ocr)return handSheet(p);
   showOcr(p)}
+/* рукопись: на телефоне без интернета её не прочитать (нужна большая нейросеть) — открываем в Google Lens, там же можно скопировать и перевести */
+function handSheet(p,tr){sheet('<h3 style="margin:0 0 8px">✍️ Похоже, это рукописный текст</h3><p style="margin:0 0 10px;color:var(--mu);font-size:14px;line-height:1.45">Встроенное распознавание читает печатные буквы. Рукопись лучше всего читает <b>Google Lens</b> (приложение Google на телефоне, нужен интернет): там можно выделить текст, скопировать'+(tr?' и перевести':'')+'. Лист с клетками тетради в «каше» и лишних таблицах больше не превращается.</p>'
+  +(window.PanaceaApp&&PanaceaApp.lens?'<button class="act" id="hl1"><span class="e">🔍</span><span>Открыть в Google Lens<br><small>распознать'+(tr?' и перевести':'')+' рукопись</small></span></button>':'')
+  +'<button class="act" id="hl2"><span class="e">🔤</span><span>Всё равно распознать как печатный<br><small>результат может быть неточным</small></span></button>');
+  if($('hl1'))$('hl1').onclick=async()=>{const b=await (await fetch(p.view)).blob(),r=new FileReader();r.onload=()=>{try{PanaceaApp.lens(String(r.result).split(',')[1])}catch(e){toast('Не удалось открыть Google Lens')}};r.readAsDataURL(b);$('sheet').hidden=true};
+  $('hl2').onclick=async()=>{$('sheet').hidden=true;window.__noHand=1;try{p.ocr=null;p.txt='';await ocr(true)}finally{window.__noHand=0}}}
 
 /* экспорт и сохранение: каждый раз спрашиваем имя и папку */
 let scope='all',svNm='',svFolder='';

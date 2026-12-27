@@ -661,6 +661,23 @@ public class MainActivity extends Activity {
             } catch (Exception e) { toast("Не удалось подготовить файл"); }
         }
 
+        /* рукописный текст: снимок открывается в Google Lens (приложение Google на телефоне) — там рукопись распознаётся и переводится */
+        @JavascriptInterface public void lens(String b64) {
+            runOnUiThread(() -> {
+                try {
+                    File dir = new File(getCacheDir(), "share"); dir.mkdirs();
+                    File f = new File(dir, "rukopis.jpg");
+                    try (FileOutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(b64, Base64.DEFAULT)); }
+                    Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    Intent it = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u);
+                    it.setClipData(ClipData.newRawUri("", u)); it.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    for (String pk : new String[]{"com.google.android.googlequicksearchbox", "com.google.ar.lens"}) {
+                        try { startActivity(new Intent(it).setPackage(pk)); return; } catch (Exception ignored) { }
+                    }
+                    startActivity(Intent.createChooser(it, "Распознать рукопись"));
+                } catch (Exception e) { toast("Не удалось открыть Google Lens"); }
+            });
+        }
         @JavascriptInterface public void share(String title) {
             runOnUiThread(() -> {
                 if (shareList.isEmpty()) return;

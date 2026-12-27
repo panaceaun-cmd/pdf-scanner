@@ -244,9 +244,9 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <div class="srow"><span>Автоснимок камеры</span><button class="done" id="sau">Включён</button></div>
     <div class="srow"><span>Обработка снимка<br><small style="color:var(--mu)">фильтр сразу после съёмки</small></span><button class="done" id="sdf">Авто</button></div>
     <div class="srow"><span>Пропорции листа</span><button class="done" id="srt">A4</button></div>
-    <div class="srow"><span>Язык распознавания</span><button class="done" id="sol">RU+EN+ES</button></div>
+    <button id="sol" hidden></button><!-- переключатель RU+EN+ES убран: распознавание всегда RU+EN+ES (самое точное, проверено тестами); язык выбирается ниже -->
     <div class="sec">Перевод</div>
-    <div class="srow" style="flex-wrap:wrap"><span>Язык оригинала</span><select id="trs" class="fld" style="width:100%;margin-top:6px"></select></div>
+    <div class="srow" style="flex-wrap:wrap"><span>Язык распознавания</span><select id="trs" class="fld" style="width:100%;margin-top:6px"></select></div>
     <div class="srow" style="flex-wrap:wrap"><span>Язык перевода</span><select id="trt" class="fld" style="width:100%;margin-top:6px"></select></div>
     <p class="snote" style="margin:0 4px;font-size:13px;color:var(--mu);line-height:1.4">💡 Перевод работает прямо на телефоне, без интернета и без сторонних служб. Русский, испанский и английский уже внутри приложения (✓). Языки, выбранные вручную, переводятся быстрее и точнее: не тратится время на определение языка. Другой язык, выбранный вручную, один раз скачивается из хранилища приложения (около 20–40 МБ), дальше работает без интернета. При «Авто» ничего не скачивается.</p>
     <p id="trst" style="margin:0 4px;font-size:13px;color:var(--mu)"></p>
@@ -292,6 +292,7 @@ nav{border-top:2px solid transparent;border-image:linear-gradient(90deg,var(--ac
     <button id="persp"><span class="ic ic-persp"></span>Перспектива</button>
     <button id="sig"><span class="ic ic-sig"></span>Подпись</button>
     <button id="ocr"><span class="ic ic-ocr"></span>Распознать текст</button>
+    <button id="trn"><span class="e">🌐</span>Перевести</button>
     <button id="addp"><span class="e">📁</span>Из файла</button>
     <!-- «Влево», «Вправо», «Выбрать» убраны по просьбе пользователя (не работали); элементы скрыты, чтобы код не ломался -->
     <button id="mvl" hidden></button><button id="mvr" hidden></button><button id="selb" hidden></button>
@@ -513,8 +514,12 @@ document.querySelectorAll('nav [data-t]').forEach(b=>b.onclick=()=>{
 $('q').oninput=renderHome;
 
 const pick=a=>{$('fin').dataset.act=a;$('fin').click()};
-[['📷','Сканировать',()=>openCam()],['📁','Импорт файла',()=>pick('new')],['🔤','Распознать текст',()=>pick('ocr')],
- ['✍️','Подпись на документ',()=>pick('sig')],['🖼','Редактор фото',()=>pick('new')],['📕','Конвертер в PDF',()=>pick('pdf')],['📖','Открыть и править PDF',()=>pdfPicker()]]
+/* только фото и скриншоты: в приложении открывается галерея Android (последние снимки и скриншоты — сверху) */
+const FINACC=$('fin').accept,pickImg=a=>{const f=$('fin');f.accept='image/*';f.dataset.act=a;f.click();setTimeout(()=>{f.accept=FINACC},1500)};
+function pickSrc(a){sheet('<h3 style="margin:0 0 10px">Открыть</h3><button class="act" id="ps1"><span class="e">🖼</span><span>Фото и скриншоты<br><small>галерея: последние снимки, скриншоты, фото из мессенджеров</small></span></button><button class="act" id="ps2"><span class="e">📁</span><span>Файлы<br><small>PDF, Word, Excel, текст, картинки из папок</small></span></button>');
+  $('ps1').onclick=()=>{$('sheet').hidden=true;pickImg(a)};$('ps2').onclick=()=>{$('sheet').hidden=true;pick(a)}}
+[['📷','Сканировать',()=>openCam()],['📁','Импорт файла',()=>pickSrc('new')],['🔤','Распознать текст',()=>pickSrc('ocr')],['🌐','Перевести фото или документ',()=>pickSrc('trn')],
+ ['✍️','Подпись на документ',()=>pick('sig')],['🖼','Редактор фото',()=>pickImg('new')],['📕','Конвертер в PDF',()=>pick('pdf')],['📖','Открыть и править PDF',()=>pdfPicker()]]
  .forEach(([i,t,f])=>{const b=document.createElement('button');b.className='tile';b.innerHTML='<span>'+i+'</span>'+t;b.onclick=f;$('tools').append(b)});
 $('fab').onclick=()=>openCam();
 
@@ -989,7 +994,7 @@ function camLoop(){
   step()}
 $('shut').onclick=()=>{if(sysCam)return sysShot();if($('vid').videoWidth)capture(lastQ)};$('sysb').onclick=sysShot;
 $('cauto').onclick=()=>{auto=!auto;$('cauto').textContent=auto?'АВТО':'РУЧН';$('cauto').style.borderColor=auto?'#2ee6a6':'#fff'};
-$('cg').onclick=()=>pick('cam');
+$('cg').onclick=()=>pickImg('cam');
 let appendPdf=false;
 async function camDone(){
   stopCam();
@@ -1002,6 +1007,7 @@ $('cdone').onclick=camDone;$('cx').onclick=camDone;
 async function onFiles(e){
   const act=e.target.dataset.act||'new',px=await importFiles([...e.target.files]);e.target.value='';if(!px.length)return;
   if(act==='qrimg')return qrFromImg(px[0]);
+  setTimeout(()=>qrScanImgs(px),400);
   const pg=px.map(s=>mkPage(s));
   if(act==='camsys'){toast('Обрабатываю снимок…');for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f=defF;await build(p,true)}
     if(retakeIdx>=0){ed.pages[retakeIdx]=pg[0];pi=retakeIdx;keep();stopCam();openEd(ed);return}
@@ -1009,7 +1015,7 @@ async function onFiles(e){
   if(act==='camf')for(const p of pg){const q=await autoQ(p.orig);if(q)p.q=q;p.f=defF;await build(p,true)}
   if(act==='cam'){ed.pages.push(...pg);keep();cstrip();updCnt();return}
   if(act==='camf'||act==='add'){ed.pages.push(...pg);pi=ed.pages.length-1;if(act==='camf'){keep();openEd(ed)}else renderEd();return}
-  openEd(newDoc(px));if(act==='ocr')ocr();if(act==='sig')placeSig();if(act==='pdf')openOut()}
+  openEd(newDoc(px));if(act==='ocr')ocr();if(act==='trn')trNow();if(act==='sig')placeSig();if(act==='pdf')openOut()}
 $('fin').onchange=onFiles;$('cin').onchange=onFiles;
 
 /* редактор */
@@ -1071,7 +1077,7 @@ $('cwrap').addEventListener('click',async e=>{if(e.target.closest('button,.ov,#s
   try{await tr.applyConstraints({advanced:[a]});ring.classList.add('ok');
     if(a.focusMode==='single-shot')setTimeout(()=>{try{tr.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e2){}},4000)}catch(err){ring.classList.add('no')}});
 $('torch').onclick=async()=>{const tr=stream&&stream.getVideoTracks()[0];if(!tr)return;try{torchOn=!torchOn;await tr.applyConstraints({advanced:[{torch:torchOn}]});$('torch').style.opacity=torchOn?1:.6}catch(e){torchOn=false;toast('Вспышка недоступна на этом телефоне')}};
-$('addp').onclick=()=>pick('add');
+$('addp').onclick=()=>pickSrc('add');
 $('addc').onclick=()=>openCam(true);
 $('eb').onclick=()=>{if(!docs.includes(ed)&&ed.pages.length&&!confirm('Выйти без сохранения?'))return;goHome()};
 $('esave').onclick=()=>{ed.name=$('dname').value.trim()||ed.name;openOut()};
@@ -1180,7 +1186,7 @@ async function ocrOld(){
   if(!txt.trim())$('tn').textContent='Текст не распознан. В этой версии страницы модуль распознавания не загрузился: он требует доступ к языковым данным в интернете. В самостоятельно размещённой копии он работает.';
   $('tc').onclick=async()=>{try{await navigator.clipboard.writeText($('tx').value);toast('Скопировано')}catch(e){$('tx').select();toast('Выделено, скопируйте вручную')}};
   $('tt').onclick=()=>dl(new Blob([$('tx').value],{type:'text/plain'}),(ed.name||'text')+'.txt')}
-$('ocr').onclick=ocr;
+$('ocr').onclick=ocr;$('trn').onclick=()=>trNow();
 const OFFLINE=/*OFFLINE*/false;
 if(OFFLINE&&!window.PanaceaApp&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* в приложении программа лежит внутри APK: старые офлайн-копии из браузера не нужны */
@@ -2291,7 +2297,9 @@ function detectLang(t){const c=(re)=>(t.match(re)||[]).length,av=new Set(['en',.
   const words=t.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);let best='en',bs=-1;
   for(const[l,ws]of Object.entries(TRW)){if(!av.has(l))continue;const S=new Set(ws.split(' '));let n=0;for(const w of words)if(S.has(w))n++;
     if(/[ñ¿¡]/.test(t)&&l==='es')n+=3;if(/[ãõ]/.test(t)&&l==='pt')n+=3;if(/[äöüß]/.test(t)&&l==='de')n+=2;if(/[ąęłśźż]/.test(t)&&l==='pl')n+=3;if(/[ěřů]/.test(t)&&l==='cs')n+=3;if(/[ăâîșț]/.test(t)&&l==='ro')n+=3;if(/[őű]/.test(t)&&l==='hu')n+=3;if(/[ğış]/.test(t)&&l==='tr')n+=3;if(/[çèàé]/.test(t)&&(l==='fr'||l==='ca'))n+=1;
-    if(n>bs){bs=n;best=l}}return best}
+    if(/ción\b|ciones\b|\b(lunes|martes|miércoles|jueves|viernes|sábado|domingo|horario|salida|entrada|abierto|cerrado)\b/i.test(t)&&l==='es')n+=2;
+    /* при равенстве — язык, который уже внутри приложения (русский, испанский, английский) */
+    const bun=new Set((trReg&&trReg.bundled||[]).flatMap(k=>[k.slice(0,2),k.slice(2,4)]));if(n>bs||(n===bs&&bun.has(l)&&!bun.has(best))){bs=n;best=l}}return best}
 async function trLines(lines,src,tgt,id){await trLoadReg();if(!trReg)throw new Error('нет моделей перевода');
   const all=lines.join('\n'),s2=src==='auto'?detectLang(all):src;if(s2===tgt)return{lines:lines.slice(),det:s2};
   const pairs=trPairs(s2,tgt);if(pairs.some(k=>!trReg.models[k]))throw new Error('перевод '+trName(s2)+' → '+trName(tgt)+' пока не поддерживается');
@@ -2304,7 +2312,7 @@ safe('tr',()=>{trLoadReg();
     if(pairs.every(k=>have.has(k))){$('trst').textContent='✅ '+trName(c)+' — внутри приложения, работает без интернета';return}
     if(!window.PanaceaApp||!PanaceaApp.tmGet){$('trst').textContent='Этот язык скачивается в приложении для Android';return}
     $('trst').textContent='⏳ Скачиваю язык: '+trName(c)+'…';try{await trEnsure(pairs,'d'+Date.now());$('trst').textContent='✅ '+trName(c)+' скачан — перевод работает без интернета'}catch(e){$('trst').textContent='⚠ '+(e.message||e)}};
-  $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык оригинала: '+trName(trSrc));trGet(trSrc)};
+  $('trs').onchange=()=>{trSrc=$('trs').value;try{localStorage.setItem('pdfs.trs',trSrc)}catch(e){}toast('Язык распознавания: '+trName(trSrc));trGet(trSrc)};
   $('trt').onchange=()=>{trTgt=$('trt').value;try{localStorage.setItem('pdfs.trt',trTgt)}catch(e){}toast('Язык перевода: '+trName(trTgt));trGet(trTgt)}});
 /* переведённая строка встаёт на место исходной: ширина подгоняется сжатием, слишком длинная — уменьшается шрифт */
 function fitLine(l){const c=document.createElement('canvas').getContext('2d');c.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;const w=Math.max(1,c.measureText(l.t).width);let sx=l.w/w;if(sx<.62){l.fs*=sx/.62;sx=.62}l.sx=Math.min(1.12,sx);l.ink0=0;return l}
@@ -2315,6 +2323,88 @@ async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return t
     p.ocrTr={tgt:trTgt,det:r.det||trSrc,ocr:to,txt:to?ocrPlain(to):tl.join('\n')};if(docs.includes(ed))persist();showTr(p)}
   catch(e){toast('Перевод: '+(e.message||e))}}
 function showTr(p){const t=p.ocrTr;showOcr({view:p.view,ocr:t.ocr,txt:t.txt,ocrErr:''},{tr:true,base:p,title:'Перевод: '+trName(t.det)+' → '+trName(t.tgt)})}
+/* ===== «Перевести»: распознать, выровнять и перевести на язык из настроек («Язык перевода»).
+   Документ (лист бумаги) — как «Распознать текст», затем каждая строка переводится на своём месте.
+   Фото (вывеска, объявление, расписание, записка от руки) — надписи ищутся по всему снимку в нескольких видах
+   (обычный, контрастный, светлый текст на тёмном, цветной текст, крупные буквы), перевод пишется прямо на снимке на месте надписи ===== */
+async function paperShare(src){const im=await loadImg(src),k=Math.min(1,240/Math.max(im.width,im.height)),w=Math.max(1,im.width*k|0),h=Math.max(1,im.height*k|0),c=cv(w,h),x=c.getContext('2d');x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h).data;let n=0;for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);if(mx>165&&mx-mn<45)n++}return n/(w*h)}
+async function trNow(mode){const p=ed&&ed.pages[pi];if(!p)return;
+  try{const ph=mode?mode==='photo':(p.ocr?false:(await paperShare(p.view))<.5);if(ph)return photoTr(p);
+    if(!p.ocr&&!(p.txt||'').trim()){waitOn('Распознаю и выравниваю текст…');try{if(p.ocrP)await p.ocrP;else await ocrPage(p)}finally{waitOff()}if(docs.includes(ed))persist()}
+    if(!p.ocr&&!(p.txt||'').trim())return photoTr(p);
+    waitOn('Перевожу на '+trName(trTgt)+'…');try{await ocrTranslate(p)}finally{waitOff()}}catch(e){waitOff();toast('Перевод: '+(e.message||e))}}
+/* распознавание надписей на фото: разреженный текст (psm 11), несколько видов снимка, лучшие строки без повторов */
+async function photoOcr(src){const im=await loadImg(src),S=Math.min(1,2000/Math.max(im.width,im.height)),W=Math.round(im.width*S),H=Math.round(im.height*S),c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,W,H);
+  const D=x.getImageData(0,0,W,H).data,lum=(r,g,b)=>(r*77+g*150+b*29)>>8,hs=new Uint32Array(256);for(let i=0;i<D.length;i+=16)hs[lum(D[i],D[i+1],D[i+2])]++;
+  const tot=hs.reduce((a,b)=>a+b,0);let lo=0,hi=255,a=0;for(let v=0;v<256;v++){a+=hs[v];if(a<tot*.01)lo=v;if(a<tot*.99)hi=v}const st=v=>Math.max(0,Math.min(255,(v-lo)*255/Math.max(1,hi-lo)));
+  const mk=(f,k)=>{k=k||1;const w=Math.round(W*k),h=Math.round(H*k),c1=cv(W,H),x1=c1.getContext('2d'),E=x1.createImageData(W,H),t=E.data;for(let i=0;i<D.length;i+=4){const g=f(D[i],D[i+1],D[i+2]);t[i]=t[i+1]=t[i+2]=g;t[i+3]=255}x1.putImageData(E,0,0);
+    if(k===1)return{u:c1.toDataURL('image/png'),k};const c2=cv(w,h);c2.getContext('2d').drawImage(c1,0,0,w,h);return{u:c2.toDataURL('image/png'),k}};
+  const V=[mk((r,g,b)=>st(lum(r,g,b))),mk((r,g,b)=>255-st(lum(r,g,b))),mk((r,g,b)=>st(Math.min(r,g,b))),mk((r,g,b)=>255-st(Math.max(r,g,b))),mk((r,g,b)=>st(lum(r,g,b)),.45)];
+  const ws=await getWs(),w=ws[0],L=[];
+  try{await w.setParameters({tessedit_pageseg_mode:'11'});let vi=0;
+    for(const v of V){vi++;try{$('owait')&&($('owait').querySelector('small').textContent='Ищу надписи: проход '+vi+' из '+V.length)}catch(e){}
+      let d;try{d=(await tmo(w.recognize(v.u),90000)).data}catch(e){continue}
+      for(const ln of d.lines||[]){const wd=(ln.words||[]).filter(q=>(q.confidence||0)>=(window.__phConf||52)&&/[\p{L}\p{N}]{2,}|^[\p{L}\p{N}]$/u.test(q.text));if(!wd.length)continue;
+        const t=wd.map(q=>q.text).join(' ').replace(/\s+/g,' ').trim();if(!/\p{L}{2,}|\p{N}/u.test(t))continue;
+        const b={x0:Math.min(...wd.map(q=>q.bbox.x0))/v.k,y0:Math.min(...wd.map(q=>q.bbox.y0))/v.k,x1:Math.max(...wd.map(q=>q.bbox.x1))/v.k,y1:Math.max(...wd.map(q=>q.bbox.y1))/v.k};
+        const cf=wd.reduce((s2,q)=>s2+q.confidence,0)/wd.length,sc=cf*t.replace(/\s/g,'').length;
+        const ov=L.findIndex(o=>{const ix=Math.max(0,Math.min(o.x1,b.x1)-Math.max(o.x0,b.x0)),iy=Math.max(0,Math.min(o.y1,b.y1)-Math.max(o.y0,b.y0));return ix*iy>.35*Math.min((o.x1-o.x0)*(o.y1-o.y0),(b.x1-b.x0)*(b.y1-b.y0))});
+        if(ov<0)L.push({...b,t,cf,sc});else if(sc>L[ov].sc)L[ov]={...b,t,cf,sc}}}}
+  finally{try{await w.setParameters({tessedit_pageseg_mode:'3'})}catch(e){}}
+  L.sort((p1,p2)=>p1.y0-p2.y0||p1.x0-p2.x0);return{lines:L.map(l=>({t:l.t,x0:l.x0/S,y0:l.y0/S,x1:l.x1/S,y1:l.y1/S,cf:l.cf})),W:im.width,H:im.height}}
+/* перевод поверх снимка: место надписи закрашивается цветом фона вокруг неё, перевод — цветом самой надписи, по размеру места */
+async function photoPaint(src,lines,tl){const im=await loadImg(src),W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]||0};
+  lines.forEach((l,i)=>{const t=(tl[i]||'').trim();if(!t||t===l.t)return;const h=l.y1-l.y0,m=Math.max(2,h*.18),X0=Math.max(0,l.x0-m|0),Y0=Math.max(0,l.y0-m|0),X1=Math.min(W-1,l.x1+m|0),Y1=Math.min(H-1,l.y1+m|0),bw=X1-X0+1,bh=Y1-Y0+1;
+    const ring=x.getImageData(Math.max(0,X0-3),Math.max(0,Y0-3),Math.min(W,X1+4)-Math.max(0,X0-3),Math.min(H,Y1+4)-Math.max(0,Y0-3)),rd=ring.data,RW=ring.width,RH=ring.height,R=[],G=[],B=[],LS=[[],[],[]],RS=[[],[],[]];
+    for(let yy=0;yy<RH;yy++)for(let xx=0;xx<RW;xx++){if(yy>2&&yy<RH-3&&xx>2&&xx<RW-3)continue;const k=(yy*RW+xx)*4;R.push(rd[k]);G.push(rd[k+1]);B.push(rd[k+2]);const S2=xx<RW/2?LS:RS;S2[0].push(rd[k]);S2[1].push(rd[k+1]);S2[2].push(rd[k+2])}
+    const bg=[med(R),med(G),med(B)],inn=x.getImageData(X0,Y0,bw,bh).data,ds=[];for(let k=0;k<inn.length;k+=4)ds.push([Math.abs(inn[k]-bg[0])+Math.abs(inn[k+1]-bg[1])+Math.abs(inn[k+2]-bg[2]),k]);
+    ds.sort((p,q)=>q[0]-p[0]);const top=ds.slice(0,Math.max(1,ds.length*.12|0));let ink=[0,0,0];top.forEach(([,k])=>{ink[0]+=inn[k];ink[1]+=inn[k+1];ink[2]+=inn[k+2]});ink=ink.map(v=>v/top.length|0);
+    const Lb=bg[0]*.3+bg[1]*.59+bg[2]*.11;if(Math.abs(ink[0]-bg[0])+Math.abs(ink[1]-bg[1])+Math.abs(ink[2]-bg[2])<110)ink=Lb>140?[20,20,20]:[250,250,250];
+    /* подложка — плавный переход цвета фона слева направо, как на снимке */const bl=LS.map(med),br=RS.map(med),gr=x.createLinearGradient(X0,0,X1,0);gr.addColorStop(0,'rgb('+bl.join(',')+')');gr.addColorStop(1,'rgb('+br.join(',')+')');x.fillStyle=gr;x.fillRect(X0,Y0,bw,bh);
+    let fs=h*.86;x.font='700 '+fs+'px '+OFNT;let tw=x.measureText(t).width;const avail=bw-m*1.2;
+    let rows=[t];if(tw>avail*1.6&&t.includes(' ')&&bh>h*1.3){const wd2=t.split(' '),half=Math.ceil(wd2.length/2);rows=[wd2.slice(0,half).join(' '),wd2.slice(half).join(' ')];fs=Math.min(fs,bh/2.3)}
+    x.font='700 '+fs+'px '+OFNT;tw=Math.max(...rows.map(r=>x.measureText(r).width));let sx=Math.min(1,avail/tw);if(sx<.6){fs*=sx/.6;sx=.6;x.font='700 '+Math.max(7,fs)+'px '+OFNT}
+    x.fillStyle='rgb('+ink.join(',')+')';x.textBaseline='middle';const lh=bh/rows.length;
+    rows.forEach((r,ri)=>{x.save();x.translate(X0+m,Y0+lh*(ri+.5));x.scale(sx,1);x.textAlign='left';x.fillText(r,0,0);x.restore()})});
+  return c.toDataURL('image/jpeg',.92)}
+async function photoTr(p){waitOn('Ищу и перевожу надписи на снимке…');let r,tr,img;
+  try{r=await photoOcr(p.view);if(!r.lines.length){waitOff();return toast('Надписи на снимке не найдены. Снимите ближе и ровнее, при хорошем свете')}
+    try{$('owait').querySelector('small').textContent='Перевожу на '+trName(trTgt)+'…'}catch(e){}
+    tr=await trLines(r.lines.map(l=>l.t),trSrc,trTgt);img=await photoPaint(p.view,r.lines,tr.lines)}
+  catch(e){waitOff();return toast('Перевод: '+(e.message||e))}waitOff();
+  p.phTr={img,det:tr.det,tgt:trTgt,src:r.lines.map(l=>l.t),tr:tr.lines};showPhTr(p)}
+function showPhTr(p){const t=p.phTr;let orig=false;
+  sheet('<h3 style="margin:0 0 8px">🌐 Перевод: '+escH(trName(t.det))+' → '+escH(trName(t.tgt))+'</h3><img id="pti" alt="" style="width:100%;border-radius:10px;display:block;touch-action:pinch-zoom">'
+    +'<div class="rrow" style="margin-top:10px"><button class="done" id="pto">👁 Оригинал</button><button class="done" id="ptx">📝 Текст</button></div>'
+    +'<div class="rrow"><button class="done" id="pta">➕ Добавить страницей</button><button class="done" id="pts">📂 Сохранить картинку</button></div>'
+    +'<button class="done g" id="ptd" style="margin-top:6px;width:100%">📄 Это документ — перевести как документ</button>');
+  $('pti').src=t.img;$('pto').onclick=()=>{orig=!orig;$('pti').src=orig?p.view:t.img;$('pto').textContent=orig?'🌐 Перевод':'👁 Оригинал'};
+  $('ptx').onclick=()=>{sheet('<h3 style="margin:0 0 10px">Текст и перевод</h3><textarea id="ptt" style="min-height:50vh"></textarea><div class="rrow" style="margin-top:10px"><button class="done" id="ptc">Копировать</button><button class="done" id="ptb">← К снимку</button></div>');
+    $('ptt').value=t.src.map((s2,i)=>s2+'\n→ '+(t.tr[i]||'')).join('\n\n');$('ptc').onclick=async()=>{try{await navigator.clipboard.writeText($('ptt').value);toast('Скопировано')}catch(e){$('ptt').select()}};$('ptb').onclick=()=>showPhTr(p)};
+  $('pta').onclick=()=>{const np=mkPage(t.img);np.txt=t.tr.join('\n');ed.pages.splice(pi+1,0,np);pi++;if(docs.includes(ed))persist();renderEd();try{histRec()}catch(e){}$('sheet').hidden=true;toast('Перевод добавлен следующей страницей')};
+  $('pts').onclick=async()=>{const b=await (await fetch(t.img)).blob();dl(b,((ed&&ed.name)||'Снимок')+' - перевод.jpg')};
+  $('ptd').onclick=()=>{$('sheet').hidden=true;trNow('doc')}}
+/* QR-код на открытом снимке (из галереи, мессенджера, файла) — сразу предлагаем перейти по ссылке */
+async function qrDecode(src){try{const im=await loadImg(src),k=Math.min(1,1600/Math.max(im.width,im.height)),c=cv(Math.max(1,im.width*k|0),Math.max(1,im.height*k|0)),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);
+  try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(c);if(r.length)return r[0].rawValue}catch(e){}
+  if(window.jsQR){const d=x.getImageData(0,0,c.width,c.height),r=jsQR(d.data,c.width,c.height,{inversionAttempts:'attemptBoth'});if(r)return r.data}}catch(e){}return ''}
+async function qrScanImgs(px){for(const s2 of px.slice(0,10)){if(typeof s2!=='string'||!/^data:image|^blob:/.test(s2))continue;const t=await qrDecode(s2);if(t)return qrBanner(t)}}
+let qrLast='',qrLastT=0;
+function qrBanner(t){t=String(t).trim();if(!t)return;if(t===qrLast&&Date.now()-qrLastT<15000&&$('qrban'))return;qrLast=t;qrLastT=Date.now();
+  let b=$('qrban');if(!b){b=document.createElement('div');b.id='qrban';b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:99999;background:#111c;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 24px #0007;backdrop-filter:blur(6px);font-size:14px';document.body.appendChild(b)}
+  const link=/^(https?:\/\/|mailto:|tel:|geo:|www\.)/i.test(t),u=/^www\./i.test(t)?'https://'+t:t,shown=t.length>60?t.slice(0,57)+'…':t;
+  b.innerHTML='<span style="font-size:22px">🔳</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;word-break:break-all">'+(link?'QR-ссылка:':'QR-код:')+'<br><b>'+escH(shown)+'</b></span>'
+    +(link?'<button class="done" id="qbo" style="padding:8px 12px">Перейти</button>':'<button class="done" id="qbt" style="padding:8px 12px">Открыть</button>')+'<button class="ib" id="qbx" style="color:#fff" aria-label="Закрыть">✕</button>';
+  navigator.vibrate&&navigator.vibrate(40);clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),20000);
+  if(link)$('qbo').onclick=()=>{b.remove();window.open(u,'_blank','noopener')};else $('qbt').onclick=()=>{b.remove();qrFound(t)};$('qbx').onclick=()=>b.remove()}
+/* QR в кадре камеры при сканировании: проверяем кадр несколько раз в секунду, не мешая съёмке */
+(()=>{let busy=false,bd=null;try{bd=new BarcodeDetector({formats:['qr_code']})}catch(e){}const c=cv(1,1),x=c.getContext('2d',{willReadFrequently:true});
+  setInterval(async()=>{if(busy||window.__noCamQr)return;const cam=$('cam'),v=$('vid');if(!cam||cam.hidden||!v||!v.videoWidth)return;busy=true;let t='';
+    try{if(bd){try{const r=await bd.detect(v);if(r.length)t=r[0].rawValue}catch(e){bd=null}}
+      if(!t&&!bd&&window.jsQR){const k=Math.min(1,560/v.videoWidth);c.width=v.videoWidth*k|0;c.height=v.videoHeight*k|0;x.drawImage(v,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,{inversionAttempts:'dontInvert'});if(r)t=r.data}}catch(e){}
+    busy=false;if(t)qrBanner(t)},650)})();
 const OFMT=[['pdfe','📄','PDF как оригинал','не отличить от снимка; текст выделяется, ищется и копируется; ваши правки — на своих местах'],['pdfr','🧾','PDF распознанный вид','чистый лист: ровные линии, текст шрифтом'],['docx','📝','Документ .docx (открывается в Word)','текст правится, на тех же местах, с таблицами и рисунками'],['jpg','🖼','JPEG','картинка страницы с исправленным текстом'],['xlsx','📊','Таблица .xlsx (открывается в Excel)','таблица по ячейкам, числа считаются'],['txt','🗒','Текст (.txt)','для блокнота и сообщений']];
 let oxF='pdfe';
 function ocrExport(over,suf){const n=over?1:ed.pages.length;
@@ -2622,7 +2712,7 @@ const RT={a4:['A4','Только A4'],auto:['Авто','Авто: A4, Letter и�
 try{const v=localStorage.getItem('pdfs.ratio');if(RT[v])ratioMode=v}catch(e){}
 const syncRatio=()=>{$('srt').textContent=RT[ratioMode][0]};syncRatio();
 const OL={'rus+eng+spa':'RU+EN+ES','rus+eng':'RU+EN','spa+eng':'ES+EN','eng':'EN'};
-try{const v=localStorage.getItem('pdfs.ocrlang');if(OL[v])ocrLang=v}catch(e){}
+/* всегда RU+EN+ES: старый выбор (например, только EN) больше не ухудшает распознавание */try{localStorage.removeItem('pdfs.ocrlang')}catch(e){}ocrLang='rus+eng+spa';
 const syncOl=()=>{$('sol').textContent=OL[ocrLang]};syncOl();
 $('sol').onclick=()=>{const k=Object.keys(OL);ocrLang=k[(k.indexOf(ocrLang)+1)%k.length];try{localStorage.setItem('pdfs.ocrlang',ocrLang)}catch(e){}if(ow){try{ow.terminate()}catch(e){}ow=null}syncOl();toast('Язык распознавания: '+OL[ocrLang])};
 $('srt').onclick=()=>{const k=Object.keys(RT);ratioMode=k[(k.indexOf(ratioMode)+1)%k.length];try{localStorage.setItem('pdfs.ratio',ratioMode)}catch(e){}syncRatio();toast('Пропорции: '+RT[ratioMode][1]+'. Для новых снимков, «Края» и «Перспектива»')};

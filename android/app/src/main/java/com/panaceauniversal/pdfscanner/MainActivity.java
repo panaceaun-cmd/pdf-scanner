@@ -278,6 +278,26 @@ public class MainActivity extends Activity {
 
     void startPicker(WebChromeClient.FileChooserParams p) {
         captureUri = null;
+        /* только картинки: галерея Android (системный выбор фото) — последние снимки и скриншоты сверху, альбомы «Скриншоты», мессенджеры; разрешений не нужно */
+        try {
+            boolean img = p != null && p.getAcceptTypes() != null && p.getAcceptTypes().length > 0;
+            if (p != null) for (String t : p.getAcceptTypes()) for (String x : t.split(",")) { x = x.trim(); if (!x.startsWith("image/")) img = false; }
+            if (img) {
+                boolean multi = p.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE;
+                Intent it;
+                boolean photoPicker = Build.VERSION.SDK_INT >= 33 || (Build.VERSION.SDK_INT >= 30 && android.os.ext.SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 2);
+                if (photoPicker) {
+                    it = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                    if (multi) it.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 50);
+                } else {
+                    it = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                    it.setType("image/*");
+                    if (multi) it.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                }
+                startActivityForResult(it, RQ_FILE);
+                return;
+            }
+        } catch (Exception ignored) { }
         try {
             Intent it = new Intent(Intent.ACTION_GET_CONTENT);
             it.addCategory(Intent.CATEGORY_OPENABLE);

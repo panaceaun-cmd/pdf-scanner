@@ -39,13 +39,13 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
    x.fillStyle='#000';x.font='40px "DejaVu Sans",sans-serif';['En clima frío puede proporcionar un mejor','descongelamiento del cristal del coche','En la temporada de calor, mejor enfriamiento'].forEach((t,i)=>x.fillText(t,120,520+i*70));
    const u=c.toDataURL('image/jpeg',.92),p={orig:u,src:u,view:u,q:null,f:'orig',txt:''};await ocrPage(p);const pl=p.ocr.lines.filter(l=>l.pic);trSrc='auto';trTgt='ru';await ocrTranslate(p);const TP=p.ocrTr.ocr.lines.filter(l=>l.pic).map(l=>[l.t,l.vis]),BGC=p.ocrTr.ocr.bg!==p.ocr.bg;
    window.__bp=p;ed={name:'b',pages:[p]};pi=0;show('ed');p.ocrTr=null;showOcr(p);await new Promise(r=>setTimeout(r,400));
-   const d=document.querySelector('#olay .ol.olp'),cs0=d?getComputedStyle(d).color:'none';if(d){d.focus();d.textContent='Sector del automóvil corregido';d.dispatchEvent(new InputEvent('input',{bubbles:true}))}
+   const d=document.querySelector('#olay .ol.olp'),cs0=d?getComputedStyle(d).color:'none';if(d){d.focus();d.textContent='Sector del automóvil corregido con un texto mucho más largo que la banda azul original';d.dispatchEvent(new InputEvent('input',{bubbles:true}))}
    const cs1=d?getComputedStyle(d).color:'none',bg1=d?getComputedStyle(d).backgroundColor:'none',L0=p.ocr.lines.find(l=>l.pic);d&&d.blur();
-   window.__edc={cs0,cs1,bg1,t:d&&d.textContent,ed:L0&&L0.ed};
+   window.__edc={cs0,cs1,bg1,t:d&&d.textContent,ed:L0&&L0.ed,inBand:L0&&L0.x+L0.w<=L0.pr+1,vis:L0&&L0.vis};
    const tp=(p.ocrTr?p.ocrTr.ocr:{lines:[]}).lines.filter(l=>l.pic);return{pl:pl.map(l=>[l.t,l.col,l.bgc]),tp:TP,bgChanged:BGC,edc:window.__edc,body:p.ocr.lines.filter(l=>!l.pic).map(l=>l.t)}});
  const lightOnBlue=bd.pl.length>=2&&bd.pl.every(([t,c,b])=>parseInt(c.slice(1,3),16)>180&&parseInt(b.slice(5,7),16)>parseInt(b.slice(1,3),16)+60);
  ok('надпись белым на синей полосе распознана (цвет надписи и полосы определены)',lightOnBlue&&bd.pl.some(([t])=>/camiones/i.test(t)),JSON.stringify(bd.pl));
- ok('надпись на полосе правится на месте: до нажатия как в оригинале (прозрачная), при правке — видна цветом надписи на цвете полосы, текст сохранён',bd.edc&&/0\)$|, 0\)/.test(bd.edc.cs0)&&!/, 0\)$/.test(bd.edc.cs1)&&/rgb\(25[0-5]|rgb\(24\d/.test(bd.edc.cs1)&&!/, 0\)$/.test(bd.edc.bg1)&&bd.edc.t==='Sector del automóvil corregido'&&bd.edc.ed===1,JSON.stringify(bd.edc));
+ ok('надпись на полосе: старая закрашена, распознанная видна общим шрифтом цветом надписи (без подложки), правка видна и не выходит за полосу',bd.edc&&bd.edc.vis===1&&/rgb\(2[45]\d/.test(bd.edc.cs0)&&/rgb\(2[45]\d/.test(bd.edc.cs1)&&/, 0\)$/.test(bd.edc.bg1)&&bd.edc.ed===1&&bd.edc.inBand,JSON.stringify(bd.edc));
  ok('в переводе надпись на полосе переведена и видна, полоса закрашена под перевод',bd.tp.length>=2&&bd.tp.every(([t,v])=>v&&/[а-я]/i.test(t))&&bd.bgChanged,JSON.stringify(bd.tp));
  // этикетка на многих языках: окно «скачать языки» (названия и размер), после согласия — строки перечитываются своим языком (греческий)
  await page.evaluate(()=>{window.__tm=[];window.PanaceaApp={tmHave:()=>'[]',tmGet:(id,_,files)=>{__tm.push(JSON.parse(files).map(f=>f.pair));setTimeout(()=>nativeTmDone(id,true,''),20)}};

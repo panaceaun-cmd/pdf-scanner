@@ -88,7 +88,7 @@ main.set{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(28px + 
 .fld{width:100%;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit;margin:2px 0 8px}.lbl{font-size:12px;color:var(--mu)}
 .tm{height:48px;width:auto;flex:0 0 auto}#home>header{gap:8px;padding:8px 10px}.bnr{flex:0 1 255px;width:255px;min-width:0;height:auto;aspect-ratio:3/1;border-radius:10px;display:block}.hbt{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;margin-left:auto}.hbt .ib{width:34px;height:34px;font-size:17px;display:flex;align-items:center;justify-content:center;padding:0}.hbt .ib svg{width:22px;height:22px}
 .ocr{position:relative;container-type:inline-size;background:#fff;border:1px solid var(--ln);overflow:hidden}
-.ol.olp{color:transparent}.ol.olp:focus,.ol.olp.oled,.ol.olp.olv{color:var(--pc)!important;background:var(--pb)!important;box-shadow:0 0 0 .22em var(--pb)!important;border-radius:.12em}
+.ol.olp{color:transparent}.ol.olp:focus,.ol.olp.oled{color:var(--pc)!important;background:var(--pb)!important;box-shadow:0 0 0 .22em var(--pb)!important;border-radius:.12em}.ol.olp.olv,.ol.olp.olv.oled,.ol.olp.olv:focus{color:var(--pc)!important;background:none!important;box-shadow:none!important}
 .oimg{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}.fmts .act{display:flex;align-items:center;gap:10px;text-align:left;width:100%}.fmts .act small{font-weight:500;opacity:.75;font-size:12px}.fmts .act.on{border-color:#f5a300;background:linear-gradient(180deg,#fff9c4,#ffe066 60%,#ffd54f);color:#3b2a00}.opatch{position:absolute;display:none;pointer-events:none}.origv .opatch.on{display:block}.origv .ol{color:transparent!important;caret-color:#111;background:rgba(40,120,255,.10);box-shadow:inset 0 -8px 0 rgba(40,120,255,.55);border-radius:8px}.origv .ol.oled{color:#111!important;background:none;box-shadow:none}.origv .ol::selection,.origv .ol *::selection{background:rgba(25,140,255,.35)}.ocr .ol:focus{background:#ffeb3b55;outline:4px dashed #f5a300}
 .ol{position:absolute;white-space:pre;line-height:1;transform-origin:0 0;font-family:"Roboto","DejaVu Sans",Arial,sans-serif;color:#111;outline:none;padding:0;margin:0}
 .ow{text-decoration:underline wavy #f08c00;text-decoration-thickness:1.5px;text-underline-offset:2px;}.ol .ow{text-decoration-thickness:6px;text-underline-offset:8px;background:rgba(255,170,0,.16)}.origv .ow{background:none}#odb{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 6px;color:#8a5a00}.ol:focus,.ol.sel{background:rgba(25,188,170,.22);outline:1px solid #19bcaa}#oebar{display:flex;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg,#fff);padding:6px 0}
@@ -1837,7 +1837,7 @@ function ocrFit1(o){if(!o||!o.lines)return o;const c=document.createElement('can
   for(const l of L){delete l._c;delete l._w}
   o.fit=OCRFITV;return o}
 /* версия подгонки: документ, разложенный прежней версией, при открытии раскладывается заново (линии, жирный, зазоры) */
-const OCRV=79;/* версия распознавания: листы, распознанные раньше, при открытии распознаются заново */const OCRFITV=65;
+const OCRV=80;/* версия распознавания: листы, распознанные раньше, при открытии распознаются заново */const OCRFITV=65;
 /* фон листа раздвигается там же, где ocrFit раздвинул строки таблицы (o.ins: [y, на сколько]); в промежуток — цвет бумаги и вертикальные линии */
 async function ocrStretch(o){if(!o||!o.ins||!o.ins.length||window.__noStretch)return false;if(!o.bg){delete o.ins;return false}const im=await loadImg(o.bg),W=im.width,H=im.height,s=H/o.H,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
   for(const[y,d]of o.ins){const ys=Math.round(y*s),ds=Math.max(1,Math.round(d*s));if(ys<=1||ys>=H-ds)continue;const t=cv(W,H);t.getContext('2d').drawImage(c,0,0);x.drawImage(t,0,ys,W,H-ys-ds,0,ys+ds,W,H-ys-ds);
@@ -1935,16 +1935,39 @@ async function picText(p,o,srcU){if(window.__noPicText||!o||!o.pics||!o.pics.len
       for(let yy=ry0;yy<=ry1;yy++)for(let xx=rx0;xx<=rx1;xx++){const i=(yy*c.width+xx)*4;if(yy<by0||yy>by1||xx<bx0||xx>bx1){R[0].push(d[i]);R[1].push(d[i+1]);R[2].push(d[i+2])}else I.push(i)}
       const md=v=>{v.sort((p1,p2)=>p1-p2);return v[v.length>>1]||0},bg=R.map(md),dist=i=>Math.abs(d[i]-bg[0])+Math.abs(d[i+1]-bg[1])+Math.abs(d[i+2]-bg[2]);I.sort((p1,p2)=>dist(p2)-dist(p1));
       const top=I.slice(0,Math.max(1,I.length*.12|0));const ink=[0,1,2].map(q=>top.reduce((s2,i)=>s2+d[i+q],0)/top.length);
-      const t=wd.map(q=>q.text).join(' ').replace(/\s+/g,' ').trim(),X=(X0+bx0/k)/S,Y=(Y0+by0/k)/S,Wd=(bx1-bx0)/k/S,Hh=(by1-by0)/k/S,fs=Hh/1.12;
-      const l={t,x:X,y:Y,w:Wd,h:Hh,base:Y+fs*.92,fs,off:.8,sx:1,b:false,col:hex2(...ink),bgc:hex2(...bg),pic:1,pb:[X,Y,Wd,Hh],pr:r.x1,pbt:r.y1};
+      /* высота букв по самим буквам: ряды, где тёмных точек (буквы после обращения) не меньше 15 % от самого плотного ряда — это высота заглавных/строчных без хвостов */
+      const hv=[];for(let yy=by0;yy<=by1;yy+=2)for(let xx=bx0;xx<=bx1;xx+=3)hv.push(E.data[(yy*c.width+xx)*4]);hv.sort((p1,p2)=>p1-p2);const mv=hv[hv.length>>1]||128;
+      const prof=[];for(let yy=by0;yy<=by1;yy++){let n=0;for(let xx=bx0;xx<=bx1;xx+=2)if(Math.abs(E.data[(yy*c.width+xx)*4]-mv)>60)n++;prof.push(n)}const pm=Math.max(1,...prof),pk=prof.indexOf(pm);/* сплошной блок вокруг самого плотного ряда: рамка строки может захватить соседнюю строку */let ct=pk,cb=pk;while(ct>0&&prof[ct-1]>=pm*.15)ct--;while(cb<prof.length-1&&prof[cb+1]>=pm*.15)cb++;
+      const t=wd.map(q=>q.text).join(' ').replace(/\s+/g,' ').trim(),X=(X0+bx0/k)/S,Y=(Y0+by0/k)/S,Wd=(bx1-bx0)/k/S,Hh=(by1-by0)/k/S,ra=ln.rowAttributes,bsl=ln.baseline,useB=ra&&bsl&&ra.row_height>4&&bsl.y0!=null,fs=useB?Math.min(Hh*1.3,ra.row_height/k/S/.74):Math.min(Hh/1.12,(cb-ct+1)/k/S/.74),bl=useB?(Y0+((bsl.y0+bsl.y1)/2)/k)/S:(Y0+(by0+cb+1)/k)/S;/* распознаватель сам знает нижнюю линию букв и их высоту — точнее, чем рамка строки */
+      const l={t,x:X,y:Y,w:Wd,h:Hh,base:bl,bl,fs,off:.8,sx:1,b:false,col:hex2(...ink),bgc:hex2(...bg),pic:1,pb:[X,Y,Wd,Hh],pr:r.x1,pbt:r.y1,pl:r.x0,pt:r.y0};
       mc.font='400 '+fs+'px '+OFNT;l.sx=Math.max(.6,Math.min(1.4,Wd/Math.max(1,mc.measureText(t).width)));add.push(l)}}
-  for(const l of add){const k=o.lines.findIndex(q=>q.y>l.y);o.lines.splice(k<0?o.lines.length:k,0,l)}return add.length}
+  try{if(add.length)await ocrSpell(add)}catch(e){}add.forEach(l=>{if(l.lw&&!l.lw.some(Boolean))l.lw=null});
+  /* старая надпись закрашивается цветом полосы, распознанная пишется общим шрифтом листа, одного размера на полосе, не шире полосы */
+  for(const r of o.pics){const G=add.filter(l=>l.pr===r.x1&&l.pbt===r.y1);if(!G.length)continue;/* один размер на полосе — медиана по высоте самих букв, не больше расстояния между строками */let fs=G.map(l=>l.fs).sort((a,b)=>a-b)[(G.length-1)>>1];const GS=[...G].sort((a,b)=>a.bl-b.bl);for(let i=1;i<GS.length;i++)fs=Math.min(fs,(GS[i].bl-GS[i-1].bl)*.92);
+    for(const l of G){l.fs=fs;l.base=l.bl;l.off=.8;mc.font='400 '+l.fs+'px '+OFNT;const tw=Math.max(1,mc.measureText(l.t).width),room=Math.min(l.pr,o.W)-l.x-l.fs*.2;l.sx=Math.max(.55,Math.min(1,room/tw,l.pb[2]*1.15/tw));l.w=tw*l.sx;l.vis=1}}
+  for(const l of add){const k=o.lines.findIndex(q=>q.y>l.y);o.lines.splice(k<0?o.lines.length:k,0,l)}
+  if(add.length&&o.bg){try{o.bg=await picPatch(o)}catch(e){}}return add.length}
+/* правка надписи на полосе: буквы сужаются, чтобы текст оставался внутри полосы */
+function picFit(L,t,d){if(!L.pr)return;const c=document.createElement('canvas').getContext('2d');c.font=(L.b?'700 ':'400 ')+L.fs+'px '+OFNT;const tw=Math.max(1,c.measureText(String(t).replace(/\n+/g,' ')).width),room=L.pr-L.x-L.fs*.2;
+  L.sx=Math.max(.45,Math.min(1,room/tw));L.w=tw*L.sx;if(d)d.style.transform=olTr(L)}
 /* перевод надписи на картинке: место надписи закрашивается цветом полосы (переход слева направо, как на снимке) */
-async function picPatch(o){if(!o.bg)return o.bg;const im=await loadImg(o.bg),k=im.width/o.W,c=cv(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
-  for(const l of o.lines){if(!l.pic||!l.pb)continue;const[X,Y,Wd,Hh]=l.pb,m=Hh*.22,x0=Math.max(0,(X-m)*k|0),y0=Math.max(0,(Y-m)*k|0),x1=Math.min(im.width-1,(X+Wd+m)*k|0),y1=Math.min(im.height-1,(Y+Hh+m)*k|0);
-    const side=(xa)=>{const v=[[],[],[]];for(let yy=y0;yy<=y1;yy++)for(let xx=Math.max(0,xa-2);xx<=Math.min(im.width-1,xa+2);xx++){const q=x.getImageData(xx,yy,1,1).data;v[0].push(q[0]);v[1].push(q[1]);v[2].push(q[2])}return v.map(a=>{a.sort((p1,p2)=>p1-p2);return a[a.length>>1]})};
-    const L=side(Math.max(0,x0-3)),R=side(Math.min(im.width-1,x1+3)),g=x.createLinearGradient(x0,0,x1,0);g.addColorStop(0,'rgb('+L.join(',')+')');g.addColorStop(1,'rgb('+R.join(',')+')');x.fillStyle=g;x.fillRect(x0,y0,x1-x0+1,y1-y0+1)}
+async function picPatch(o){if(!o.bg)return o.bg;const im=await loadImg(o.bg),k=im.width/o.W,W=im.width,H=im.height,c=cv(W,H),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+  for(const l of o.lines){if(!l.pic||!l.pb)continue;const[X,Y,Wd,Hh]=l.pb,m=Hh*.3;
+    /* только внутри картинки (полосы) */const x0=Math.max(0,Math.floor(Math.max(X-m,l.pl!=null?l.pl:0)*k)),y0=Math.max(0,Math.floor(Math.max(Y-m,l.pt!=null?l.pt:0)*k)),x1=Math.min(W-1,Math.ceil(Math.min(X+Wd+m,l.pr||1e9)*k)),y1=Math.min(H-1,Math.ceil(Math.min(Y+Hh+m,l.pbt||1e9)*k));
+    const w=x1-x0+1,h=y1-y0+1;if(w<3||h<3)continue;const D=x.getImageData(x0,y0,w,h),d=D.data,bg=hex255(l.bgc||'#ffffff'),ink=hex255(l.col||'#000000');
+    /* цвет полосы — по каждому столбцу (медиана по высоте строки: букв в столбце меньше половины), сглажен по 9 столбцам */
+    /* цвет фона столбца — только по точкам, которые ближе к цвету полосы, чем к цвету надписи; пустой столбец — по соседям; сглаживание по 15 столбцам */
+    const bgc=hex255(l.bgc||'#ffffff'),inkc=hex255(l.col||'#000000'),CM=new Float32Array(w*3),CN=new Uint16Array(w);
+    for(let xx=0;xx<w;xx++){let a0=0,a1=0,a2=0,n=0;for(let yy=0;yy<h;yy++){const q=(yy*w+xx)*4,dI=Math.abs(d[q]-inkc[0])+Math.abs(d[q+1]-inkc[1])+Math.abs(d[q+2]-inkc[2]),dB=Math.abs(d[q]-bgc[0])+Math.abs(d[q+1]-bgc[1])+Math.abs(d[q+2]-bgc[2]);if(dB*1.6<dI){a0+=d[q];a1+=d[q+1];a2+=d[q+2];n++}}CN[xx]=n;if(n){CM[xx*3]=a0/n;CM[xx*3+1]=a1/n;CM[xx*3+2]=a2/n}}
+    const CS=new Float32Array(w*3);for(let xx=0;xx<w;xx++){let s0=0,s1=0,s3=0,n=0;for(let z=Math.max(0,xx-7);z<=Math.min(w-1,xx+7);z++)if(CN[z]>=2){s0+=CM[z*3]*CN[z];s1+=CM[z*3+1]*CN[z];s3+=CM[z*3+2]*CN[z];n+=CN[z]}
+      if(n){CS[xx*3]=s0/n;CS[xx*3+1]=s1/n;CS[xx*3+2]=s3/n}else{CS[xx*3]=bgc[0];CS[xx*3+1]=bgc[1];CS[xx*3+2]=bgc[2]}}
+    /* точка буквы — заметно отличается от цвета полосы (+ ореол 3 точки); закрашиваем цветом полосы этого столбца */
+    const M=new Uint8Array(w*h);for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){const q=(yy*w+xx)*4;if(Math.abs(d[q]-CS[xx*3])+Math.abs(d[q+1]-CS[xx*3+1])+Math.abs(d[q+2]-CS[xx*3+2])>36)M[yy*w+xx]=1}
+    for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){let on=0;for(let a=-3;a<=3&&!on;a++)for(let b=-3;b<=3;b++){const Y2=yy+a,X2=xx+b;if(Y2>=0&&Y2<h&&X2>=0&&X2<w&&M[Y2*w+X2]){on=1;break}}
+      if(on){const q=(yy*w+xx)*4;for(let ch=0;ch<3;ch++)d[q+ch]=CS[xx*3+ch]}}
+    x.putImageData(D,x0,y0)}
   return c.toDataURL('image/jpeg',.92)}
+const hex255=h=>{h=String(h).replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255]};
 /* низ листа, ниже которого на фоне нет ничего (ни рисунка, ни печати) — туда можно сдвинуть содержимое */
 function ocrBlank(d,W,H){for(let y=H-1;y>0;y--){let n=0;for(let X=0;X<W;X+=2){const i=(y*W+X)*4;if(d[i]+d[i+1]+d[i+2]<390)n++}if(n>Math.max(3,W*.004))return y+1}return 0}
 /* линии таблицы проверяются по снимку: рисуется только то, что на листе действительно есть. Достроенные (продлённые через шапку,
@@ -2150,7 +2173,7 @@ function ocrHtml(o){
   const rl=(o.rules||[]).map(r=>'<line x1="'+r.x0.toFixed(1)+'" y1="'+r.y0.toFixed(1)+'" x2="'+r.x1.toFixed(1)+'" y2="'+r.y1.toFixed(1)+'" stroke="#111" stroke-width="'+Math.max(1,r.t).toFixed(1)+'"/>').join('');
   return(o.bg?'':'<svg class="orules" viewBox="0 0 '+o.W+' '+o.H+'" preserveAspectRatio="none">'+rl+'</svg>')
    +o.lines.map((l,i)=>{const B=lBox(l);return'<i class="opatch'+(l.ed?' on':'')+'" data-p="'+i+'" style="left:'+(B.x/o.W*100).toFixed(3)+'%;top:'+(B.y/o.H*100).toFixed(3)+'%;width:'+(B.w/o.W*100).toFixed(3)+'%;height:'+(B.h/o.H*100).toFixed(3)+'%;background:'+(l.bgc||'#fff')+'"></i>'}).join('')
-   +o.lines.map((l,i)=>'<div class="ol'+(l.ed?' oled':'')+(l.pic?(l.vis?' olp olv':' olp'):'')+'" contenteditable="true" spellcheck="false" data-i="'+i+'" style="'+(l.b?'font-weight:700;':'')+(l.col&&l.col!=='#111111'&&!l.pic?'color:'+l.col+';':'')+(l.pic?'--pc:'+(l.col||'#fff')+';--pb:'+(l.bgc||'#fff')+';'+(l.pb?'min-width:'+(l.pb[2]/o.W*100/Math.max(.3,l.sx||1)).toFixed(3)+'%;':''):'')+'left:'+((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%;top:'+((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%;font-size:'+olFs(l,o.W)+';transform:'+olTr(l)+'">'+(l.lw?l.t.split(' ').map((w,j)=>l.lw[j]?'<span class="ow">'+escH(w)+'</span>':escH(w)).join(' '):escH(l.t))+'</div>').join('')}
+   +o.lines.map((l,i)=>'<div class="ol'+(l.ed?' oled':'')+(l.pic?(l.vis?' olp olv':' olp'):'')+'" contenteditable="true" spellcheck="false" data-i="'+i+'" style="'+(l.b?'font-weight:700;':'')+(l.col&&l.col!=='#111111'&&!l.pic?'color:'+l.col+';':'')+(l.pic?'--pc:'+(l.col||'#fff')+';--pb:'+(l.bgc||'#fff')+';'+(l.pb&&!l.vis?'min-width:'+(l.pb[2]/o.W*100/Math.max(.3,l.sx||1)).toFixed(3)+'%;':''):'')+'left:'+((l.x+(l.ink0||0)*l.fs*l.sx)/o.W*100).toFixed(3)+'%;top:'+((l.base-l.off*l.fs)/o.H*100).toFixed(3)+'%;font-size:'+olFs(l,o.W)+';transform:'+olTr(l)+'">'+(l.lw?l.t.split(' ').map((w,j)=>l.lw[j]?'<span class="ow">'+escH(w)+'</span>':escH(w)).join(' '):escH(l.t))+'</div>').join('')}
 let ocrFontLoader=async doc=>{
   if(!window.fontkit)throw new Error('Текстовый слой PDF работает в офлайн-версии приложения');
   doc.registerFontkit(window.fontkit);const r=await fetch('lib/DejaVuSans.ttf');if(!r.ok)throw new Error('Не найден файл шрифта');
@@ -2570,12 +2593,12 @@ function showOcr(p,opt){opt=opt||{};
   if(o){const bar=document.createElement('div');bar.id='oebar';bar.hidden=true;bar.innerHTML='<input id="oein" type="text" class="fld" style="flex:1;font-size:17px" aria-label="Правка строки"><button class="done" id="oeok" type="button">✓</button>';lay.parentNode.insertBefore(bar,lay);
     let cur=null;const inp=$('oein'),markEd=d=>{d.classList.add('oled');const pt=lay.querySelector('.opatch[data-p="'+d.dataset.i+'"]');if(pt)pt.classList.add('on')};
     lay.addEventListener('focusin',e=>{const d=e.target.closest&&e.target.closest('.ol');if(!d)return;cur=d;inp.value=d.innerText.replace(/\n+$/,'');bar.hidden=false;lay.querySelectorAll('.ol.sel').forEach(x=>x.classList.remove('sel'));d.classList.add('sel')});
-    inp.oninput=()=>{if(cur){cur.innerText=inp.value;const L=o.lines[+cur.dataset.i];L.t=inp.value;L.lw=null;L.ed=1;markEd(cur);dbCnt()}};
+    inp.oninput=()=>{if(cur){cur.innerText=inp.value;const L=o.lines[+cur.dataset.i];L.t=inp.value;L.lw=null;L.ed=1;markEd(cur);dbCnt();if(L.pic)picFit(L,inp.value,cur)}};
     /* сомнительные слова: счётчик и переход к следующему — сразу открывается в большом поле */
     const db=document.createElement('div');db.id='odb';lay.parentNode.insertBefore(db,bar);
     const dbCnt=()=>{const n=o.lines.reduce((s2,l)=>s2+(l.lw?l.lw.filter(Boolean).length:0),0);db.hidden=!n;db.innerHTML=n?'<span>⚠ Сомнительных слов: <b>'+n+'</b> — подчёркнуты оранжевым, проверьте их</span><button class="done g" id="onx" type="button" style="margin-left:auto;padding:4px 10px">Следующее ▶</button>':'';
       if(n)$('onx').onclick=()=>{const all=[...lay.querySelectorAll('.ol')].filter(d=>d.querySelector('.ow')),i=cur?all.findIndex(d=>+d.dataset.i>+cur.dataset.i):0,d=all[i<0?0:i];if(d){d.scrollIntoView({block:'center'});d.focus()}}};
-    lay.addEventListener('input',e=>{const d=e.target.closest&&e.target.closest('.ol');if(d){const L=o.lines[+d.dataset.i];L.lw=null;L.ed=1;markEd(d);dbCnt()}});
+    lay.addEventListener('input',e=>{const d=e.target.closest&&e.target.closest('.ol');if(d){const L=o.lines[+d.dataset.i];L.lw=null;L.ed=1;markEd(d);dbCnt();if(L.pic)picFit(L,d.innerText,d)}});
     dbCnt();
     inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('oeok').click()}};
     $('oeok').onclick=()=>{if(cur)cur.classList.remove('sel');cur=null;bar.hidden=true;inp.blur()}}
@@ -2749,7 +2772,7 @@ function ocrCompare(p,o,onClose){let w=$('ocmp');if(w)w.remove();w=document.crea
   const pick=(d,x,y)=>{if(cur&&cur!==d)fin();if(!d)return;if(cur===d){placeC(x,y);return}cur=d;d.contentEditable='true';d.classList.add('sel');try{d.focus({preventScroll:true})}catch(e){d.focus()}placeC(x,y)};
   const placeC=(x,y)=>{if(x==null)return;try{let r=null;if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);else if(document.caretPositionFromPoint){const q=document.caretPositionFromPoint(x,y);if(q){r=document.createRange();r.setStart(q.offsetNode,q.offset)}}
     if(r&&cur&&cur.contains(r.startContainer)){r.collapse(true);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}}catch(e){}};
-  w.addEventListener('input',e=>{const d=e.target.closest&&e.target.closest('.cmp .ol');if(!d)return;const L=o.lines[+d.dataset.i];L.t=d.innerText.replace(/\n+/g,' ');L.lw=null;L.ed=1;d.classList.add('oled');edited=true});
+  w.addEventListener('input',e=>{const d=e.target.closest&&e.target.closest('.cmp .ol');if(!d)return;const L=o.lines[+d.dataset.i];L.t=d.innerText.replace(/\n+/g,' ');L.lw=null;L.ed=1;d.classList.add('oled');edited=true;if(L.pic)picFit(L,L.t,d)});
   w.addEventListener('keydown',e=>{if(e.key==='Enter'&&cur){e.preventDefault();fin()}});
   w._pick=pick;w._fin=fin;
   const panes=[...w.querySelectorAll('.cmp')],pg=panes.map(x=>x.querySelector('.cmpg'));let z=1,tx=0,ty=0;

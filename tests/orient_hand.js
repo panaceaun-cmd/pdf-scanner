@@ -32,4 +32,14 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
  // перевод тем же размером шрифта: длинная строка занимает свободное место справа, а не уменьшается
  const f=await page.evaluate(()=>{const o={W:1200,H:800,rules:[],lines:[{t:'Это намного более длинный перевод короткой строки',x:100,y:100,w:300,h:40,base:132,fs:34,off:.8,sx:1,b:false},{t:'Вторая строка блока',x:100,y:150,w:300,h:40,base:182,fs:34,off:.8,sx:1,b:false}]};fitTr(o);return o.lines.map(l=>[Math.round(l.fs),Math.round(l.w),+l.sx.toFixed(2)])});
  ok('перевод тем же размером шрифта: длинная строка заняла свободное место справа, шрифт блока не уменьшен',f[0][0]===34&&f[1][0]===34&&f[0][1]>300,JSON.stringify(f));
+ // надпись белым на синей полосе (заголовок этикетки): распознаётся, в переводе — на полосе цветом надписи
+ const bd=await page.evaluate(async()=>{const W=1400,H=1800,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+   const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#1d8ef0');g.addColorStop(1,'#3aa6f5');x.fillStyle=g;x.fillRect(80,80,1240,190);
+   x.fillStyle='#fff';x.font='italic 700 46px "DejaVu Sans",sans-serif';x.fillText('En el sector de automóvil, camiones, autobuses',140,160);x.fillText('barca, uso de vehículos recreativos',260,230);
+   x.fillStyle='#000';x.font='40px "DejaVu Sans",sans-serif';['En clima frío puede proporcionar un mejor','descongelamiento del cristal del coche','En la temporada de calor, mejor enfriamiento'].forEach((t,i)=>x.fillText(t,120,520+i*70));
+   const u=c.toDataURL('image/jpeg',.92),p={orig:u,src:u,view:u,q:null,f:'orig',txt:''};await ocrPage(p);const pl=p.ocr.lines.filter(l=>l.pic);trSrc='auto';trTgt='ru';await ocrTranslate(p);
+   const tp=p.ocrTr.ocr.lines.filter(l=>l.pic);return{pl:pl.map(l=>[l.t,l.col,l.bgc]),tp:tp.map(l=>[l.t,l.vis]),bgChanged:p.ocrTr.ocr.bg!==p.ocr.bg,body:p.ocr.lines.filter(l=>!l.pic).map(l=>l.t)}});
+ const lightOnBlue=bd.pl.length>=2&&bd.pl.every(([t,c,b])=>parseInt(c.slice(1,3),16)>180&&parseInt(b.slice(5,7),16)>parseInt(b.slice(1,3),16)+60);
+ ok('надпись белым на синей полосе распознана (цвет надписи и полосы определены)',lightOnBlue&&bd.pl.some(([t])=>/camiones/i.test(t)),JSON.stringify(bd.pl));
+ ok('в переводе надпись на полосе переведена и видна, полоса закрашена под перевод',bd.tp.length>=2&&bd.tp.every(([t,v])=>v&&/[а-я]/i.test(t))&&bd.bgChanged,JSON.stringify(bd.tp));
  srv.close();await done()})();

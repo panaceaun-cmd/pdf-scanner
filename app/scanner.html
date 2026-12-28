@@ -2357,7 +2357,41 @@ function detectLang(t){const c=(re)=>(t.match(re)||[]).length,av=new Set(['en',.
 /* этикетка на многих языках: строка с меткой языка «EN.», «PL.», «DE.»… переводится со своего языка, метка остаётся;
    язык перевода — без изменений; модели языка нет на телефоне — строка остаётся как есть (не переводим «как испанский») */
 const TRPFX={EN:'en',PT:'pt',GR:'el',EL:'el',PL:'pl',RO:'ro',HU:'hu',DE:'de',FR:'fr',RS:'sr',SR:'sr',SK:'sk',IT:'it',ES:'es',NL:'nl',CZ:'cs',CS:'cs',BG:'bg',RU:'ru',UA:'uk',UK:'uk',SE:'sv',SV:'sv',DK:'da',DA:'da',FI:'fi',NO:'nb',TR:'tr',SI:'sl',SL:'sl',HR:'hr',LT:'lt',LV:'lv',EE:'et',ET:'et',CA:'ca',BA:'bs',MK:'mk',AL:'sq',SQ:'sq'};
-async function trMixed(lines,src,tgt,id){const P=/^(\s*)([A-Z]{2})(\s?\.\s*)(\S.*)$/,pf=lines.map(t=>{const m=String(t).match(P);return m&&TRPFX[m[2]]?m:null});
+/* языки строк с метками: распознавание этого языка (Tesseract, 1–4 МБ) и модель перевода (15–26 МБ) скачиваются один раз по согласию */
+const TESSL={el:'ell',pl:'pol',ro:'ron',hu:'hun',de:'deu',fr:'fra',pt:'por',sk:'slk',sr:'srp',cs:'ces',it:'ita',bg:'bul',uk:'ukr',nl:'nld',sv:'swe',da:'dan',fi:'fin',nb:'nor',tr:'tur',sl:'slv',hr:'hrv',lt:'lit',lv:'lav',et:'est',ca:'cat',sq:'sqi',mk:'mkd',bs:'bos'};
+const TESS_MB={ell:1.4,pol:2.7,ron:2,hun:2.9,deu:2.6,fra:2.4,por:2.4,slk:2.4,srp:1.6,ces:2.8,ita:2.6,bul:1.7,ukr:2};
+let pfxAsked=null;const tessHave=()=>{try{return new Set(JSON.parse(localStorage.getItem('pdfs.tess')||'[]'))}catch(e){return new Set()}};
+const tessW={};async function tessWorker(lg){if(tessW[lg])return tessW[lg];
+  const base=window.PanaceaApp?await appOcrOpts():OFFLINE?{workerPath:'lib/worker.min.js',corePath:'lib/',workerBlobURL:false}:{};
+  tessW[lg]=tmo(Tesseract.createWorker(lg,1,{...base,langPath:window.__tessPath?window.__tessPath+lg+'/package/4.0.0_best_int':'https://cdn.jsdelivr.net/npm/@tesseract.js-data/'+lg+'/4.0.0_best_int',gzip:true,cacheMethod:'write'}),180000)
+    .then(w=>{try{const h=tessHave();h.add(lg);localStorage.setItem('pdfs.tess',JSON.stringify([...h]))}catch(e){}return w}).catch(e=>{delete tessW[lg];throw e});return tessW[lg]}
+function askYes(html,yes,no){return new Promise(res=>{const wv=$('owait')&&!$('owait').hidden;if(wv)waitOff();sheet(html+'<div class="rrow" style="margin-top:12px"><button class="done" id="ayY">'+yes+'</button><button class="done g" id="ayN">'+no+'</button></div>');
+  const fin=v=>{$('sheet').hidden=true;if(wv)waitOn('Перевожу на '+trName(trTgt)+'…');res(v)};$('ayY').onclick=()=>fin(true);$('ayN').onclick=()=>fin(false)})}
+/* перед переводом: строки «XX. …» — недостающие языки скачиваются (с согласия), строка перечитывается распознаванием своего языка (греческие буквы, ő, ş, ł…) */
+async function pfxPrep(p){const o=p.ocr;if(!o||window.__noPfx)return;const P=/^(\s*)([A-Z]{2})(\s?[.,]\s*)(\S.*)$/;
+  let L=o.lines.map((l,i)=>{const m=String(l.t).match(P);return m&&TRPFX[m[2]]?{l,i,m,lg:TRPFX[m[2]]}:null}).filter(Boolean);if(L.length<2)return;
+  /* на этикетке уже ≥ 3 меток — метка, прочитанная с маленькой буквы («Hu.»), тоже метка */
+  if(L.length>=3){const P2=/^(\s*)([A-Z][a-z])(\s?[.,]\s*)(\S.*)$/;o.lines.forEach((l,i)=>{if(L.some(q=>q.l===l))return;const m=String(l.t).match(P2);if(m&&TRPFX[m[2].toUpperCase()]){m[2]=m[2].toUpperCase();L.push({l,i,m,lg:TRPFX[m[2]]})}})}
+  await trLoadReg();const have=trHave(),th=tessHave(),langs=[...new Set(L.map(q=>q.lg))].filter(lg=>lg!==trTgt);
+  const needTr=langs.filter(lg=>trReg&&trPairs(lg,trTgt).every(k=>trReg.models[k])&&trPairs(lg,trTgt).some(k=>!have.has(k))),needOcr=langs.filter(lg=>TESSL[lg]&&!th.has(TESSL[lg]));
+  let ok=!needTr.length&&!needOcr.length;
+  if(!ok){const mb=needTr.reduce((s2,lg)=>s2+trPairs(lg,trTgt).filter(k=>!have.has(k)).reduce((a,k)=>a+['model','lex','vocab'].reduce((b,pt)=>b+((trReg.models[k][pt]||{}).gzSize||0),0),0),0)/1e6+needOcr.reduce((s2,lg)=>s2+(TESS_MB[TESSL[lg]]||2),0);
+    if(!navigator.onLine){toast('Для перевода строк на языках: '+[...new Set(needTr.concat(needOcr))].map(trName).join(', ')+' — нужен интернет один раз')}
+    else{const key=langs.sort().join(',');if(pfxAsked&&pfxAsked.key===key)ok=pfxAsked.v;else if(window.__pfxAuto!=null)ok=!!window.__pfxAuto;else{
+      ok=await askYes('<h3 style="margin:0 0 8px">🌐 Этикетка на нескольких языках</h3><p style="margin:0;font-size:14px;line-height:1.45;color:var(--mu)">Чтобы перевести все строки, нужно один раз скачать языки: <b>'+escH([...new Set(needTr.concat(needOcr))].map(trName).join(', '))+'</b> — около <b>'+Math.max(1,Math.round(mb))+' МБ</b> (лучше по Wi-Fi). Потом они работают без интернета.</p>','⬇️ Скачать и перевести','Без них');pfxAsked={key,v:ok}}
+      if(ok){let i=0;for(const lg of needTr){i++;try{waitOn('Скачиваю перевод: '+trName(lg)+' ('+i+' из '+needTr.length+')…');await trEnsure(trPairs(lg,trTgt))}catch(e){toast(trName(lg)+': '+(e.message||e))}}}}}
+  /* перечитываем строки своим языком (только если распознавание языка есть или скачано) */
+  const can=L.filter(q=>TESSL[q.lg]&&(ok||tessHave().has(TESSL[q.lg])));if(!can.length)return;
+  const im0=await loadImg(p.view),src=o.ang?await loadImg(rotUrl(im0,o.ang)):im0,S=src.width/o.W;let ch=false;
+  for(const q of can){const lg=TESSL[q.lg];let w;try{waitOn('Распознаю строку «'+q.m[2]+'.» ('+trName(q.lg)+')…');w=await (window.__tessWorker||tessWorker)(lg)}catch(e){continue}
+    const l=q.l;/* продолжение строки, распознанное отдельным куском справа (тот же ряд) — читаем вместе и склеиваем */let xr=l.x+l.w;const mates=[];for(let again=true;again;){again=false;for(const r of o.lines){if(r===l||mates.includes(r)||L.some(z=>z.l===r))continue;if(Math.abs((r.y+r.h/2)-(l.y+l.h/2))<l.h*.5&&r.x>=l.x&&r.x<xr+l.fs*2){mates.push(r);xr=Math.max(xr,r.x+r.w);again=true}}}
+    const x0=Math.max(0,(l.x-l.fs*.4)*S),y0=Math.max(0,(l.y-l.h*.3)*S),x1=Math.min(src.width,(xr+l.fs*1.5)*S),y1=Math.min(src.height,(l.y+l.h*1.3)*S),k=Math.max(1,Math.min(4,70/((y1-y0)||1)));
+    const c=cv(Math.round((x1-x0)*k),Math.round((y1-y0)*k));c.getContext('2d').drawImage(src,x0,y0,x1-x0,y1-y0,0,0,c.width,c.height);
+    try{await w.setParameters({tessedit_pageseg_mode:'7'});const d=(await tmo(w.recognize(c.toDataURL('image/png')),60000)).data,t=String(d.text||'').replace(/\s+/g,' ').trim();
+      const m2=t.match(/^\W*[A-ZΑ-Ωa-z]{2}\s?[.,]\s*(\S.*)$/u),body=(m2?m2[1]:t).replace(/^[\s,.;:"“”'’«»|]+/,'').replace(/^(?:[A-Za-zΑ-Ω]{1,2}\s?[.,]\s*){1,2}(?=\S{3})/u,'').trim();/* остатки метки («U.», «HU.») в начале — убираем */
+      if(body.length>=3&&(d.confidence||0)>=55){const nt=q.m[1]+q.m[2]+'. '+body;if(nt!==l.t||mates.length){l.t=nt;l.lw=null;if(mates.length){l.w=xr-l.x;o.lines=o.lines.filter(r=>!mates.includes(r))}ch=true}}}catch(e){}}
+  if(ch){p.txt=ocrPlain(o);try{if(docs.includes(ed))persist()}catch(e){}}}
+async function trMixed(lines,src,tgt,id){const P=/^(\s*)([A-Z]{2})(\s?[.,]\s*)(\S.*)$/,pf=lines.map(t=>{const m=String(t).match(P);return m&&TRPFX[m[2]]?m:null});
   if(pf.filter(Boolean).length<2)return trLines(lines,src,tgt,id);
   const r=await trLines(lines.map((t,i)=>pf[i]?'':t),src,tgt,id),out=r.lines.slice(),have=trHave();
   for(let i=0;i<lines.length;i++){const m=pf[i];if(!m)continue;const lg=TRPFX[m[2]];out[i]=lines[i];if(lg===tgt)continue;
@@ -2406,6 +2440,7 @@ function fitTr(o){const c=document.createElement('canvas').getContext('2d'),L=o.
   o.lines.push(...add);o.lines.forEach(l=>{l.ink0=0;delete l.fs0});return o}
 function fitLine(l){const c=document.createElement('canvas').getContext('2d');c.font=(l.b?'700 ':'400 ')+l.fs+'px '+OFNT;const w=Math.max(1,c.measureText(l.t).width);let sx=l.w/w;if(sx<.62){l.fs*=sx/.62;sx=.62}l.sx=Math.min(1.12,sx);l.ink0=0;return l}
 async function ocrTranslate(p){const o=p.ocr;if(!o&&!(p.txt||'').trim())return toast('Сначала распознайте текст');
+  try{await pfxPrep(p)}catch(e){ocrErr('языки этикетки',e)}
   const lines=o?o.lines.map(l=>l.t):p.txt.split('\n');toast((trSrc==='auto'?'Определяю язык и перевожу':'Перевожу')+' на '+trName(trTgt)+'…');
   try{const r=await trMixed(lines,trSrc,trTgt),tl=r.lines;let to=null;
     if(o){const bg=o.bg;to=JSON.parse(JSON.stringify({...o,bg:null}));to.bg=bg;to.lines.forEach((l,i)=>{if(typeof tl[i]==='string')l.t=tl[i];l.lw=null;l.ed=1});try{if(window.__oldFit)throw 0;fitTr(to)}catch(e){to.lines.forEach(fitLine)}if(to.lines.some(l=>l.pic)){to.lines.forEach(l=>{if(l.pic)l.vis=1});try{to.bg=await picPatch(to)}catch(e){}}}

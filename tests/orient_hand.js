@@ -42,4 +42,17 @@ const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[
  const lightOnBlue=bd.pl.length>=2&&bd.pl.every(([t,c,b])=>parseInt(c.slice(1,3),16)>180&&parseInt(b.slice(5,7),16)>parseInt(b.slice(1,3),16)+60);
  ok('надпись белым на синей полосе распознана (цвет надписи и полосы определены)',lightOnBlue&&bd.pl.some(([t])=>/camiones/i.test(t)),JSON.stringify(bd.pl));
  ok('в переводе надпись на полосе переведена и видна, полоса закрашена под перевод',bd.tp.length>=2&&bd.tp.every(([t,v])=>v&&/[а-я]/i.test(t))&&bd.bgChanged,JSON.stringify(bd.tp));
+ // этикетка на многих языках: окно «скачать языки» (названия и размер), после согласия — строки перечитываются своим языком (греческий)
+ await page.evaluate(()=>{window.__tm=[];window.PanaceaApp={tmHave:()=>'[]',tmGet:(id,_,files)=>{__tm.push(JSON.parse(files).map(f=>f.pair));setTimeout(()=>nativeTmDone(id,true,''),20)}};
+   window.__tessWorker=async lg=>{window.__tw=(window.__tw||[]).concat(lg);return{setParameters:async()=>{},recognize:async()=>({data:{text:lg==='ell'?'GR. Ηλεκτρικό ανεμιστήρα αυτοκινήτου':'PL. Wentylator elektryczny samochodu',confidence:90}})}};
+   const L=(t,y)=>({t,x:100,y,w:600,h:40,base:y+32,fs:34,off:.8,sx:1,b:false});
+   const cc=document.createElement('canvas');cc.width=1000;cc.height=800;cc.getContext('2d').fillRect(0,0,1,1);window.__pp={view:cc.toDataURL('image/png'),ocr:{W:1000,H:800,ang:0,rules:[],lines:[L('EN. Car electric fan',100),L('GR, НАЕКТРИКО ave JIOTT QUTOKIVITOU',150),L('PL. Wenty',200),L('DE. Auto elektrischer Ventilator',250)]}};
+   trTgt='ru';window.__pfxDone=false;pfxPrep(__pp).then(()=>{__pfxDone=true},e=>{window.__pfxErr=String(e&&e.stack||e);__pfxDone=true})});
+ await page.waitForSelector('#ayY',{timeout:20000}).catch(()=>{});
+ const dlg=await page.evaluate(()=>document.getElementById('sc').innerText);
+ const nm=await page.evaluate(()=>['el','pl','de'].map(trName));
+ ok('окно «Этикетка на нескольких языках»: какие языки скачать и сколько МБ',nm.every(n=>dlg.includes(n))&&/МБ|MB/.test(dlg),nm.join(',')+' | '+dlg.replace(/\s+/g,' ').slice(0,200));
+ await page.click('#ayY');await page.waitForFunction(()=>__pfxDone,null,{timeout:30000}).catch(()=>{});
+ const pr=await page.evaluate(()=>({err:window.__pfxErr,tm:__tm,tw:window.__tw||[],lines:__pp.ocr.lines.map(l=>l.t)}));
+ ok('после согласия: модели перевода скачаны, строка GR перечитана по-гречески, метки на месте',pr.tm.flat().includes('elen')&&pr.tm.flat().includes('plen')&&pr.tw.includes('ell')&&pr.lines[1]==='GR. Ηλεκτρικό ανεμιστήρα αυτοκινήτου'&&pr.lines[2]==='PL. Wentylator elektryczny samochodu',JSON.stringify(pr));
  srv.close();await done()})();
